@@ -87,8 +87,9 @@ export function buildSnapshot([columns,...rows]) {
     }
     const number = presentText(read('Number'))
     const entry = {
-      rowId,number,role:presentText(read('Role')),unit:presentText(read('Unit')),
-      team:presentText(read('Team')),status:read('Status')??null,
+      rowId,number,name:observed(read('Name')),email:observed(read('Email')),
+      role:observed(read('Role')),unit:observed(read('Unit')),
+      team:observed(read('Team')),status:observed(read('Status')),
       startDate:readDate('Start Date'),reportedDays:readDays('Days'),
       checklist:Object.fromEntries(checkList.map(label=>[label,observed(read(label))])),
       evidence:new Map()
@@ -115,16 +116,16 @@ export function buildSnapshot([columns,...rows]) {
       people.set(number,person)
     }
     person.roleRows.push(rowId)
-    for (const [column,list] of [['Name',person.name],['Email',person.email]]) {
-      const identity = presentText(read(column))
-      if (identity!==null && !list.includes(identity)) list.push(identity)
+    for (const field of ['name','email']) {
+      const identity = entry[field]
+      if (identity.state==='present' && !person[field].includes(identity.raw)) person[field].push(identity.raw)
     }
     for (const [topic,evidence] of entry.evidence) {
       if (!person.evidence.has(topic)) person.evidence.set(topic,[])
       person.evidence.get(topic).push(evidence)
     }
-    if (entry.role) {
-      const k = JSON.stringify([number,entry.role,entry.unit,entry.team,entry.startDate.iso??entry.startDate.raw])
+    if (entry.role.state==='present') {
+      const k = JSON.stringify([number,...[entry.role,entry.unit,entry.team].map(field=>presentText(field.raw??'')),entry.startDate.iso??entry.startDate.raw])
       if (!roleKeys.has(k)) roleKeys.set(k,[])
       roleKeys.get(k).push(rowId)
     }
@@ -134,8 +135,10 @@ export function buildSnapshot([columns,...rows]) {
     if (matching.length>1) issue('repeated-role-key','Role',matching)
   }
   for (const person of people.values()) {
-    if (person.name.length>1) issue('competing-identity','Name',person.roleRows)
-    if (person.email.length>1) issue('competing-identity','Email',person.roleRows)
+    for (const [field,label] of [['name','Name'],['email','Email']]) {
+      if (person[field].length>1) issue('competing-identity',label,
+        person.roleRows.filter(id=>roles[id-1][field].state==='present'))
+    }
     for (const [topic,list] of person.evidence) {
       const expiries = repeatedValues(list,entry=>entry.expiry.iso)
       if (expiries) issue('conflicting-evidence',topic+' Expiry',expiries)
