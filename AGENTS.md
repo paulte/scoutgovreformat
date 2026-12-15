@@ -2,7 +2,7 @@
 
 Read README.md, docs/architecture.md, docs/decisions/, docs/debt.md and the relevant specs before editing. Git is the project memory. Do not rely on a previous chat.
 
-1. Do all features and fixes on branches from `main`; merge only through a PR. Never push, force-push or bypass checks on `main`. Protect `main` in GitHub and require test and lint checks. Where the current plan prevents enforcement, record the gap; do not expose the repo or incur costs to work around it.
+1. Do all features and fixes on branches from `main`; merge only through a PR. Never push, force-push or bypass checks on `main`. Protect `main` in GitHub and require test and lint checks. The [branch protection runbook](docs/main-protection.md) defines the reviewed rulesets and how to verify GitHub is enforcing them. Where the current plan prevents enforcement, record the gap; do not expose the repo or incur costs to work around it.
 2. Start with a numbered spec in specs/. Record the user need, scope, examples, acceptance criteria with stable IDs and unresolved questions. Mark assumptions explicitly. Challenge a spec before building if its outcome is not testable, does not fit a deliverable capability or conflicts with constraints. Resolve privacy and cost questions with the owner before changing boundaries.
 3. Add tests named for those criteria. Use synthetic examples. Never commit user files, tokens or real datasets.
 4. Implement the smallest change satisfying the spec. Keep deployment assets in site/. Use relative URLs. No paid services, metered AI calls, larger runners or paid overages.
