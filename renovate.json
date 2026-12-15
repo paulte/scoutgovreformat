@@ -17,5 +17,20 @@
         "automerge"
       ]
     }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Propose updates to the checksum-pinned actionlint binary",
+      "managerFilePatterns": [
+        "/^scripts\\/setup\\.sh$/"
+      ],
+      "matchStrings": [
+        "(?:^|\\r?\\n)version=(?<currentValue>\\d+\\.\\d+\\.\\d+)(?:\\r?\\n|$)"
+      ],
+      "depNameTemplate": "rhysd/actionlint",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "semver"
+    }
   ]
 }

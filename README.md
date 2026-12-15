@@ -4,7 +4,21 @@ Paste comma-separated text with a header, inspect and filter rows, select column
 
 ## Local use
 
-Run `node --test` with Node 24+ to test and build site/offline.html. Open that file disconnected for sensitive data. Alternatively run `node offline.mjs` then `python3 -m http.server 8181 --bind 127.0.0.1 --directory site` and visit http://127.0.0.1:8181. Clear the system clipboard separately and protect downloaded files.
+### Verify before merge
+
+Use Node 26 (CI uses 26.14.0), Git, curl, tar and shasum on macOS or Linux x64/arm64. From the repository root, run the first two commands after cloning or changing test tooling. Then run the third for every change.
+
+```sh
+npm ci --ignore-scripts
+npm run setup
+npm test
+```
+
+Setup downloads verified actionlint and Playwright Chromium. On minimal Linux systems install browser libraries with `npx playwright install-deps chromium` if needed. The [required verify job](.github/workflows/release.yml) uses these same commands on every PR. Tests check dependencies, workflows, docs, offline build, syntax, Node behavior and the HTTP and disconnected browser flows. No server needs to be running. See [decision 0003](docs/decisions/0003-shared-verification.md).
+
+### Preview
+
+Run `node offline.mjs` to build site/offline.html. Open that file disconnected for sensitive data. Alternatively run `node offline.mjs` then `python3 -m http.server 8181 --bind 127.0.0.1 --directory site` and visit http://127.0.0.1:8181. Clear the system clipboard separately and protect downloaded files.
 
 ## Project memory
 

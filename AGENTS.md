@@ -7,7 +7,7 @@ Read README.md, docs/architecture.md, docs/decisions/, docs/debt.md and the rele
 3. Add tests named for those criteria. Use synthetic examples. Never commit user files, tokens or real datasets.
 4. Implement the smallest change satisfying the spec. Keep deployment assets in site/. Use relative URLs. No paid services, metered AI calls, larger runners or paid overages.
 5. Update the architecture when data flow changes. For a durable choice add a numbered decision with date, status, context, options, rationale and consequences. Supersede prior decisions by linking a new one. Record deferred work in docs/debt.md with impact, trigger and closure test.
-6. Run node --test and exercise changed browser flows. Report spec IDs, evidence, remaining debt and deployment status in the PR. Never claim checks you skipped. Update spec status when verified.
+6. Run `npm test` as documented in README.md. Include every new automated check in this same local and required pre-merge command. Never skip a check in CI or require CI to reproduce it. See [decision 0003](docs/decisions/0003-shared-verification.md). Report spec IDs, evidence, remaining debt and deployment status in the PR. Never claim checks you skipped. Update spec status when verified.
 
 The spec, tests, implementation and affected docs for each increment belong in the same PR. If a change has no documentation impact, say why in the PR. Check the debt log and related specs before editing. Every PR must state whether it removes, better explains or adds debt. Link affected entries and evidence, record what remains open, and close debt only when its closure test passes. If nothing is related, say so. Give higher-impact changes a clear rollback path.
 

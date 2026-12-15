@@ -14,7 +14,7 @@ jobs:
     # This workflow is for a public repository on standard hosted runners.
     if: github.event.repository.private == false
     runs-on: ubuntu-26.04
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - name: Require verification to be enabled
         if: vars.ACTIONS_SPEND_BLOCKED != 'true'
@@ -28,18 +28,9 @@ jobs:
         with:
           node-version: '26.14.0'
           package-manager-cache: false
-      - name: Lint GitHub Actions workflows
-        uses: raven-actions/actionlint@b2c081142d48083ced1b35912160cab58b91b816 # v2.3.0
-      - name: Verify locked npm dependencies when present
-        if: hashFiles('package.json') != ''
-        run: |
-          npm ci --ignore-scripts
-          npm ls --all
-          npm test
-      - name: Validate Markdown and repository links
-        run: node scripts/check-docs.mjs
-      - name: Build offline edition and run tests
-        run: node offline.mjs && node --check site/app.mjs && node --test
+      - run: npm ci --ignore-scripts
+      - run: npm run setup
+      - run: npm test
       - name: Publish static files
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.PAGES_ENABLED == 'true'
         env:
