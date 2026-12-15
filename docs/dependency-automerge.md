@@ -4,7 +4,7 @@ Renovate proposes version updates and rebases its own branches when they fall be
 
 ## Activation
 
-1. Confirm paid Actions usage is blocked and set `ACTIONS_SPEND_BLOCKED=true` only then. Keep the repository private.
+1. This repository is public and uses free standard GitHub-hosted runners. Set `ACTIONS_SPEND_BLOCKED=true` only after confirming the runner and billing boundary. It enables verification, not billing protection. Keep both auto-merge paths disabled if CI or branch rules cannot be enforced; see [the visibility change runbook](main-protection.md).
 2. Verify an active `main` ruleset requires PRs and strict, up-to-date GitHub Actions `verify` checks. The merge token must not bypass protection.
 3. `verify` lints workflow YAML, builds the offline edition and runs the Node tests. If a root npm manifest is introduced, CI requires a clean lockfile install, dependency-tree verification and an npm test script. Add tests connecting each dependency to the app behavior it supports. The app currently has no package manifest or lockfile, so nothing qualifies today. Then set `AUTOMERGE_ENABLED=true` and prove the path with a disposable dependency PR.
 4. A same-repository Renovate PR labeled `automerge` can be evaluated when labeled or successfully verified. The gate allows only modified root npm manifest/lockfiles and only a completed, successful verify job for the current head/base. `no-automerge`, `wip`, and `work in progress` stop it. No branch update or deletion is done by this workflow.

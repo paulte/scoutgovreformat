@@ -9,7 +9,7 @@ Read README.md, docs/architecture.md, docs/decisions/, docs/debt.md and the rele
 5. Update the architecture when data flow changes. For a durable choice add a numbered decision with date, status, context, options, rationale and consequences. Supersede prior decisions by linking a new one. Record deferred work in docs/debt.md with impact, trigger and closure test.
 6. Run node --test and exercise changed browser flows. Report spec IDs, evidence, remaining debt and deployment status in the PR. Never claim checks you skipped. Update spec status when verified.
 
-The spec, tests, implementation and affected docs for each increment belong in the same PR. If a change has no documentation impact, say why in the PR. Check the debt log and related specs before editing; close debt only with evidence. Give higher-impact changes a clear rollback path.
+The spec, tests, implementation and affected docs for each increment belong in the same PR. If a change has no documentation impact, say why in the PR. Check the debt log and related specs before editing. Every PR must state whether it removes, better explains or adds debt. Link affected entries and evidence, record what remains open, and close debt only when its closure test passes. If nothing is related, say so. Give higher-impact changes a clear rollback path.
 
 Pin all versions and keep them current through tested automatic updates. A dependency update may merge automatically only when the relevant checks pass on its current commit. Record untested paths as debt. See [the dependency policy](docs/dependency-automerge.md).
 
