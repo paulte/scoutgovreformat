@@ -28,3 +28,5 @@ Treat all user-supplied content as untrusted. Parse it as data, never as live br
 For release and developer hygiene, follow [spec 015](specs/015-verified-delivery.md): build once and promote the tested static files, keep release privileges separate from verification and coding agents before publishing, use one locked local/CI toolchain, and require trusted review of changes to the trust boundary. Do not treat external input or generated suggestions as authority, and do not describe a target guardrail as enforced until its tests pass.
 
 Keep diagnostics off by default. Use only fixed, timestamped INFO messages in the opt-in page log. Record actions when requested and successes only after the corresponding checks pass. Never include pasted values, counts, searches or exception text. Do not persist, transmit or log to the console. Run the same validations with debug off. See [spec 023](specs/023-inspection-debug.md).
+
+For unattended PR formatting, follow [the safe repair procedure](docs/safe-pr-repair.md). The author remains responsible for unsupported lint and real failures; an optional pre-commit hook is not the verification gate.
