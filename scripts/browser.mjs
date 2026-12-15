@@ -42,7 +42,12 @@ async function exercise(url, offline) {
   // Chromium can request this fixed URL after the load event. Treat only the
   // browser's exact, body-less favicon GET as load housekeeping.
   const favicon = offline ? null : new URL('/favicon.ico',url).href
+  const workerPrefix = 'blob:'+(offline ? 'null' : new URL(url).origin)+'/'
   context.on('request', request => {
+    // Chromium reports the same-document worker's opaque blob load. This is
+    // browser-local, not an HTTP request; still reject all external traffic.
+    if (request.url().startsWith(workerPrefix) && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(request.url().slice(workerPrefix.length)) &&
+        request.method() === 'GET' && request.postData() === null) return
     if (request.url() === favicon && request.method() === 'GET' &&
         request.resourceType() === 'other' && request.postData() === null) return
     requests.push({url:request.url(), method:request.method(), body:request.postData()})
