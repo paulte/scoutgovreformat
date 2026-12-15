@@ -4,21 +4,56 @@ Paste comma-separated text with a header, inspect and filter rows, select column
 
 ## Local use
 
+Open the repository folder in VS Code and choose **Terminal → New Terminal**. Run the commands below from the folder containing `package.json`. Use synthetic data only for testing.
+
 ### Verify before merge
 
-Use Node 26 (CI uses 26.14.0), Git, curl, tar and shasum on macOS or Linux x64/arm64. From the repository root, run the first two commands after cloning or changing test tooling. Then run the third for every change.
+Use Node 26 (CI uses 26.14.0), Git, curl, tar and shasum on macOS or Linux x64/arm64. After cloning or changing the test tools or lockfile, run these setup commands.
 
 ```sh
 npm ci --ignore-scripts
 npm run setup
+```
+
+Setup downloads verified actionlint and Playwright Chromium. On minimal Linux systems install browser libraries with `npx playwright install-deps chromium` if needed.
+
+After each change, save your files and run the full suite.
+
+```sh
 npm test
 ```
 
-Setup downloads verified actionlint and Playwright Chromium. On minimal Linux systems install browser libraries with `npx playwright install-deps chromium` if needed. The [required verify job](.github/workflows/release.yml) uses these same commands on every PR. Tests check dependencies, workflows, docs, offline build, syntax, Node behavior and the HTTP and disconnected browser flows. No server needs to be running. See [decision 0003](docs/decisions/0003-shared-verification.md).
+The suite starts its own temporary server on a free port. You can leave a manual preview running. A successful run exits with code 0 and ends with both browser checks.
+
+```text
+VERIFY-3 passed local HTTP
+VERIFY-3 passed disconnected HTML
+```
+
+The [required verify job](.github/workflows/release.yml) runs the same commands on every PR. They check dependencies, workflows, docs, the offline build, syntax, Node behavior and both browser flows. See [decision 0003](docs/decisions/0003-shared-verification.md).
 
 ### Preview
 
-Run `node offline.mjs` to build site/offline.html. Open that file disconnected for sensitive data. Alternatively run `node offline.mjs` then `python3 -m http.server 8181 --bind 127.0.0.1 --directory site` and visit http://127.0.0.1:8181. Clear the system clipboard separately and protect downloaded files.
+For a manual preview with Python 3, run the following in a separate terminal.
+
+```sh
+node offline.mjs
+python3 -m http.server 8181 --bind 127.0.0.1 --directory site
+```
+
+Open [the local preview](http://127.0.0.1:8181/). Select **Try sample data**, search for `Bristol` and check that two rows remain. Select **Clear data** and check that the table disappears. Save edits to the source files in `site/` and refresh the browser. Press **Ctrl+C** in the server terminal to stop it.
+
+**Address already in use** means another process has bound port 8181. If you already started this preview, reuse it. Otherwise leave the other process running and choose another port.
+
+```sh
+python3 -m http.server 8182 --bind 127.0.0.1 --directory site
+```
+
+Open [the alternate preview](http://127.0.0.1:8182/).
+
+### Offline preview
+
+Run `node offline.mjs` after source edits to regenerate `site/offline.html`. Open that file directly in a disconnected browser. On macOS you can run `open site/offline.html`. Changes made directly to the generated file will be overwritten. Clear the system clipboard separately and protect downloaded files.
 
 ## Project memory
 
