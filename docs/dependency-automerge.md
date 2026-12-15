@@ -10,3 +10,11 @@ Renovate proposes version updates and rebases its own branches when they fall be
 4. A same-repository Renovate PR labeled `automerge` can be evaluated when labeled or successfully verified. The gate allows only modified root npm manifest/lockfiles and only a completed, successful verify job for the current head/base. `no-automerge`, `wip`, and `work in progress` stop it. No branch update or deletion is done by this workflow.
 
 Workflow and deployment dependency changes remain manual until there is independent verification for them, including updates to the automerge action itself. Keep deployment secrets out of this workflow. A merge made with `GITHUB_TOKEN` does not start a new push workflow; use the existing manual publish dispatch if a release is needed. Disable `AUTOMERGE_ENABLED` to pause merging without stopping Renovate.
+
+## Hosted runner updates
+
+GitHub can support a new runner label before actionlint recognizes it. The
+Ubuntu 26.04 update keeps workflow lint required and adds a temporary exact
+label in [actionlint's config](../.github/actionlint.yaml). Despite the config
+key name, the jobs still use GitHub-hosted runners. Remove the entry when the
+CI version of actionlint recognizes `ubuntu-26.04` itself, and rerun `verify`.

@@ -1,0 +1,5 @@
+# GitHub-hosted runner label not yet known to upstream actionlint.
+# Remove after the actionlint version used by CI recognizes this label natively.
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04
