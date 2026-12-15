@@ -1,6 +1,20 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "config:recommended"
+    "config:recommended",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "minimumReleaseAge": "7 days",
+  "automerge": false,
+  "packageRules": [
+    {
+      "description": "Send dependency-only npm maintenance to the GitHub Actions merge gate",
+      "matchManagers": [
+        "npm"
+      ],
+      "addLabels": [
+        "automerge"
+      ]
+    }
   ]
 }

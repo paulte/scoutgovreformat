@@ -12,13 +12,26 @@ concurrency:
 jobs:
   verify:
     if: vars.ACTIONS_SPEND_BLOCKED == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - run: node offline.mjs && node --check site/app.mjs && node --test
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Lint GitHub Actions workflows
+        uses: raven-actions/actionlint@b2c081142d48083ced1b35912160cab58b91b816 # v2.3.0
+      - name: Verify locked npm dependencies when present
+        if: hashFiles('package.json') != ''
+        run: |
+          npm ci --ignore-scripts
+          npm ls --all
+          npm test
+      - name: Build offline edition and run tests
+        run: node offline.mjs && node --check site/app.mjs && node --test
       - name: Publish static files
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.PAGES_ENABLED == 'true'
         env:

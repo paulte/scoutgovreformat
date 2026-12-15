@@ -1,0 +1,125 @@
+name: Renovate automerge
+"on":
+  pull_request_target:
+    branches: [main]
+    types: [labeled, ready_for_review, reopened]
+  workflow_run:
+    workflows: [Verify and publish]
+    types: [completed]
+
+permissions: {}
+concurrency:
+  group: renovate-automerge-${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: >-
+      vars.ACTIONS_SPEND_BLOCKED == 'true' && vars.AUTOMERGE_ENABLED == 'true' &&
+      ((github.event_name == 'pull_request_target' &&
+        github.event.pull_request.user.login == 'renovate[bot]' &&
+        github.event.pull_request.head.repo.id == github.event.repository.id &&
+        contains(github.event.pull_request.labels.*.name, 'automerge')) ||
+       (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.event == 'pull_request' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.id == github.event.repository.id &&
+        github.event.workflow_run.pull_requests[0].number))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: read
+    steps:
+      # No checkout, PR code, artifacts or deployment credentials.
+      - name: Verify an eligible Renovate PR and exact test result
+        id: gate
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const repo = context.repo;
+            const repoId = context.payload.repository.id;
+            const event = context.payload.workflow_run;
+            const prEvent = context.payload.pull_request;
+            const workflow = '.github/workflows/release.yml';
+            const attached = event?.pull_requests ?? [];
+            const number = prEvent?.number ?? (attached.length === 1 ? attached[0].number : null);
+            const stop = reason => core.notice(reason);
+            if (!Number.isSafeInteger(number) || number <= 0) return stop('No unique PR.');
+            if (event && (event.event !== 'pull_request' || event.conclusion !== 'success' ||
+                event.path?.split('@')[0] !== workflow)) return stop('Unexpected CI event.');
+
+            const readPR = async () => (await github.rest.pulls.get({ ...repo, pull_number: number })).data;
+            const readBase = async () => (await github.rest.repos.getBranch({ ...repo, branch: 'main' })).data.commit.sha;
+            const eligible = pr => pr.state === 'open' && !pr.draft &&
+              pr.base.ref === 'main' && pr.base.repo?.id === repoId &&
+              pr.head.repo?.id === repoId && pr.head.ref.startsWith('renovate/') &&
+              pr.user?.login === 'renovate[bot]' && pr.mergeable_state === 'clean' &&
+              pr.labels.some(l => l.name === 'automerge') &&
+              !pr.labels.some(l => ['no-automerge', 'wip', 'work in progress'].includes(l.name));
+            const first = await readPR();
+            const sha = first.head.sha;
+            const base = await readBase();
+            if (!eligible(first) || !/^[a-f0-9]{40}$/.test(sha) || first.base.sha !== base ||
+                (event && event.head_sha !== sha) || (prEvent && prEvent.head.sha !== sha)) {
+              return stop('PR changed or is not eligible.');
+            }
+            const { data: rules } = await github.request(
+              'GET /repos/{owner}/{repo}/rules/branches/{branch}', { ...repo, branch: 'main' });
+            if (!Array.isArray(rules) || !rules.some(r => r.type === 'pull_request') ||
+                !rules.some(r => r.type === 'required_status_checks' &&
+                  r.parameters?.strict_required_status_checks_policy === true &&
+                  r.parameters.required_status_checks?.some(c => c.context === 'verify' && c.integration_id === 15368))) {
+              return stop('No active strict GitHub Actions verify requirement on main.');
+            }
+            const { data: files } = await github.rest.pulls.listFiles({ ...repo, pull_number: number, per_page: 100 });
+            const allowed = new Set(['package.json', 'package-lock.json', 'npm-shrinkwrap.json']);
+            if (!files.length || files.length !== first.changed_files ||
+                files.some(f => f.status !== 'modified' || !allowed.has(f.filename))) {
+              return stop('Unvalidated paths; review manually.');
+            }
+            const matches = p => p.number === number && p.head.sha === sha &&
+              p.head.ref === first.head.ref && p.head.repo?.id === repoId &&
+              p.base.sha === base && p.base.ref === 'main' && p.base.repo?.id === repoId;
+            const latest = async () => {
+              const { data } = await github.rest.actions.listWorkflowRuns({
+                ...repo, workflow_id: 'release.yml', event: 'pull_request', head_sha: sha,
+                branch: first.head.ref, per_page: 100 });
+              if (data.total_count > data.workflow_runs.length) return null;
+              return data.workflow_runs.filter(r => r.head_sha === sha && r.head_branch === first.head.ref &&
+                r.head_repository?.id === repoId).sort((a, b) => b.run_number - a.run_number)[0];
+            };
+            const passed = r => r?.status === 'completed' && r.conclusion === 'success' &&
+              r.pull_requests?.length === 1 && matches(r.pull_requests[0]);
+            const run = await latest();
+            if (!passed(run) || (event && (run.run_number < event.run_number ||
+                (run.id === event.id && run.run_attempt < event.run_attempt)))) {
+              return stop('No current successful verify workflow for this PR, head and base.');
+            }
+            const { data: jobs } = await github.rest.actions.listJobsForWorkflowRunAttempt({
+              ...repo, run_id: run.id, attempt_number: run.run_attempt, per_page: 100 });
+            const verify = jobs.jobs.filter(j => j.name === 'verify');
+            if (jobs.total_count > jobs.jobs.length || verify.length !== 1 ||
+                verify[0].status !== 'completed' || verify[0].conclusion !== 'success' || verify[0].head_sha !== sha) {
+              return stop('The verify job did not run successfully on this head.');
+            }
+            const [current, currentBase, currentRun] = await Promise.all([readPR(), readBase(), latest()]);
+            if (!eligible(current) || current.head.sha !== sha || current.base.sha !== base ||
+                currentBase !== base || !passed(currentRun) || currentRun.id !== run.id ||
+                currentRun.run_attempt !== run.run_attempt) return stop('PR or verification changed.');
+            core.setOutput('number', String(number));
+
+      - name: Merge the verified Renovate PR
+        if: steps.gate.outputs.number != ''
+        uses: paulte/automerge-action@795b1c01104f10bc5ba5b5ebfb266442e88249cd # v1.0.2
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ steps.gate.outputs.number }}
+          BASE_BRANCHES: main
+          MERGE_FILTER_AUTHOR: renovate[bot]
+          MERGE_FORKS: 'false'
+          MERGE_LABELS: 'automerge,!no-automerge,!wip,!work in progress'
+          MERGE_READY_STATE: clean
+          MERGE_RETRIES: '1'
+          UPDATE_LABELS: 'automerge,!automerge'
