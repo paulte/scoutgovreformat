@@ -4,7 +4,7 @@ import {beginInspection} from './worker-client.mjs'
 
 const el = id => document.getElementById(id)
 const size = 50
-let header, rows, matches, selected, start, pendingPaste, cancelInspection
+let header, rows, matches, selected, start, pendingPaste, cancelInspection, snapshot
 let oversizedPaste = false
 
 function clear() {
@@ -12,7 +12,7 @@ function clear() {
   cancelInspection = null
   oversizedPaste = false
   el('inspect').disabled = false
-  header = rows = matches = selected = pendingPaste = null
+  header = rows = matches = selected = pendingPaste = snapshot = null
   el('workspace').hidden = true
   el('paste').value = el('query').value = ''
   el('error').textContent = el('name').textContent = ''
@@ -40,8 +40,13 @@ function load(name, input) {
         el('error').textContent = result.error
         return
       }
-      ;[header,...rows] = result.rows
-      el('name').textContent = name+' validated: '+rows.length+' '+(rows.length===1?'row':'rows')+' and '+header.length+' columns.'
+      snapshot = result.snapshot
+      header = snapshot.source.columns
+      rows = snapshot.source.rows
+      const people = snapshot.people.size
+      const unlinked = snapshot.unlinked.length
+      el('name').textContent = name+' validated: '+rows.length+' '+(rows.length===1?'row':'rows')+' and '+header.length+' columns. '+
+        people+' '+(people===1?'person':'people')+' identified'+(unlinked?' · '+unlinked+' '+(unlinked===1?'row':'rows')+' without a number':'')+'.'
       el('columns').replaceChildren(...header.map((value,i) => {
         const label = document.createElement('label')
         const box = document.createElement('input')
