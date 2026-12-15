@@ -19,9 +19,12 @@ export async function checkKeyboardJourney(browser,url,offline) {
       assert.equal(await focused(control),true,'A11Y-1: expected keyboard focus')
       const ring = await control.evaluate(element => {
         const style = getComputedStyle(element)
-        return {width:parseFloat(style.outlineWidth),style:style.outlineStyle}
+        return {width:parseFloat(style.outlineWidth),style:style.outlineStyle,color:style.outlineColor}
       })
-      assert.ok(ring.width >= 2 && ring.style !== 'none','A11Y-1: missing visible outline')
+      const opaque = /^rgb\(\d+,\s*\d+,\s*\d+\)$/.test(ring.color)
+      const alpha = Number(ring.color.match(/^rgba\([^)]+,\s*([\d.]+)\)$/)?.[1])
+      assert.ok(ring.width >= 2 && ring.style !== 'none' && (opaque || alpha >= 0.8),
+        'A11Y-1: missing visible outline')
     }
     async function syntheticPaste(input) {
       // Keep the real OS clipboard untouched. Only synthetic fixture bytes
@@ -66,13 +69,15 @@ export async function checkKeyboardJourney(browser,url,offline) {
     assert.equal(await page.locator('#workspace').isVisible(),false,'A11Y-2: Clear left workspace visible')
     assert.equal(await page.getByRole('cell',{name:'Keyboard Example'}).count(),0,'A11Y-2: Clear left evidence in DOM')
 
-    await syntheticPaste('Not a Scouts table')
+    const rejectedSource = 'Not a Scouts table: REJECTED-KEYBOARD-FIXTURE'
+    await syntheticPaste(rejectedSource)
     await page.keyboard.press(tabKey)
     await visibleFocus(inspect)
     await page.keyboard.press('Enter')
     await error.filter({hasText:/No HTML table/}).waitFor({state:'visible'})
     await visibleFocus(inspect)
     assert.equal(await page.locator('#workspace').isVisible(),false,'A11Y-2: invalid data visible')
+    assert.ok(!(await page.content()).includes(rejectedSource),'A11Y-2: rejected source appeared in page')
     console.log('A11Y-1/2 passed:',browser.browserType().name(),offline?'disconnected HTML':'local HTTP')
   } finally {
     await context.close()

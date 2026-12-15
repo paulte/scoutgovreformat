@@ -9,16 +9,18 @@ import {checkKeyboardJourney} from './keyboard-journey.mjs'
 
 const [mode,...rest] = process.argv.slice(2)
 if (mode === '--webkit-journey') {
-  await withStage(rest, async ({offlinePath}) => {
-    const browser = await webkit.launch()
-    try {
-      await checkKeyboardJourney(browser,pathToFileURL(offlinePath).href,true)
-    } finally {
-      await browser.close()
-    }
-  })
+  await withStage(rest, ({offlinePath}) => runWebKitJourney(offlinePath))
 } else {
   await withStage(process.argv.slice(2),run)
+}
+
+async function runWebKitJourney(offlinePath) {
+  const browser = await webkit.launch()
+  try {
+    await checkKeyboardJourney(browser,pathToFileURL(offlinePath).href,true)
+  } finally {
+    await browser.close()
+  }
 }
 
 async function run({assets,headers,offlinePath}) {
@@ -58,6 +60,7 @@ async function run({assets,headers,offlinePath}) {
     await checkClipboardCapacity(browser,offlinePath)
     console.log('CAP-1/2 passed: disconnected clipboard capacity boundaries')
     console.log('SHIP-3 passed: HTTP with staged policy and disconnected HTML')
+    if (process.platform === 'darwin') await runWebKitJourney(offlinePath)
   } finally {
     server.close()
     await browser.close()

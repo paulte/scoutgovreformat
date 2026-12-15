@@ -54,7 +54,3 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: sh scripts/verify-clean.sh
-      - name: Verify offline keyboard journey in WebKit
-        run: |
-          ./node_modules/.bin/playwright install webkit
-          node scripts/browser.mjs --webkit-journey
