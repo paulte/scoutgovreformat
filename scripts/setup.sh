@@ -10,7 +10,7 @@ case "$(uname -s)-$(uname -m)" in
 esac
 tmp=$(mktemp -d)
 trap 'rm -f "$tmp/lint.tgz"; rmdir "$tmp"' EXIT
-curl -fsSL --retry 2 "https://github.com/rhysd/actionlint/releases/download/v$version/actionlint_${version}_$target.tar.gz" -o "$tmp/lint.tgz"
+curl -fsSL --proto '=https' --retry 2 --connect-timeout 20 --max-time 120 "https://github.com/rhysd/actionlint/releases/download/v$version/actionlint_${version}_$target.tar.gz" -o "$tmp/lint.tgz"
 echo "$digest  $tmp/lint.tgz" | shasum -a 256 -c -
 mkdir -p node_modules/.bin
 tar -xzf "$tmp/lint.tgz" -C node_modules/.bin actionlint

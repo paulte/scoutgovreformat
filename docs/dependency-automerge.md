@@ -18,3 +18,5 @@ Ubuntu 26.04 update keeps workflow lint required and adds a temporary exact
 label in [actionlint's config](../.github/actionlint.yaml). Despite the config
 key name, the jobs still use GitHub-hosted runners. Remove the entry when the
 CI version of actionlint recognizes `ubuntu-26.04` itself, and rerun `verify`.
+
+Renovate proposes updates to the actionlint pin in `scripts/setup.sh`. Update all four platform SHA-256 values from the matching verified upstream release before merging. Setup checks the committed hash before extracting the archive, so a version-only update fails closed. Keep these updates manual until checksum refresh and cross-platform verification are automated (D8).

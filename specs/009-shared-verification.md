@@ -1,5 +1,7 @@
 # 009 • Local and pre-merge verification
 
+Status: Implemented for VERIFY-1–3 in the shared local command and protected PR job. See the PR's `verify` result for execution evidence. Hosted preview checks and other browsers are outside this scope (D2 for hosted verification).
+
 Every automated acceptance check must be runnable on a developer machine and enforced on pull requests. No credentials, personal data or deployment required.
 
 - VERIFY-1 After locked setup, npm test runs workflow lint, dependency validation, Markdown validation, offline build, syntax, Node and browser tests. Any failure exits nonzero.
