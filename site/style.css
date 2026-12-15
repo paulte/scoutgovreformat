@@ -11,7 +11,7 @@ button,.action,input[type=search]{display:inline-block;font:inherit;font-weight:
 .action{background:#086850;color:white;position:relative;overflow:hidden;vertical-align:middle}
 .action:focus-within{outline:3px solid teal}
 #file{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
-#save,#prev{margin-left:auto}
+#prev{margin-left:auto}
 #name{margin:10px;display:inline-block;overflow-wrap:anywhere}
 button:disabled{opacity:.45}
 button:hover:enabled,.action:hover{filter:brightness(.93)}

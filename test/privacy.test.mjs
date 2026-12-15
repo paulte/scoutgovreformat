@@ -41,3 +41,10 @@ test('PRIV-2 the HTTP and disconnected editions run the exact same built script'
   assert.equal(script,read('app.bundle.mjs'))
   assert.match(read('index.html'), /src="\.\/app\.bundle\.mjs"/)
 })
+
+test('SCOUT-5 member data is view-only; the standalone app link is still present', () => {
+  const html = read('index.html')
+  assert.match(html, /<a id="offline" download href="\.\/offline\.html">/)
+  assert.doesNotMatch(html.split('id="workspace"')[1], /\bdownload\b/i)
+  assert.doesNotMatch(read('app.mjs'), /createObjectURL|new Blob|\.download\s*=/)
+})

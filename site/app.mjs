@@ -1,4 +1,4 @@
-import {encode, filterRows, project} from './csv.mjs'
+import {filterRows, project} from './table-view.mjs'
 import {hasTable, parseScoutTable} from './scout-table.mjs'
 
 const el = id => document.getElementById(id)
@@ -46,14 +46,13 @@ function refresh() {
   render()
 }
 
-function output(data) {
+function previewRows(data) {
   return project([header,...data], selected, el('trim').checked)
 }
 
 function render() {
   const empty = !selected.length
   const end = Math.min(start + size, matches.length)
-  el('save').disabled = empty
   el('prev').disabled = !start || empty
   el('next').disabled = end >= matches.length || empty
   el('count').textContent = empty ? 'Select at least one column.' :
@@ -61,7 +60,7 @@ function render() {
   const table = document.querySelector('table')
   table.replaceChildren()
   if (empty) return
-  for (const [index,row] of output(matches.slice(start,end)).entries()) {
+  for (const [index,row] of previewRows(matches.slice(start,end)).entries()) {
     const tr = table.insertRow()
     for (const value of row) {
       const cell = document.createElement(index ? 'td' : 'th')
@@ -102,10 +101,3 @@ el('sample').onclick = () => load('Sample Scouts table', `
 el('query').oninput = el('columns').onchange = el('trim').onchange = refresh
 el('prev').onclick = () => { start -= size; render() }
 el('next').onclick = () => { start += size; render() }
-el('save').onclick = () => {
-  const link = document.createElement('a')
-  link.download = 'filtered.csv'
-  link.href = URL.createObjectURL(new Blob([encode(output(matches))], {type:'text/csv;charset=utf-8'}))
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
-}

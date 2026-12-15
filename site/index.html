@@ -9,11 +9,11 @@
 <main>
 <header><b>▥ &nbsp; scoutgovernanceweb</b><small><a id="offline" download href="./offline.html">Download offline edition</a></small></header>
 <h1>Inspect your Scouts table</h1>
-<p>Inspect rows, choose columns and download the result as CSV. Pasted data is processed in this tab. No upload or account required.</p>
+<p>Inspect rows and choose which columns to show. Pasted data is processed in this tab. No upload or account required.</p>
 <section>
 <ol>
 <li>On <strong>scouts.org.uk</strong>, open the table you want to use and choose <strong>Copy to Clipboard</strong>.</li>
-<li>Click the box below and paste (<kbd>Ctrl+V</kbd> or <kbd>⌘V</kbd>). Then select <strong>Inspect pasted data</strong> to check it. No CSV export needed.</li>
+<li>Click the box below and paste (<kbd>Ctrl+V</kbd> or <kbd>⌘V</kbd>). Then select <strong>Inspect pasted data</strong> to check it.</li>
 </ol>
 <label for="paste">Paste your Scouts table</label>
 <textarea id="paste" aria-describedby="name" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Paste here" rows="5"></textarea>
@@ -26,11 +26,10 @@
 <section hidden id="workspace">
 <div><input id="query" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off" aria-label="Search all columns" placeholder="Search all columns" type="search">
 <label><input id="trim" type="checkbox"> Trim whitespace</label>
-<button class="action" id="save">Download matches</button></div>
-<details><summary>Output columns</summary><div id="columns"></div></details>
+</div>
+<details><summary>Visible columns</summary><div id="columns"></div></details>
 <article><table></table></article>
 <footer><span id="count" aria-live="polite"></span><button id="prev">Previous</button><button id="next">Next</button></footer>
-<p>Downloads contain personal data and remain on this device. Spreadsheet apps may run formulas in CSV files. Only open trusted data in them.</p>
 </section>
 </main>
 </html>

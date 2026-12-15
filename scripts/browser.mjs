@@ -107,11 +107,14 @@ async function exercise(url, offline) {
   await page.fill('#query',marker)
   assert.equal(await page.locator('td').count(),5)
   await checkPrivacy()
-  // SCOUT-3: search above, then export only matches and clear all input.
-  const pending = page.waitForEvent('download')
-  await page.click('#save')
-  const download = await pending
-  assert.equal(readFileSync(await download.path(),'utf8'),'Number,Name,Notes,Role,Start Date\r\n007,<b>'+marker+'</b>,,Team Member,01/12/2026\r\n')
+  // SCOUT-3: column selection is only for the on-screen preview.
+  await page.getByText('Visible columns').click()
+  await page.locator('#columns label').filter({hasText:'Name'}).locator('input').uncheck()
+  assert.equal(await page.locator('article td').count(),4)
+  assert.equal(await page.locator('article th').filter({hasText:/^Name$/}).count(),0)
+  // SCOUT-5: no pasted-data export control; the offline app link is separate.
+  assert.equal(await page.getByRole('button',{name:/download|export/i}).count(),0)
+  assert.equal(await page.locator('#workspace a[download]').count(),0)
   await checkPrivacy()
   await page.click('#clear')
   await cleared()
