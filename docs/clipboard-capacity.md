@@ -11,7 +11,7 @@ The benchmark opens the shipped offline edition with networking disabled, dispat
 
 Report the generated code-unit count, click-to-result time, and maximum animation-frame gap. The gap is a main-thread responsiveness proxy, not attributable to any one task; background scheduling and device load affect it. It excludes transfer of the fixture into Chromium and measures from Inspect, not paste. Renderer and worker heap peaks are not captured. Repeat on a quiet machine and record OS, CPU, RAM and browser version. Run the same procedure on the slowest intended device before increasing limits. If it shows sustained long gaps, profile worker result cloning and preview rendering separately before changing the implementation.
 
-The everyday browser suite separately verifies the deadline by advancing the clock with a stalled test worker and asserting that it is terminated and shows an error. The timing benchmark does not substitute for that test.
+The required `npm test` browser suite runs the same four CAP-1/2 outcomes against the staged offline edition, without collecting or asserting timing. The fixtures are anchored to the published limits, independently of production configuration. The everyday browser suite separately verifies the deadline by advancing the clock with a stalled test worker and asserting that it is terminated and shows an error. The timing benchmark does not substitute for that test.
 
 ## Parser-only baseline
 
