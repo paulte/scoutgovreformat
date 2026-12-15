@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict'
+
+const sample = '<table><thead><tr><th>Number</th><th>Name</th><th>Role</th><th>Start Date</th></tr></thead>' +
+  '<tbody><tr><td>019</td><td>Keyboard Example</td><td>Member</td><td>01/01/2026</td></tr></tbody></table>'
+
+export async function checkKeyboardJourney(browser,url,offline) {
+  const context = await browser.newContext({offline,serviceWorkers:'block'})
+  try {
+    const page = await context.newPage()
+    page.setDefaultTimeout(10000)
+    await page.goto(url)
+    const paste = page.getByRole('textbox',{name:'Paste your Scouts table'})
+    const inspect = page.getByRole('button',{name:'Inspect pasted data'})
+    const clear = page.getByRole('button',{name:'Clear data'})
+    const status = page.getByRole('status')
+    const error = page.getByRole('alert')
+    const focused = control => control.evaluate(element => element === document.activeElement)
+    async function visibleFocus(control) {
+      assert.equal(await focused(control),true,'A11Y-1: expected keyboard focus')
+      const ring = await control.evaluate(element => {
+        const style = getComputedStyle(element)
+        return {width:parseFloat(style.outlineWidth),style:style.outlineStyle}
+      })
+      assert.ok(ring.width >= 2 && ring.style !== 'none','A11Y-1: missing visible outline')
+    }
+    async function syntheticPaste(input) {
+      // Keep the real OS clipboard untouched. Only synthetic fixture bytes
+      // enter the production paste event on the currently focused control.
+      const accepted = await paste.evaluate((target,html) => {
+        if (document.activeElement !== target) throw Error('Paste control not focused')
+        const data = new DataTransfer()
+        data.setData('text/html',html)
+        data.setData('text/plain',html)
+        return target.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}))
+      },input)
+      assert.equal(accepted,false,'A11Y-1: accepted native clipboard insertion')
+    }
+    let tabKey = 'Tab'
+    async function reachPaste() {
+      for (let tab = 0; tab < 4 && !(await focused(paste)); tab++) await page.keyboard.press(tabKey)
+      await visibleFocus(paste)
+    }
+    // macOS WebKit may skip buttons with ordinary Tab when the host's
+    // keyboard navigation preference is off. Probe without changing it;
+    // Option+Tab selects full navigation on that configuration.
+    if (process.platform === 'darwin' && browser.browserType().name() === 'webkit') {
+      await reachPaste()
+      await page.keyboard.press(tabKey)
+      if (!(await focused(inspect))) tabKey = 'Alt+Tab'
+      await page.reload()
+    }
+    await reachPaste()
+    await syntheticPaste(sample)
+    await status.filter({hasText:/Paste received/}).waitFor({state:'visible'})
+    await page.keyboard.press(tabKey)
+    await visibleFocus(inspect)
+    await page.keyboard.press('Enter')
+    await status.filter({hasText:/validated: 1 row and 4 columns/}).waitFor({state:'visible'})
+    await visibleFocus(inspect)
+    await page.getByRole('cell',{name:'Keyboard Example'}).waitFor({state:'visible'})
+    await page.keyboard.press(tabKey)
+    await visibleFocus(clear)
+    await page.keyboard.press('Enter')
+    await visibleFocus(paste)
+    await status.filter({hasText:'Data cleared.'}).waitFor({state:'visible'})
+    assert.equal(await page.locator('#workspace').isVisible(),false,'A11Y-2: Clear left workspace visible')
+    assert.equal(await page.getByRole('cell',{name:'Keyboard Example'}).count(),0,'A11Y-2: Clear left evidence in DOM')
+
+    await syntheticPaste('Not a Scouts table')
+    await page.keyboard.press(tabKey)
+    await visibleFocus(inspect)
+    await page.keyboard.press('Enter')
+    await error.filter({hasText:/No HTML table/}).waitFor({state:'visible'})
+    await visibleFocus(inspect)
+    assert.equal(await page.locator('#workspace').isVisible(),false,'A11Y-2: invalid data visible')
+    console.log('A11Y-1/2 passed:',browser.browserType().name(),offline?'disconnected HTML':'local HTTP')
+  } finally {
+    await context.close()
+  }
+}

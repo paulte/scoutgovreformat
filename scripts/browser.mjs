@@ -1,12 +1,25 @@
-import {chromium} from 'playwright'
+import {chromium,webkit} from 'playwright'
 import {createServer} from 'node:http'
 import {checkClipboardCapacity} from './benchmark-clipboard.mjs'
 import {withStage} from './shipped-files.mjs'
 import {pathToFileURL} from 'node:url'
 import {once} from 'node:events'
 import assert from 'node:assert/strict'
+import {checkKeyboardJourney} from './keyboard-journey.mjs'
 
-await withStage(process.argv.slice(2),run)
+const [mode,...rest] = process.argv.slice(2)
+if (mode === '--webkit-journey') {
+  await withStage(rest, async ({offlinePath}) => {
+    const browser = await webkit.launch()
+    try {
+      await checkKeyboardJourney(browser,pathToFileURL(offlinePath).href,true)
+    } finally {
+      await browser.close()
+    }
+  })
+} else {
+  await withStage(process.argv.slice(2),run)
+}
 
 async function run({assets,headers,offlinePath}) {
   const server = createServer((req,res) => {
@@ -38,6 +51,8 @@ async function run({assets,headers,offlinePath}) {
       assert.equal(response.status,status)
       for (const [name,value] of Object.entries(headers)) assert.equal(response.headers.get(name),value)
     }
+    await checkKeyboardJourney(browser,origin+'/',false)
+    await checkKeyboardJourney(browser,pathToFileURL(offlinePath).href,true)
     await exercise(browser,origin+'/',false)
     await exercise(browser,pathToFileURL(offlinePath).href,true)
     await checkClipboardCapacity(browser,offlinePath)
