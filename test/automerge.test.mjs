@@ -14,7 +14,7 @@ async function verify(fault) {
   const ref = {ref:'main', sha:base, repo:{id:10}}
   const head = {ref:'renovate/update', sha, repo:{id:10}}
   const record = {number:7, base:ref, head}
-  const pr = {...record, state:'open', draft:false, user:{login:'renovate[bot]'},
+  const pr = {...record, state:'open', draft:false, user:{login:'renovate[bot]',id:100},
     mergeable_state:'clean', changed_files:1, labels:[{name:'automerge'}]}
   const run = {id:14, run_number:20, run_attempt:1, head_sha:sha, head_branch:head.ref,
     head_repository:{id:10}, status:'completed', conclusion:'success', pull_requests:[record]}
@@ -22,8 +22,19 @@ async function verify(fault) {
     strict_required_status_checks_policy:true,
     required_status_checks:[{context:'verify',integration_id:15368}]}}]
   const event = {...run, event:'pull_request', path:'.github/workflows/release.yml'}
-  const context = {repo:{owner:'sandbox',repo:'sandbox'}, payload:{repository:{id:10}, workflow_run:event}}
+  const context = {repo:{owner:'sandbox',repo:'sandbox'}, payload:{repository:{id:10,owner:{id:42}}, workflow_run:event}}
   const job = {name:'verify', status:'completed', conclusion:'success', head_sha:sha}
+  const approved = {user:{id:42,type:'User'}, state:'APPROVED', commit_id:sha}
+  let reviews = [approved]
+  if (fault === 'missing-review') reviews = []
+  if (fault === 'outsider-review') reviews = [{...approved,user:{id:44,type:'User'}}]
+  if (fault === 'bot-review') reviews = [{...approved,user:{id:42,type:'Bot'}}]
+  if (fault === 'self-review') pr.user.id = 42
+  if (fault === 'stale-review') reviews = [{...approved,commit_id:'c'.repeat(40)}]
+  if (fault === 'dismissed-review') reviews.push({...approved,state:'DISMISSED'})
+  if (fault === 'changed-review') reviews.push({...approved,state:'CHANGES_REQUESTED'})
+  if (fault === 'comment-after-approval') reviews.push({...approved,state:'COMMENTED'})
+  let reviewReads = 0
   let calls = 0
   const data = value => ({data:value})
   if (fault === 'foreign') pr.user.login = 'unrelated'
@@ -46,10 +57,27 @@ async function verify(fault) {
       pulls: {
         get: async () => data(++calls > 1 && fault === 'changed-head'
           ? {...pr, head:{...head,sha:'c'.repeat(40)}} : pr),
-        listFiles: async () => data([{status:'modified',
-          filename:fault === 'workflow-change' ? '.github/workflows/release.yml' : 'package-lock.json'}])
+        listReviews: async () => data(++reviewReads === 2 && fault === 'review-race' ? [] : reviews),
+        merge: async ({sha: expected, pull_number: number, merge_method: method}) => {
+          result.attempt = expected
+          assert.equal(number, 7)
+          assert.equal(method, 'squash')
+          if (fault === 'merge-race') throw new Error('Head changed at merge')
+          return data({merged:true})
+        }
       },
-      repos: {getBranch: async () => data({commit:{sha:base}})},
+      repos: {
+        getBranch: async () => data({commit:{sha:base}}),
+        compareCommitsWithBasehead: async ({basehead}) => {
+          assert.equal(basehead, base + '...' + sha)
+          return data({merge_base_commit:{sha: fault === 'behind-base' ? sha : base}, files:[{
+            status:'modified', filename:{
+              'workflow-change':'.github/workflows/release.yml',
+              'test-change':'test/automerge.test.mjs', 'parser-change':'site/parser.js'
+            }[fault] ?? 'package-lock.json'
+          }]})
+        }
+      },
       actions: {
         listWorkflowRuns: async () => data({total_count:1,workflow_runs:[run]}),
         listJobsForWorkflowRunAttempt: async () => data({total_count:1,jobs:[job]})
@@ -57,22 +85,24 @@ async function verify(fault) {
     }
   }
   await gate(github, context, {
-    setOutput: (k,v) => { result[k] = v },
+    setFailed: msg => { assert.fail(msg) },
     notice: msg => { result.reason = msg }
   })
   return result
 }
 
-for (const allowed of ['verified-run', 'label-event']) {
+for (const allowed of ['verified-run', 'label-event', 'comment-after-approval']) {
   test('AUTO-2 allows ' + allowed + ' for the exact eligible PR', async () => {
-    assert.equal((await verify(allowed)).number, '7')
+    assert.equal((await verify(allowed)).attempt, sha)
   })
 }
 for (const blocked of ['unprotected','foreign','fork','draft','opt-out','unlabelled','stale-event',
-  'failed-run','wrong-base','skipped-job','ambiguous','workflow-change','changed-head']) {
+  'failed-run','wrong-base','skipped-job','ambiguous','workflow-change','test-change','parser-change',
+  'changed-head','behind-base','missing-review','outsider-review','bot-review','self-review',
+  'stale-review','dismissed-review','changed-review','review-race']) {
   test('AUTO-2 blocks ' + blocked, async () => {
     const r = await verify(blocked)
-    assert.equal(r.number, undefined)
+    assert.equal(r.attempt, undefined)
     assert.ok(r.reason)
   })
 }
@@ -80,6 +110,11 @@ for (const blocked of ['unprotected','foreign','fork','draft','opt-out','unlabel
 test('AUTO-1 has one merge implementation and Renovate-native automerge is off', () => {
   const config = JSON.parse(readFileSync('renovate.json', 'utf8'))
   assert.equal(config.automerge, false)
-  assert.match(text, /uses: paulte\/automerge-action@[a-f0-9]{40}/)
+  assert.equal(text.match(/github\.rest\.pulls\.merge\(/g)?.length, 1)
+  assert.doesNotMatch(text, /uses: paulte\/automerge-action@/)
   assert.doesNotMatch(text, /uses: actions\/checkout@/)
+})
+
+test('AUTO-4 refuses a merge when the head changes after the last read', async () => {
+  await assert.rejects(verify('merge-race'), /Head changed at merge/)
 })
