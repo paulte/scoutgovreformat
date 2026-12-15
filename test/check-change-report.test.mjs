@@ -10,7 +10,12 @@ import {classifyPaths} from '../scripts/check-change-report.mjs'
 const cli = fileURLToPath(new URL('../scripts/check-change-report.mjs', import.meta.url))
 
 test('CHECK-1 reports known paths and ignores routine application-only paths', () => {
-  assert.deepEqual(classifyPaths(['site/app.mjs', 'test/a.mjs', 'test/a.mjs', 'site/input-limits.mjs']), [
+  assert.deepEqual(classifyPaths(['site/style.css', 'test/a.mjs', 'test/a.mjs', 'site/input-limits.mjs', 'site/app.mjs',
+    '.nvmrc', 'docs/check-change-review.md', 'docs/public-repository-safeguards.md']), [
+    {area: 'verification', path: '.nvmrc'},
+    {area: 'policy', path: 'docs/check-change-review.md'},
+    {area: 'policy', path: 'docs/public-repository-safeguards.md'},
+    {area: 'input boundary', path: 'site/app.mjs'},
     {area: 'input boundary', path: 'site/input-limits.mjs'},
     {area: 'verification', path: 'test/a.mjs'},
   ])

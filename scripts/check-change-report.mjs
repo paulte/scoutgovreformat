@@ -3,9 +3,9 @@ import {resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 
 const areas = [
-  ['verification', /^(?:\.github\/|test\/|scripts\/|package(?:-lock)?\.json$|renovate\.json$|offline\.mjs$)/],
-  ['input boundary', /^site\/(?:_headers$|input-limits\.mjs$|scout-worker\.mjs$|scout-table\.mjs$)/],
-  ['policy', /^(?:AGENTS\.md$|specs\/|docs\/(?:main-protection|dependency-automerge|debt)\.md$)/],
+  ['verification', /^(?:\.github\/|test\/|scripts\/|package(?:-lock)?\.json$|renovate\.json$|\.nvmrc$|\.npmrc$|offline\.mjs$)/],
+  ['input boundary', /^site\/(?:_headers$|index\.html$|app\.mjs$|scout-model\.mjs$|table-view\.mjs$|input-limits\.mjs$|scout-worker\.mjs$|scout-table\.mjs$)/],
+  ['policy', /^(?:AGENTS\.md$|SECURITY\.md$|specs\/|docs\/(?:main-protection|dependency-automerge|check-change-review|public-repository-safeguards|debt)\.md$)/],
   ['format scope', /^(?:\.prettier[^/]*$|\.githooks\/)/],
 ]
 
