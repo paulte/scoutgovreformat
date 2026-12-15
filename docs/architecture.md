@@ -11,3 +11,5 @@ The host sees ordinary asset requests including IP addresses. The client never s
 The worker is built into both editions; the blob URL contains only trusted application code, and the worker inherits the page's no-network policy. Pasted input travels only as a string inside the browser. Clear, replacement and page navigation terminate an in-flight worker; a ten-second timeout caps pathological parsing. See [untrusted clipboard handling](../specs/013-untrusted-clipboard.md).
 
 The in-memory data model is defined in [spec 014](../specs/014-scouts-input-model.md). It separates person identity, role observations and shared evidence without applying compliance rules. The parser worker builds it from the validated table; the preview keeps its original rows and uses the person index for its summary. Clear drops the whole snapshot.
+
+The worker checks each role observation against its source row and verifies that the person index and unlinked list cover the rows exactly once before returning a snapshot. The optional [inspection log](decisions/0006-private-debug.md) renders fixed messages from the page. It retains no references to snapshots or clipboard content.

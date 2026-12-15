@@ -123,6 +123,44 @@ async function exercise(browser, url, offline) {
     assert.equal(await page.isVisible('#workspace'),false)
     assert.ok(!(await page.content()).includes(marker))
   }
+  // DEBUG-1/2/3: default, positive proof, rejection and erasure in both editions.
+  const debug = page.locator('#debug-toggle')
+  const lines = page.locator('#debug-log > li')
+  async function debugOff() {
+    assert.equal(await debug.getAttribute('aria-expanded'),'false')
+    assert.equal(await page.isVisible('#debug-log'),false)
+    assert.equal(await lines.count(),0)
+  }
+  await debugOff()
+  await inspect()
+  await debugOff()
+  await debug.click()
+  await inspect()
+  await page.fill('#query',marker)
+  const log = await lines.allTextContents()
+  assert.deepEqual(log.map(line => {
+    const [stamp,message] = line.split(' INFO ')
+    assert.equal(new Date(stamp).toISOString(),stamp)
+    return message
+  }), [
+    'Debug enabled.', 'Paste received.', 'Inspection requested.',
+    'Input is nonempty and within the size limit.', 'Table headers and row widths validated.',
+    'People and role model built.', 'Every source row accounted for exactly once.', 'Preview displayed.'
+  ])
+  await checkPrivacy()
+  await debug.click()
+  await debugOff()
+  assert.equal(await page.locator('td').count(),5)
+  await debug.click()
+  await paste('',marker)
+  await page.click('#inspect')
+  await page.locator('#error').waitFor({state:'visible'})
+  assert.match(await lines.last().textContent(),/INFO Table inspection failed\.$/)
+  assert.doesNotMatch(await page.locator('#debug-log').textContent(),new RegExp(marker+'|validated|model built|Preview displayed'))
+  await page.evaluate(()=>{ for(let i=0;i<60;i++) document.getElementById('inspect').click() })
+  assert.equal(await lines.count(),50)
+  await page.click('#clear')
+  await debugOff()
   await inspect()
   await page.fill('#query',marker)
   assert.equal(await page.locator('td').count(),5)
@@ -185,8 +223,10 @@ async function exercise(browser, url, offline) {
   assert.match(await page.locator('#name').textContent(),/2 rows and 5 columns\. 1 person identified/)
   await inspect()
   await checkPrivacy()
+  await debug.click()
   await page.goto('about:blank')
   await page.goBack()
+  await debugOff()
   await cleared()
   assert.ok(requests.every(request => allowed.includes(request.url) && request.method === 'GET' && request.body === null))
   assert.deepEqual(errors,[])
@@ -211,11 +251,13 @@ async function exercise(browser, url, offline) {
       terminate() { window.timedOutWorkerTerminated = true }
     }
   })
+  await debug.click()
   await paste(html,'')
   await page.getByRole('button',{name:'Inspect pasted data',exact:true}).click()
   await page.clock.fastForward(10100)
   await page.locator('#error').filter({hasText:/took too long/}).waitFor({state:'visible'})
   assert.equal(await page.evaluate(()=>window.timedOutWorkerTerminated),true)
+  assert.match(await lines.last().textContent(),/INFO Inspector stopped before completion\.$/)
   await cleared()
   await checkPrivacy()
   await context.close()
