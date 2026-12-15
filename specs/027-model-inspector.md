@@ -1,4 +1,4 @@
-# 025 • Inspect the structure of an imported snapshot
+# 027 • Inspect the structure of an imported snapshot
 
 A reviewer needs to trace [model 014](014-scouts-input-model.md) back to the source without exporting records. Assume source row numbers start at one after the headings. This read-only view is independent of preview filters and the debug log.
 

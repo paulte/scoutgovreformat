@@ -12,7 +12,7 @@ Use **Try sample data** to practise with fictional rows. Use only synthetic exam
 
 After **Inspect pasted data**, open **Data structure**. Select a source row and choose **Show row**. The first data row is 1. This view includes original values from hidden columns and rows outside the preview filter. Keep it closed when sharing your screen.
 
-Use **Next role for this person** to compare observations linked by membership number. Rows without a number stay unlinked. **Next row with issues** cycles through flagged rows. Compare conflicting evidence with its source before drawing conclusions. A blank value differs from a column the report never supplied. The inspector makes no eligibility decisions. See [spec 025](specs/025-model-inspector.md).
+Use **Next role for this person** to compare observations linked by membership number. Rows without a number stay unlinked. **Next row with issues** cycles through flagged rows. Compare conflicting evidence with its source before drawing conclusions. A blank value differs from a column the report never supplied. The inspector makes no eligibility decisions. See [spec 027](specs/027-model-inspector.md).
 
 ### Check the inspection steps
 
