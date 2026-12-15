@@ -29,8 +29,8 @@ test('MODEL-2 duplicate-looking roles and different statuses are preserved', ()=
  assert.equal(snap.roles.length,5)
  assert.equal(snap.roles[0].startDate.iso,'2025-01-05')
  assert.equal(snap.roles[1].startDate.iso,'2025-01-05')
- assert.equal(snap.roles[0].status,'Full')
- assert.equal(snap.roles[4].status,'Provisional')
+ assert.equal(snap.roles[0].status.raw,'Full')
+ assert.equal(snap.roles[4].status.raw,'Provisional')
  assert.ok(snap.issues.some(i=>i.code==='repeated-role-key' && i.rows.join() === '1,5'))
  assert.equal(snap.roles[2].startDate.state,'invalid')
  assert.equal(snap.roles[3].startDate.iso,'2024-02-29')
@@ -73,4 +73,29 @@ test('MODEL-3 preserve overdue and expiring-soon source marks without inventing 
  assert.equal(yellow.expiry.iso,'2027-08-10')
  assert.equal(decodeLearningMark('✅').timing,'unknown')
  assert.equal(decodeLearningMark('?').timing,'unknown')
+})
+
+test('MODEL-4 row observations distinguish missing columns from blank cells', ()=>{
+ const omitted=buildSnapshot([['Number'],['9']]).roles[0]
+ const blank=buildSnapshot([['Number','Name','Email','Role','Unit','Team','Status'],['9',' ','','  ','',' ','']]).roles[0]
+ for (const field of ['name','email','role','unit','team','status']) {
+  assert.deepEqual(omitted[field],{state:'absent',raw:null})
+  assert.equal(blank[field].state,'blank')
+  assert.equal(blank[field].raw.trim(),'')
+ }
+})
+
+test('MODEL-4 exact nonblank identity text and source rows survive whitespace differences', ()=>{
+ const snap=buildSnapshot([
+  ['Number','Name','Email'],['09','Casey Example','casey@example.org'],
+  ['09',' Casey Example ','casey@example.org '],['09','',''],['','Unlinked Example','unlinked@example.org'],
+ ])
+ const person=snap.people.get('09')
+ assert.deepEqual(person.name,['Casey Example',' Casey Example '])
+ assert.deepEqual(person.email,['casey@example.org','casey@example.org '])
+ assert.deepEqual(snap.roles[1].name,{state:'present',raw:' Casey Example '})
+ assert.equal(snap.roles[3].name.raw,'Unlinked Example')
+ assert.deepEqual(snap.issues.filter(i=>i.code==='competing-identity').map(i=>[i.field,i.rows]),[
+  ['Name',[1,2]],['Email',[1,2]],
+ ])
 })
