@@ -10,11 +10,11 @@ A reviewer needs the same relative date result for the same Scout expiry evidenc
 
 For example, against expiry `2028-02-29`, as-of `2028-02-28`, `2028-02-29`, and `2028-03-01` yield before, on, and after respectively. None is a status label. `2027-02-29` is invalid even if the source supplies it.
 
-| ID | Acceptance criterion |
-| --- | --- |
-| DATE-1 | The comparator preserves the three outcomes, including across day, month, and year boundaries. It emits no compliance judgment. |
+| ID     | Acceptance criterion                                                                                                                                        |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DATE-1 | The comparator preserves the three outcomes, including across day, month, and year boundaries. It emits no compliance judgment.                             |
 | DATE-2 | It rejects noncanonical or impossible values (including non-leap centuries), distinguishes missing from invalid for either input, and has no as-of default. |
-| DATE-3 | The same inputs produce the same results under different time zones, including when accessing the ambient clock would throw. |
+| DATE-3 | The same inputs produce the same results under different time zones, including when accessing the ambient clock would throw.                                |
 
 ## Open decisions
 
