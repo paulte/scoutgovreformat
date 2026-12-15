@@ -10,13 +10,4 @@ Accepted as a working agreement. Enforcement is tracked separately in D5 and D6.
 - DEV-5 Review related specs and the debt log before editing. Close a debt item only when its closure test passes. Keep changes small, record evidence and remaining unknowns, and name a rollback for changes affecting deployment, data handling or user-visible behavior.
 - DEV-6 Run checks with read-only permissions by default. Give write access only to the separately gated formatter and give deployment credentials only to the release step. Reuse the same deterministic checks locally and in Actions, including workflow syntax. Pin Actions to full commit SHAs and lock tooling with integrity data. Use one update proposer per ecosystem and automatically merge version updates only with relevant, current passing tests. Wait seven days for routine releases; security fixes skip the wait, not the tests. See [spec 005](005-dependency-automerge.md).
 
-## Patterns reused
-
-- Home Assistant: check debt before changing anything; document verified behavior and rollback.
-- Calmerge and Tampermonkey Tools: lint workflow syntax and use pinned Actions.
-- Tampermonkey Ocado: tightly scope formatter write-back instead of giving PR tests a write token.
-- Tampermonkey Tools and the utility repos: avoid duplicate update bots and delay routine dependency updates.
-
-These are principles, not a reason to copy Python tooling, maintenance jobs, external services or new runtime dependencies into this static application.
-
 Proof of enforcement: use a throwaway same-repository PR with a deliberate formatting issue. Verify the workflow corrects that branch, checks the corrected SHA and blocks an unfixable lint or test error. Verify GitHub's effective rules on `main` before calling it protected. Keep private source and paid Actions usage blocked.
