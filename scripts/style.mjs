@@ -16,9 +16,25 @@ const options = {
   htmlWhitespaceSensitivity: 'strict',
   endOfLine: 'auto',
 }
-const baseline = JSON.parse(
-  readFileSync(new URL('../.format-baseline.json', import.meta.url), 'utf8'),
-)
+function utf8(bytes) {
+  return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
+    bytes,
+  )
+}
+
+const baselineDigest =
+  'a11ed168e39b01818665ab23a222762f899f485f8fc6d3a04ce0bec1d0b227f3'
+function loadBaseline() {
+  const bytes = readFileSync(
+    new URL('../.format-baseline.json', import.meta.url),
+  )
+  if (createHash('sha256').update(bytes).digest('hex') !== baselineDigest) {
+    throw Error(
+      'The initial formatting baseline changed; new exemptions are not accepted',
+    )
+  }
+  return JSON.parse(utf8(bytes))
+}
 
 export function eligible(path) {
   return (
@@ -76,22 +92,46 @@ export async function formatSource(source, path) {
 }
 
 async function run(mode) {
+  const baseline = loadBaseline()
   const git = (args, cwd = process.cwd()) =>
-    execFileSync('git', ['--literal-pathspecs', ...args], {
-      cwd,
-      encoding: 'utf8',
-    })
-  const root = git(['rev-parse', '--show-toplevel']).trimEnd()
+    execFileSync(
+      'git',
+      ['--no-optional-locks', '--literal-pathspecs', ...args],
+      { cwd },
+    )
+  const decodePaths = (bytes) => {
+    try {
+      return utf8(bytes)
+    } catch {
+      throw Error(
+        'Git reported a path that is not valid UTF-8; rename it before formatting',
+      )
+    }
+  }
+  const root = decodePaths(git(['rev-parse', '--show-toplevel'])).replace(
+    /\n$/,
+    '',
+  )
+  const staged = mode === '--staged'
+  const indexSnapshot = () => git(['ls-files', '--stage', '-z'], root)
+  const initialIndex = staged ? indexSnapshot() : null
+  const confirmIndex = () => {
+    if (staged && !initialIndex.equals(indexSnapshot())) {
+      throw Error(
+        'The index changed during pre-commit; review staging and retry the commit',
+      )
+    }
+  }
   const listed =
     mode === '--staged'
       ? ['diff', '--cached', '--name-only', '--diff-filter=ACMRTU', '-z']
       : ['ls-files', '-z']
-  const paths = [...new Set(git(listed, root).split('\0'))]
+  const paths = [...new Set(decodePaths(git(listed, root)).split('\0'))]
     .filter(eligible)
     .sort()
   if (mode === '--staged') {
     const unstaged = new Set(
-      git(['diff', '--name-only', '-z'], root).split('\0'),
+      decodePaths(git(['diff', '--name-only', '-z'], root)).split('\0'),
     )
     for (const name of paths) {
       if (unstaged.has(name)) {
@@ -122,10 +162,7 @@ async function run(mode) {
         throw Error('not a safe regular file')
       }
       const raw = readFileSync(path)
-      const source = new TextDecoder('utf-8', {
-        fatal: true,
-        ignoreBOM: true,
-      }).decode(raw)
+      const source = utf8(raw)
       if (baseline[name] === digest(source)) continue
       const next = await formatSource(source, path)
       if (source !== next) pending.push({ name, path, root, info, raw, next })
@@ -139,6 +176,7 @@ async function run(mode) {
     }
   }
 
+  confirmIndex()
   if (pending.length === 0) return
   if (mode === '--check') {
     throw Error(
@@ -148,10 +186,12 @@ async function run(mode) {
     )
   }
   for (const file of pending) {
+    confirmIndex()
     replaceFile(file)
     console.log('Formatted ' + JSON.stringify(file.name))
   }
   if (mode === '--staged') {
+    confirmIndex()
     throw Error(
       'Review and re-stage the formatting fixes, then commit again. The index was not changed.',
     )

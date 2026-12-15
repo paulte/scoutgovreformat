@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
 import { execFileSync, spawnSync } from 'node:child_process'
 import {
+  chmodSync,
   copyFileSync,
   mkdirSync,
   mkdtempSync,
@@ -15,7 +15,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 
-import { eligible, formatSource } from '../scripts/style.mjs'
+import { digest, eligible, formatSource } from '../scripts/style.mjs'
 
 const origin = fileURLToPath(new URL('../', import.meta.url))
 
@@ -47,7 +47,10 @@ function sandbox(t) {
     copyFileSync(join(origin, file), join(cwd, file))
   }
   symlinkSync(join(origin, 'node_modules'), join(cwd, 'node_modules'), 'dir')
-  put('.format-baseline.json', '{}\n')
+  copyFileSync(
+    join(origin, '.format-baseline.json'),
+    join(cwd, '.format-baseline.json'),
+  )
   return { cwd, run, git, put, read }
 }
 
@@ -164,28 +167,70 @@ test('STYLE-4 explicit hook install does not displace existing hook configuratio
   assert.equal(f.read('.git/hooks/pre-push'), 'keep this hook')
 })
 
-test('STYLE-2 grandfathering applies only to the exact legacy bytes and fixes never expand it', (t) => {
+test('STYLE-2 altering the baseline does not introduce a formatting exemption', (t) => {
   const f = sandbox(t)
   const initial = 'const unchanged=1;\n'
-  const manifest = JSON.stringify({
-    'legacy.js': createHash('sha256').update(initial).digest('hex'),
-  })
-  f.put('.format-baseline.json', manifest)
   f.put('legacy.js', initial)
+  const manifest = JSON.stringify({ 'legacy.js': digest(initial) })
+  f.put('.format-baseline.json', manifest)
   f.git('add', 'legacy.js', '.format-baseline.json')
-  assert.equal(
-    f.run(process.execPath, 'scripts/style.mjs', '--check').status,
-    0,
-  )
-  f.put('legacy.js', 'const unchanged=2;\n')
-  assert.equal(
-    f.run(process.execPath, 'scripts/style.mjs', '--check').status,
-    1,
-  )
-  assert.equal(
-    f.run(process.execPath, 'scripts/style.mjs', '--write').status,
-    0,
-  )
-  assert.equal(f.read('legacy.js'), 'const unchanged = 2\n')
+  const result = f.run(process.execPath, 'scripts/style.mjs', '--check')
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /baseline changed/)
+  assert.equal(f.read('legacy.js'), initial)
   assert.equal(f.read('.format-baseline.json'), manifest)
+})
+
+test('STYLE-2 invalid UTF-8 path fails the shared formatter rather than disappearing', (t) => {
+  const f = sandbox(t)
+  // Write the raw path into the Git index rather than relying on whether the
+  // host filesystem allows checking it out.
+  const blob = execFileSync('git', ['hash-object', '-w', '--stdin'], {
+    cwd: f.cwd,
+    input: 'const x=1;\n',
+    encoding: 'utf8',
+  }).trim()
+  execFileSync('git', ['update-index', '-z', '--index-info'], {
+    cwd: f.cwd,
+    input: Buffer.concat([
+      Buffer.from('100644 ' + blob + '\tinvalid'),
+      Buffer.from([255]),
+      Buffer.from('.js\0'),
+    ]),
+  })
+  const result = f.run(process.execPath, 'scripts/style.mjs', '--check')
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /path that is not valid UTF-8/)
+})
+
+test('STYLE-3 detects a concurrent change to the staged index', (t) => {
+  const f = sandbox(t)
+  f.put('good.js', 'const good = 1\n')
+  f.git('add', 'good.js')
+  f.put('other.js', 'const other=2;')
+  const realGit = execFileSync('which', ['git'], { encoding: 'utf8' }).trim()
+  f.put(
+    'shim/git',
+    '#!/bin/sh\ncase "$*" in *"diff --cached --name-only"*) "' +
+      realGit +
+      '" add other.js ;; esac\nexec "' +
+      realGit +
+      '" "$@"\n',
+  )
+  chmodSync(join(f.cwd, 'shim/git'), 0o755)
+  const result = spawnSync(
+    process.execPath,
+    ['scripts/style.mjs', '--staged'],
+    {
+      cwd: f.cwd,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        PATH: join(f.cwd, 'shim') + ':' + process.env.PATH,
+      },
+    },
+  )
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /index changed during pre-commit/)
+  assert.equal(f.git('show', ':other.js'), 'const other=2;')
 })
