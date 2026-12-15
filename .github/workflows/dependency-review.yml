@@ -1,0 +1,28 @@
+name: Review dependencies
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: dependency-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  dependency-review:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-26.04
+    timeout-minutes: 4
+    steps:
+      - name: Require verification to be enabled
+        if: vars.ACTIONS_SPEND_BLOCKED != 'true'
+        run: |
+          echo 'Dependency review is not enabled; refusing to report a passing check.' >&2
+          exit 1
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate
+          fail-on-scopes: runtime, development, unknown
+          vulnerability-check: true
+          warn-only: false
+          license-check: false
+          comment-summary-in-pr: never
