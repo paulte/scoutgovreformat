@@ -1,0 +1,11 @@
+{
+  "name": "scoutgovernanceweb",
+  "private": true,
+  "scripts": {
+    "setup": "sh scripts/setup.sh",
+    "test": "npm ls --all && actionlint -shellcheck= -pyflakes= && node scripts/check-docs.mjs && node offline.mjs && node --check site/app.mjs && node --test && node scripts/browser.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0"
+  }
+}

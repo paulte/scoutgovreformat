@@ -23,7 +23,7 @@ test('MERGE-1 the public verify job fails explicitly if verification is disabled
   const yaml = readFileSync('.github/workflows/release.yml','utf8')
   assert.match(yaml,/verify:\n[^\n]*\n\s+if: github\.event\.repository\.private == false/)
   assert.match(yaml,/Require verification to be enabled[\s\S]*?ACTIONS_SPEND_BLOCKED != 'true'[\s\S]*?exit 1/)
-  assert.match(yaml,/run: node scripts\/check-docs\.mjs/)
+  assert.match(JSON.parse(readFileSync('package.json')).scripts.test,/node scripts\/check-docs\.mjs/)
 })
 test('MERGE-3 Renovate owns rebasing its dependency branches', () => {
   assert.equal(JSON.parse(readFileSync('renovate.json','utf8')).rebaseWhen,'behind-base-branch')
