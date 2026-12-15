@@ -21,9 +21,11 @@ const presentText = raw => observed(raw).state==='present' ? raw.trim() : null
 export function decodeLearningMark(raw) {
   const entry = observed(raw)
   const mark = raw?.trim().replace(/[\uFE0E\uFE0F]/g,'')
-  if (mark==='✅') return {...entry,result:'passed',applicability:'required'}
-  if (mark==='✔') return {...entry,result:'passed',applicability:'not-required'}
-  return {...entry,result:'unknown',applicability:'unknown'}
+  if (mark==='✅') return {...entry,result:'passed',applicability:'required',timing:'unknown'}
+  if (mark==='✔') return {...entry,result:'passed',applicability:'not-required',timing:'unknown'}
+  if (mark==='❌') return {...entry,result:'not-met',applicability:'required',timing:'overdue'}
+  if (mark==='⚡') return {...entry,result:'unknown',applicability:'unknown',timing:'expiring-soon'}
+  return {...entry,result:'unknown',applicability:'unknown',timing:'unknown'}
 }
 
 function dateValue(raw) {

@@ -47,7 +47,7 @@ test('MODEL-3 learning evidence records pass and role applicability separately',
  assert.equal(snap.people.get('7').evidence.get('Safety')[0].mark.result,'unknown')
  assert.equal(decodeLearningMark('undefined').state,'blank')
  assert.equal(decodeLearningMark(undefined).state,'absent')
- assert.equal(decodeLearningMark('❌').applicability,'unknown')
+ assert.equal(decodeLearningMark('?').applicability,'unknown')
  const dbs=snap.people.get('007').evidence.get('DBS')
  assert.deepEqual(dbs.map(x=>x.status.raw),['Displayed status A','Displayed status B'])
  assert.equal(dbs[0].mark.state,'absent')
@@ -60,4 +60,17 @@ test('MODEL-4 report conflicting identity without deduplicating on name or email
  const snap=buildSnapshot(copy)
  assert.deepEqual(snap.people.get('007').email,['sam@example.org','other@example.org'])
  assert.ok(snap.issues.some(i=>i.code==='competing-identity' && i.field==='Email'))
+})
+
+test('MODEL-3 preserve overdue and expiring-soon source marks without inventing dates or passes', ()=>{
+ const copy=[source[0], [...source[1]], [...source[2]]]
+ copy[1][9]='❌'
+ copy[2][9]='⚡️'
+ const [red, yellow]=buildSnapshot(copy).people.get('007').evidence.get('Safety')
+ assert.deepEqual(red.mark,{state:'present',raw:'❌',result:'not-met',applicability:'required',timing:'overdue'})
+ assert.deepEqual(yellow.mark,{state:'present',raw:'⚡️',result:'unknown',applicability:'unknown',timing:'expiring-soon'})
+ assert.equal(red.expiry.iso,'2027-08-10')
+ assert.equal(yellow.expiry.iso,'2027-08-10')
+ assert.equal(decodeLearningMark('✅').timing,'unknown')
+ assert.equal(decodeLearningMark('?').timing,'unknown')
 })
