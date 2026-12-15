@@ -13,7 +13,7 @@ test('PRIV-1 browser code avoids network, persistence and logging APIs', () => {
     assert.match(read(file), /worker-src blob:/)
     assert.match(read(file), /frame-src 'none'/)
   }
-  for (const file of ['app.mjs','scout-table.mjs','scout-worker.mjs','worker-client.mjs']) assert.doesNotMatch(read(file), /\b(fetch|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB|console|cookie|serviceWorker)\b/)
+  for (const file of ['app.mjs','model-inspector.mjs','scout-table.mjs','scout-worker.mjs','worker-client.mjs']) assert.doesNotMatch(read(file), /\b(fetch|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB|console|cookie|serviceWorker)\b/)
   // A user-initiated paste event may read its own data, but not the system clipboard.
   assert.doesNotMatch(read('offline.html'), /\bnavigator\s*(?:\.\s*clipboard|\[\s*['"]clipboard['"]\s*\])/)
   assert.match(read('index.html'), /<textarea[^>]+spellcheck="false"/)
@@ -31,7 +31,7 @@ test('PRIV-2 standalone edition has matching integrity hashes and no external as
 
 test('PRIV-1 Scouts import parses as data without DOM HTML insertion', () => {
   assert.match(read('scout-table.mjs'), /import \{[^}]*parseFragment[^}]*\} from 'parse5'/)
-  for (const file of ['app.mjs','scout-table.mjs','scout-worker.mjs','worker-client.mjs']) {
+  for (const file of ['app.mjs','model-inspector.mjs','scout-table.mjs','scout-worker.mjs','worker-client.mjs']) {
     assert.doesNotMatch(read(file), /\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML|DOMParser/)
   }
   assert.match(read('app.mjs'), /cell\.textContent = value/)
