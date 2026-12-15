@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import {spawnSync, execFileSync} from 'node:child_process'
-import {mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync, symlinkSync} from 'node:fs'
+import {lstatSync, mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync, symlinkSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import test from 'node:test'
+import {replaceFile} from '../scripts/format.mjs'
 
 const cli = fileURLToPath(new URL('../scripts/format.mjs', import.meta.url))
 function fixture(t, files) {
@@ -33,6 +34,7 @@ test('FORMAT-1 check never writes, fix is deterministic and preserves interior c
   assert.equal(f.run('--check').status, 1)
   assert.equal(f.read('read me.md'), doc)
   assert.equal(f.read('data.json'), json)
+  assert.equal(f.read('app.mjs'), source)
   assert.equal(f.run('--write').status, 0)
   assert.equal(f.run('--check').status, 0)
   assert.equal(f.run('--write').stdout, '')
@@ -60,4 +62,26 @@ test('FORMAT-3 shared test invokes the read-only formatter', () => {
   assert.equal(scripts['format:check'], 'node scripts/format.mjs --check')
   assert.equal(scripts['format:fix'], 'node scripts/format.mjs --write')
   assert.ok(scripts.test.split(' && ').includes('npm run format:check'))
+})
+
+test('FORMAT-4 ordinary deletions and CRLF checkouts pass without changing YAML', t => {
+  const yaml = 'data: |+\n  preserve me'
+  const f = fixture(t, {'deleted.md': 'old\n', 'app.mjs': '// ok\r\n', 'config.yaml': yaml})
+  rmSync(join(f.cwd, 'deleted.md'))
+  assert.equal(f.run('--check').status, 0)
+  writeFileSync(join(f.cwd, 'app.mjs'), '// ok\r\n// more')
+  assert.equal(f.run('--write').status, 0)
+  assert.equal(f.read('app.mjs'), '// ok\r\n// more\r\n')
+  assert.equal(f.read('config.yaml'), yaml)
+})
+
+test('FORMAT-5 replacement rejects changed contents and leaves the original intact on staging failure', t => {
+  const f = fixture(t, {'app.mjs': '// original'})
+  const path = join(f.cwd, 'app.mjs')
+  const record = {path, root: f.cwd, info: lstatSync(path), raw: readFileSync(path), next: '// original\n'}
+  assert.throws(() => replaceFile({...record, next: null}))
+  assert.equal(f.read('app.mjs'), '// original')
+  writeFileSync(path, '// edit')
+  assert.throws(() => replaceFile(record), /changed after scan/)
+  assert.equal(f.read('app.mjs'), '// edit')
 })
