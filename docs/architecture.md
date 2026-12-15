@@ -9,3 +9,5 @@ The host sees ordinary asset requests including IP addresses. The client never s
 [Shared verification](decisions/0003-shared-verification.md) uses development-only Playwright and a temporary loopback server. The browser checks run on synthetic inputs, with a fresh context for each edition. Only site/ ships.
 
 The worker is built into both editions; the blob URL contains only trusted application code, and the worker inherits the page's no-network policy. Pasted input travels only as a string inside the browser. Clear, replacement and page navigation terminate an in-flight worker; a ten-second timeout caps pathological parsing. See [untrusted clipboard handling](../specs/013-untrusted-clipboard.md).
+
+The in-memory data model is defined in [spec 014](../specs/014-scouts-input-model.md). It separates person identity, role observations and shared evidence without applying compliance rules. The parser worker builds it from the validated table; the preview keeps its original rows and uses the person index for its summary. Clear drops the whole snapshot.
