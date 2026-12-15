@@ -11,7 +11,9 @@ test('PRIV-1 browser code avoids network, persistence and logging APIs', () => {
     assert.match(read(file), /connect-src 'none'/)
     assert.match(read(file), /form-action 'none'/)
   }
-  assert.doesNotMatch(read('offline.html'), /\b(fetch|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB|console|cookie|serviceWorker|clipboard)\b/)
+  assert.doesNotMatch(read('offline.html'), /\b(fetch|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB|console|cookie|serviceWorker)\b/)
+  // A user-initiated paste event may read its own data, but not the system clipboard.
+  assert.doesNotMatch(read('offline.html'), /\bnavigator\s*(?:\.\s*clipboard|\[\s*['"]clipboard['"]\s*\])/)
   assert.match(read('index.html'), /<textarea[^>]+spellcheck="false"/)
 })
 
@@ -23,4 +25,10 @@ test('PRIV-2 standalone edition has matching integrity hashes and no external as
     assert.ok(html.includes('sha256-'+createHash('sha256').update(body).digest('base64')))
     if (tag === 'script') new Script(body)
   }
+})
+
+test('PRIV-1 Scouts import keeps clipboard markup in a detached template', () => {
+  assert.match(read('scout-table.mjs'), /const template = document\.createElement\('template'\)\n  template\.innerHTML = input/)
+  assert.doesNotMatch(read('app.mjs'), /\.innerHTML\s*=/)
+  assert.match(read('app.mjs'), /cell\.textContent = value/)
 })

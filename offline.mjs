@@ -1,8 +1,8 @@
 import {readFileSync, writeFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 const read = name => readFileSync('site/'+name, 'utf8')
-const code = read('csv.mjs').replaceAll('export function','function') + '\n' +
-  read('app.mjs').replace(/^import .*\n/, '')
+const code = ['csv.mjs','scout-table.mjs','app.mjs'].map(name =>
+  read(name).replaceAll('export function','function').replace(/^import .*\n/gm, '')).join('\n')
 const css = read('style.css')
 const hash = value => "'sha256-" + createHash('sha256').update(value).digest('base64') + "'"
 const html = read('index.html')

@@ -9,7 +9,8 @@ const assets = new Map([
   ['/index.html', {type:'text/html', body:readFileSync('site/index.html')}],
   ['/style.css', {type:'text/css', body:readFileSync('site/style.css')}],
   ['/app.mjs', {type:'text/javascript', body:readFileSync('site/app.mjs')}],
-  ['/csv.mjs', {type:'text/javascript', body:readFileSync('site/csv.mjs')}]
+  ['/csv.mjs', {type:'text/javascript', body:readFileSync('site/csv.mjs')}],
+  ['/scout-table.mjs', {type:'text/javascript', body:readFileSync('site/scout-table.mjs')}]
 ])
 const server = createServer((req,res) => {
   if (req.method !== 'GET') return res.writeHead(405).end()
@@ -57,14 +58,32 @@ async function exercise(url, offline) {
   assert.ok(requests.every(request => allowed.includes(request.url) && request.method === 'GET' && request.body === null), 'Unexpected startup request')
   requests.length = 0
   const marker = 'synthetic-'+crypto.randomUUID()
-  const csv = 'id,name\n007,<b>'+marker+'</b>\n008,Another'
+  const html = '<table><thead><tr><th colspan="3">Welcome Activities</th></tr>' +
+    '<tr><th>Number</th><th>Name</th><th>Notes</th></tr></thead><tbody>' +
+    '<tr><td>007</td><td><a href="https://example.org/profile">&lt;b&gt;'+marker+'&lt;/b&gt;</a>' +
+    '<img src="https://example.org/pixel" onerror="window.pasteSideEffect=1">' +
+    '<iframe src="https://example.org/frame"></iframe><script>window.pasteSideEffect=1</script></td>' +
+    '<td></td></tr><tr><td>008</td><td>Another</td><td>first<br>second</td></tr></tbody></table>'
+  async function paste(html, plain) {
+    await page.locator('#paste').evaluate((box,formats) => {
+      const clipboardData = new DataTransfer()
+      clipboardData.setData('text/html',formats.html)
+      clipboardData.setData('text/plain',formats.plain)
+      box.dispatchEvent(new ClipboardEvent('paste',{clipboardData,bubbles:true,cancelable:true}))
+    },{html,plain})
+  }
   async function inspect() {
-    await page.fill('#paste',csv)
-    await page.click('#inspect')
+    // SCOUT-1/2: rich clipboard wins over TSV and skips the grouped banner.
+    await paste(html,'Number\tName\tNotes\n007\tfallback\t')
     assert.equal(await page.inputValue('#paste'),'')
-    assert.equal(await page.locator('td').count(),4)
-    assert.equal(await page.locator('td b').count(),0)
-    assert.equal(await page.locator('td').nth(1).textContent(),'<b>'+marker+'</b>')
+    assert.deepEqual(await page.locator('article th').allTextContents(),['Number','Name','Notes'])
+    assert.equal(await page.locator('article td').count(),6)
+    assert.equal(await page.locator('article td').nth(0).textContent(),'007')
+    assert.equal(await page.locator('article td').nth(1).textContent(),'<b>'+marker+'</b>')
+    assert.equal(await page.locator('article td').nth(2).textContent(),'')
+    assert.equal(await page.locator('article td').nth(5).textContent(),'first\nsecond')
+    assert.equal(await page.locator('article :is(a,b,img,iframe,script)').count(),0)
+    assert.equal(await page.evaluate(()=>typeof window.pasteSideEffect),'undefined')
   }
   async function checkPrivacy() {
     assert.equal(page.url(),url)
@@ -82,16 +101,41 @@ async function exercise(url, offline) {
   }
   await inspect()
   await page.fill('#query',marker)
-  assert.equal(await page.locator('td').count(),2)
+  assert.equal(await page.locator('td').count(),3)
   await checkPrivacy()
   const pending = page.waitForEvent('download')
   await page.click('#save')
   const download = await pending
-  assert.equal(readFileSync(await download.path(),'utf8'),'id,name\r\n007,<b>'+marker+'</b>\r\n')
+  assert.equal(readFileSync(await download.path(),'utf8'),'Number,Name,Notes\r\n007,<b>'+marker+'</b>,\r\n')
   await checkPrivacy()
   await page.click('#clear')
   await cleared()
   await checkPrivacy()
+  // SCOUT-1: literal HTML can arrive as plain text or be entered directly.
+  await paste('',html)
+  assert.equal(await page.locator('article td').count(),6)
+  await page.fill('#paste',html)
+  await page.click('#inspect')
+  assert.equal(await page.locator('article td').count(),6)
+  await checkPrivacy()
+
+  // SCOUT-2/4: reject malformed, non-table and oversize pastes without showing input.
+  for (const [input,error] of [
+    ['Number,Name\n007,'+marker, /No HTML table/],
+    [html+html, /one Scouts table/],
+    [html.replace('<td></td>','<td colspan="2"></td>'), /does not match/],
+    ['<table><tr><td>x</td></tr></table>', /missing its column headers/],
+    ['x'.repeat(12*1024*1024+1),/too large/],
+    ['<table><tr><th>A</th><th>B</th></tr>'+ '<tr><td>x</td><td>y</td></tr>'.repeat(125000)+'</table>',/too many cells/],
+  ]) {
+    await paste('',input)
+    assert.match(await page.locator('#error').textContent(),error)
+    assert.ok(!(await page.locator('#error').textContent()).includes(marker))
+    await cleared()
+  }
+  await page.click('#sample')
+  await page.fill('#query','Bristol')
+  assert.equal(await page.locator('article tr').count(),3)
   await inspect()
   await checkPrivacy()
   await page.goto('about:blank')

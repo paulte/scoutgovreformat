@@ -8,15 +8,19 @@
 <script type="module" src="./app.mjs"></script>
 <main>
 <header><b>▥ &nbsp; scoutgovernanceweb</b><small><a id="offline" download href="./offline.html">Download offline edition</a></small></header>
-<h1>Prepare your CSV</h1>
-<p>Inspect rows, choose columns and download a clean copy. Pasted data is processed in this tab. No upload or account required.</p>
+<h1>Inspect your Scouts table</h1>
+<p>Inspect rows, choose columns and download the result as CSV. Pasted data is processed in this tab. No upload or account required.</p>
 <section>
-<label for="paste">Paste CSV with a header row</label>
+<ol>
+<li>On <strong>scouts.org.uk</strong>, open the table you want to use and choose <strong>Copy to Clipboard</strong>.</li>
+<li>Click the box below and paste (<kbd>Ctrl+V</kbd> or <kbd>⌘V</kbd>). No CSV export needed.</li>
+</ol>
+<label for="paste">Paste your Scouts table</label>
 <textarea id="paste" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Paste here" rows="5"></textarea>
-<button class="action" id="inspect">Inspect CSV</button>
+<button class="action" id="inspect">Inspect table</button>
 <button id="clear">Clear data</button>
 <button id="sample">Try sample data</button>
-<span id="name">UTF-8 · Comma separated · Header row</span>
+<span id="name"></span>
 </section>
 <p role="alert" id="error"></p>
 <section hidden id="workspace">

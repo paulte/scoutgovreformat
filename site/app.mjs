@@ -1,4 +1,5 @@
-import {parse, encode, filterRows, project} from './csv.mjs'
+import {encode, filterRows, project} from './csv.mjs'
+import {hasTable, parseScoutTable} from './scout-table.mjs'
 
 const el = id => document.getElementById(id)
 const size = 50
@@ -19,8 +20,7 @@ function load(name, input) {
   clear()
   el('name').textContent = name
   try {
-    if (!input.trim()) throw Error('Paste CSV data first.')
-    ;[header, ...rows] = parse(input)
+    ;[header, ...rows] = parseScoutTable(input)
     el('query').value = ''
     el('trim').checked = false
     el('columns').replaceChildren(...header.map((value,i) => {
@@ -72,11 +72,27 @@ function render() {
   table.parentElement.scrollTop = 0
 }
 
-el('inspect').onclick = () => load('Pasted CSV', el('paste').value)
+el('paste').addEventListener('paste', event => {
+  const clipboard = event.clipboardData
+  if (!clipboard) return
+  const html = clipboard.getData('text/html')
+  const plain = clipboard.getData('text/plain')
+  event.preventDefault()
+  load('Scouts table', hasTable(html) ? html : plain)
+})
+el('inspect').onclick = () => load('Scouts table', el('paste').value)
 el('clear').onclick = clear
 window.addEventListener('pagehide', clear)
 window.addEventListener('pageshow', clear)
-el('sample').onclick = () => load('Sample inventory', 'SKU,Item,Location,Units\n007,"Notebook, A5", Bristol ,42\n008,Pencil,Leeds,17\n009,Folder,Bristol,21')
+el('sample').onclick = () => load('Sample Scouts table', `
+  <table><thead>
+    <tr><th colspan="2">Membership</th><th colspan="2">Training</th></tr>
+    <tr><th>Number</th><th>Name</th><th>Team</th><th>Safety</th></tr>
+  </thead><tbody>
+    <tr><td>007</td><td>Ada Reedmere</td><td>1st Bristol Scouts</td><td>Current</td></tr>
+    <tr><td>008</td><td>Nico Thornward</td><td>1st Anytown Cubs</td><td>Pending</td></tr>
+    <tr><td>009</td><td>Cleo Elmford</td><td>1st Bristol Beavers</td><td></td></tr>
+  </tbody></table>`)
 el('query').oninput = el('columns').onchange = el('trim').onchange = refresh
 el('prev').onclick = () => { start -= size; render() }
 el('next').onclick = () => { start += size; render() }

@@ -1,6 +1,12 @@
 # scoutgovernanceweb
 
-Paste comma-separated text with a header, inspect and filter rows, select columns, optionally trim whitespace and download the result. Search includes hidden columns. Use only synthetic examples in issues and support.
+## Import from Scouts
+
+1. On **scouts.org.uk**, open the table you want and choose **Copy to Clipboard**.
+2. Paste into **Paste your Scouts table**. The app reads the HTML table directly; do not convert it to CSV first.
+3. Search, choose output columns, and select **Download matches** to export a CSV. Search includes hidden columns.
+
+Use **Try sample data** to practise with fictional rows. Use only synthetic examples in issues and support. For sensitive records, use the reviewed offline edition disconnected. See [spec 011](specs/011-scouts-clipboard.md).
 
 ## Local use
 
