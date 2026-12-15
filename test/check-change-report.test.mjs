@@ -1,30 +1,49 @@
 import assert from 'node:assert/strict'
-import {execFileSync, spawnSync} from 'node:child_process'
-import {mkdtempSync, mkdirSync, rmSync, writeFileSync} from 'node:fs'
-import {tmpdir} from 'node:os'
-import {join} from 'node:path'
-import {fileURLToPath} from 'node:url'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import test from 'node:test'
-import {classifyPaths} from '../scripts/check-change-report.mjs'
+import { classifyPaths } from '../scripts/check-change-report.mjs'
 
-const cli = fileURLToPath(new URL('../scripts/check-change-report.mjs', import.meta.url))
+const cli = fileURLToPath(
+  new URL('../scripts/check-change-report.mjs', import.meta.url),
+)
 
 test('CHECK-1 reports known paths and ignores routine application-only paths', () => {
-  assert.deepEqual(classifyPaths(['site/style.css', 'test/a.mjs', 'test/a.mjs', 'site/input-limits.mjs', 'site/app.mjs',
-    '.nvmrc', 'docs/check-change-review.md', 'docs/public-repository-safeguards.md']), [
-    {area: 'verification', path: '.nvmrc'},
-    {area: 'policy', path: 'docs/check-change-review.md'},
-    {area: 'policy', path: 'docs/public-repository-safeguards.md'},
-    {area: 'input boundary', path: 'site/app.mjs'},
-    {area: 'input boundary', path: 'site/input-limits.mjs'},
-    {area: 'verification', path: 'test/a.mjs'},
-  ])
+  assert.deepEqual(
+    classifyPaths([
+      'site/style.css',
+      'test/a.mjs',
+      'test/a.mjs',
+      'site/input-limits.mjs',
+      'site/app.mjs',
+      '.nvmrc',
+      'docs/check-change-review.md',
+      'docs/public-repository-safeguards.md',
+    ]),
+    [
+      { area: 'verification', path: '.nvmrc' },
+      { area: 'policy', path: 'docs/check-change-review.md' },
+      { area: 'policy', path: 'docs/public-repository-safeguards.md' },
+      { area: 'input boundary', path: 'site/app.mjs' },
+      { area: 'input boundary', path: 'site/input-limits.mjs' },
+      { area: 'verification', path: 'test/a.mjs' },
+    ],
+  )
 })
 
 test('CHECK-1 and CHECK-2 compare committed paths, report deleted checks, and reject invalid refs', () => {
   const cwd = mkdtempSync(join(tmpdir(), 'scout-assurance-'))
-  const git = (...args) => execFileSync('git', args, {cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']}).trim()
-  const run = (...args) => spawnSync(process.execPath, [cli, ...args], {cwd, encoding: 'utf8'})
+  const git = (...args) =>
+    execFileSync('git', args, {
+      cwd,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }).trim()
+  const run = (...args) =>
+    spawnSync(process.execPath, [cli, ...args], { cwd, encoding: 'utf8' })
   try {
     git('init', '-q')
     git('config', 'user.name', 'Synthetic Test')
@@ -48,6 +67,6 @@ test('CHECK-1 and CHECK-2 compare committed paths, report deleted checks, and re
     assert.equal(invalid.status, 2)
     assert.match(invalid.stderr, /Cannot compare/)
   } finally {
-    rmSync(cwd, {recursive: true, force: true})
+    rmSync(cwd, { recursive: true, force: true })
   }
 })

@@ -24,18 +24,36 @@ test('DATE-2 rejects invalid inputs and never defaults the as-of date', () => {
       issues: ['missing-expiry', 'missing-as-of'],
     })
   }
-  assert.deepEqual(compareExpiryDate(valid), { relation: 'unknown', issues: ['missing-as-of'] })
+  assert.deepEqual(compareExpiryDate(valid), {
+    relation: 'unknown',
+    issues: ['missing-as-of'],
+  })
   for (const invalid of [
-    '0000-01-01', '1900-02-29', '2100-02-29', '2027-02-29', '2028-04-31',
-    '2028-00-01', '2028-13-01', '2028-01-00', '2028-01-32', '2028-2-29',
-    '29/02/2028', '2028-02-29T00:00:00Z', '2028-02-29\n', ' ',
-    'undefined', 20280229, new Date('2028-02-29T00:00:00Z'),
+    '0000-01-01',
+    '1900-02-29',
+    '2100-02-29',
+    '2027-02-29',
+    '2028-04-31',
+    '2028-00-01',
+    '2028-13-01',
+    '2028-01-00',
+    '2028-01-32',
+    '2028-2-29',
+    '29/02/2028',
+    '2028-02-29T00:00:00Z',
+    '2028-02-29\n',
+    ' ',
+    'undefined',
+    20280229,
+    new Date('2028-02-29T00:00:00Z'),
   ]) {
     assert.deepEqual(compareExpiryDate(invalid, valid), {
-      relation: 'unknown', issues: ['invalid-expiry'],
+      relation: 'unknown',
+      issues: ['invalid-expiry'],
     })
     assert.deepEqual(compareExpiryDate(valid, invalid), {
-      relation: 'unknown', issues: ['invalid-as-of'],
+      relation: 'unknown',
+      issues: ['invalid-as-of'],
     })
   }
 })
@@ -53,10 +71,17 @@ test('DATE-3 comparisons do not use the clock or the host time zone', () => {
     console.log(JSON.stringify(compareExpiryDate('2028-02-29', '2028-03-01')))
   `
   for (const TZ of ['Pacific/Kiritimati', 'America/Los_Angeles']) {
-    const result = execFileSync(process.execPath, ['--input-type=module', '--eval', script], {
-      env: { ...process.env, TZ },
-      encoding: 'utf8',
+    const result = execFileSync(
+      process.execPath,
+      ['--input-type=module', '--eval', script],
+      {
+        env: { ...process.env, TZ },
+        encoding: 'utf8',
+      },
+    )
+    assert.deepEqual(JSON.parse(result), {
+      relation: 'after-expiry',
+      issues: [],
     })
-    assert.deepEqual(JSON.parse(result), { relation: 'after-expiry', issues: [] })
   }
 })
