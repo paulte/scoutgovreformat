@@ -12,7 +12,7 @@ Use **Try sample data** to practise with fictional rows. Use only synthetic exam
 
 After **Inspect pasted data**, open **Data structure**. Select a source row and choose **Show row**. The first data row is 1. This view includes original values from hidden columns and rows outside the preview filter. Keep it closed when sharing your screen.
 
-Use **Next role for this person** to compare observations linked by membership number. Rows without a number stay unlinked. **Next row with issues** cycles through flagged rows. Compare conflicting evidence with its source before drawing conclusions. A blank value differs from a column the report never supplied. The inspector makes no eligibility decisions. See [spec 027](specs/027-model-inspector.md).
+Use **Next role for this person** to compare observations linked by membership number. Rows without a number stay unlinked. **Next row with issues** cycles through flagged rows. Compare conflicting evidence with its source before drawing conclusions. A blank value differs from a column the report never supplied. The inspector makes no eligibility decisions. See [spec 028](specs/027-model-inspector.md).
 
 ### Check the inspection steps
 
@@ -95,3 +95,9 @@ Disabled by default. The workflow flags are acknowledgements and cannot enforce 
 ### Formatting
 
 Run `npm run format:check` to check tracked source and docs without changing them. Run `npm run format:fix` locally, review the diff, then commit and run `npm test`. This whitespace-only check is part of the shared required suite. See [spec 020](specs/020-check-only-formatting.md) for coverage and limits.
+
+### Formatting and pre-commit
+
+Run `npm run format:fix` to apply Prettier's formatting to eligible tracked files and review the diff. Stage new authored files first. Run `npm run hooks:install` once per checkout to enable the repository hook; it preserves an existing custom hook setup. Dot runs the same fix command before committing.
+
+The hook applies safe formatting fixes to fully staged authored worktree paths only. If it changes a file it stops the commit so you can review and re-stage the changed paths. It never stages your edits. Partially staged files need separating or stashing first. The required `npm test` independently checks formatting without writing, and still runs the slower build and browser checks. See [the formatting spec](specs/028-opinionated-source-formatting.md) for what stays byte-exact.
