@@ -6,6 +6,7 @@ const learningNames = [
   'Safeguarding','Safety','First Response','Delivering a Great Programme',
   'Being a Trustee in Scouts','Leading Scout Volunteers'
 ]
+export const isLearningTopic = topic => learningNames.includes(topic)
 const hasExpiry = new Set(['Safeguarding','Safety','First Response','DBS'])
 const topics = [...learningNames,'DBS']
 const key = text => text.trim().replace(/\s+/g,' ').toLowerCase()

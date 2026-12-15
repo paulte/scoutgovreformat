@@ -13,3 +13,5 @@ The worker is built into both editions; the blob URL contains only trusted appli
 The in-memory data model is defined in [spec 014](../specs/014-scouts-input-model.md). It separates person identity, role observations and shared evidence without applying compliance rules. The parser worker builds it from the validated table; the preview keeps its original rows and uses the person index for its summary. Clear drops the whole snapshot.
 
 The worker checks each role observation against its source row and verifies that the person index and unlinked list cover the rows exactly once before returning a snapshot. The optional [inspection log](decisions/0006-private-debug.md) renders fixed messages from the page. It retains no references to snapshots or clipboard content.
+
+[Spec 026](../specs/026-role-learning-decisions.md) defines a tested, role-level learning decision for a future summary. The current preview does not consume it and does not determine compliance.
