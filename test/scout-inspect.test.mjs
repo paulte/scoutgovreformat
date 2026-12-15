@@ -42,3 +42,25 @@ test('INSPECT-3 counts genuine cells even in one malformed oversized row', () =>
   const oversized = grouped.replace('<td>105</td>', '<td></td>'.repeat(250000))
   assert.throws(()=>parseScoutTable(oversized), /too many cells/)
 })
+
+test('SAFE-2 bounds text per field and rejects directional overrides in column headings', () => {
+  assert.throws(()=>parseScoutTable(grouped.replace('Example Volunteer','x'.repeat(16385))),/cell contains too much text/)
+  assert.throws(()=>parseScoutTable(grouped.replace('>Name<','>Name\u202E<')),/unsupported control character/)
+})
+
+test('SAFE-2 rejects a wide table even if it is syntactically valid', () => {
+  const fields = ['Number','Name','Role','Start Date', ...Array.from({length:97},(_,i)=>'Other '+i)]
+  const header = fields.map(n=>'<th>'+n+'</th>').join('')
+  const row = fields.map(()=>'<td>fixture</td>').join('')
+  assert.throws(()=>parseScoutTable('<table><tr>'+header+'</tr><tr>'+row+'</tr></table>'),/too many columns/)
+})
+
+test('INSPECT-2 keeps a column heading carried down by rowspan', () => {
+  const html='<table><thead><tr><th rowspan="2">Name</th><th colspan="3">Membership</th></tr>'+
+    '<tr><th>Role</th><th>Number</th><th>Start Date</th></tr></thead>'+
+    '<tbody><tr><td>Example Volunteer</td><td>Team Member</td><td>007</td><td>01/12/2026</td></tr></tbody></table>'
+  assert.deepEqual(parseScoutTable(html),[
+    ['Name','Role','Number','Start Date'],
+    ['Example Volunteer','Team Member','007','01/12/2026'],
+  ])
+})

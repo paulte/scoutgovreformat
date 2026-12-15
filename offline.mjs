@@ -3,14 +3,19 @@ import {createHash} from 'node:crypto'
 import {buildSync} from 'esbuild'
 
 const read = name => readFileSync('site/'+name,'utf8')
-const {outputFiles:[js]} = buildSync({
-  entryPoints:['site/app.mjs'],
+const bundleOptions = {
   bundle:true,
   format:'iife',
   platform:'browser',
   minify:true,
   legalComments:'inline',
   write:false
+}
+const workerSource = buildSync({...bundleOptions,entryPoints:['site/scout-worker.mjs']}).outputFiles[0].text
+const {outputFiles:[js]} = buildSync({
+  ...bundleOptions,
+  entryPoints:['site/app.mjs'],
+  define:{SCOUT_WORKER_SOURCE:JSON.stringify(workerSource)}
 })
 // Preserve bundled library notices in both published and standalone copies.
 const notices = ['parse5','entities'].map(name => 

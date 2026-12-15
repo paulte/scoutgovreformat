@@ -1,11 +1,17 @@
 import {filterRows, project} from './table-view.mjs'
-import {hasTable, parseScoutTable} from './scout-table.mjs'
+import {hasTable,maxInput,tooLarge} from './input-limits.mjs'
+import {beginInspection} from './worker-client.mjs'
 
 const el = id => document.getElementById(id)
 const size = 50
-let header, rows, matches, selected, start, pendingPaste
+let header, rows, matches, selected, start, pendingPaste, cancelInspection
+let oversizedPaste = false
 
 function clear() {
+  cancelInspection?.()
+  cancelInspection = null
+  oversizedPaste = false
+  el('inspect').disabled = false
   header = rows = matches = selected = pendingPaste = null
   el('workspace').hidden = true
   el('paste').value = el('query').value = ''
@@ -18,23 +24,39 @@ function clear() {
 
 function load(name, input) {
   clear()
+  if (input.length>maxInput || !input.trim()) {
+    el('error').textContent = input.length>maxInput ? tooLarge :
+      'Choose Copy to Clipboard on scouts.org.uk, then paste the table here.'
+    return
+  }
+  el('inspect').disabled = true
+  el('name').textContent = 'Checking the pasted table…'
   try {
-    ;[header, ...rows] = parseScoutTable(input)
-    el('name').textContent = name+' validated: '+rows.length+' '+(rows.length===1?'row':'rows')+' and '+header.length+' columns.'
-    el('query').value = ''
-    el('trim').checked = false
-    el('columns').replaceChildren(...header.map((value,i) => {
-      const label = document.createElement('label')
-      const box = document.createElement('input')
-      box.type = 'checkbox'
-      box.checked = true
-      label.append(box, value || `Column ${i+1}`)
-      return label
-    }))
-    refresh()
-    el('workspace').hidden = false
-  } catch (error) {
-    el('error').textContent = error.message
+    cancelInspection = beginInspection(input,result => {
+      cancelInspection = null
+      el('inspect').disabled = false
+      el('name').textContent = ''
+      if (result.error) {
+        el('error').textContent = result.error
+        return
+      }
+      ;[header,...rows] = result.rows
+      el('name').textContent = name+' validated: '+rows.length+' '+(rows.length===1?'row':'rows')+' and '+header.length+' columns.'
+      el('columns').replaceChildren(...header.map((value,i) => {
+        const label = document.createElement('label')
+        const box = document.createElement('input')
+        box.type = 'checkbox'
+        box.checked = true
+        label.append(box, value || 'Column '+(i+1))
+        return label
+      }))
+      refresh()
+      el('workspace').hidden = false
+    })
+  } catch {
+    el('inspect').disabled = false
+    el('name').textContent = ''
+    el('error').textContent = 'The secure inspector could not start in this browser.'
   }
 }
 
@@ -64,6 +86,7 @@ function render() {
     const tr = table.insertRow()
     for (const value of row) {
       const cell = document.createElement(index ? 'td' : 'th')
+      cell.dir = 'auto'
       cell.textContent = value
       tr.append(cell)
     }
@@ -75,17 +98,26 @@ el('paste').addEventListener('paste', event => {
   const clipboard = event.clipboardData
   if (!clipboard) return
   const html = clipboard.getData('text/html')
-  const plain = clipboard.getData('text/plain')
   event.preventDefault()
   clear()
-  pendingPaste = hasTable(html) ? html : plain
-  if (pendingPaste) el('name').textContent = 'Paste received. Select Inspect pasted data to validate it.'
+  const input = html.length>maxInput || hasTable(html) ? html : clipboard.getData('text/plain')
+  oversizedPaste = input.length>maxInput
+  pendingPaste = oversizedPaste ? null : input
+  if (pendingPaste || oversizedPaste) el('name').textContent = 'Paste received. Select Inspect pasted data to validate it.'
 })
 el('paste').addEventListener('input', () => {
-  pendingPaste = null
-  el('name').textContent = el('error').textContent = ''
+  const text = el('paste').value
+  clear()
+  el('paste').value = text
 })
-el('inspect').onclick = () => load('Scouts table', pendingPaste ?? el('paste').value)
+el('inspect').onclick = () => {
+  if (oversizedPaste) {
+    clear()
+    el('error').textContent = tooLarge
+    return
+  }
+  load('Scouts table',pendingPaste ?? el('paste').value)
+}
 el('clear').onclick = clear
 window.addEventListener('pagehide', clear)
 window.addEventListener('pageshow', clear)

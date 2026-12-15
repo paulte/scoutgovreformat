@@ -79,6 +79,7 @@ async function exercise(url, offline) {
     assert.match(await page.locator('#name').textContent(),/Paste received/)
     assert.equal(await page.locator('#error').textContent(),'')
     await page.getByRole('button',{name:'Inspect pasted data',exact:true}).click()
+    await page.locator('#workspace').waitFor({state:'visible'})
     assert.match(await page.locator('#name').textContent(),/validated: 2 rows and 5 columns/)
     assert.deepEqual(await page.locator('article th').allTextContents(),['Number','Name','Notes','Role','Start Date'])
     assert.equal(await page.locator('article td').count(),10)
@@ -122,11 +123,13 @@ async function exercise(url, offline) {
   // SCOUT-1: literal HTML can arrive as plain text or be entered directly.
   await paste('',html)
   await page.getByRole('button',{name:'Inspect pasted data',exact:true}).click()
+  await page.locator('#workspace').waitFor({state:'visible'})
   assert.equal(await page.locator('article td').count(),10)
   await page.click('#clear')
   await cleared()
   await page.fill('#paste',html)
   await page.getByRole('button',{name:'Inspect pasted data',exact:true}).click()
+  await page.locator('#workspace').waitFor({state:'visible'})
   assert.equal(await page.locator('article td').count(),10)
   await checkPrivacy()
 
@@ -142,6 +145,7 @@ async function exercise(url, offline) {
     await paste('',input)
     assert.equal(await page.locator('#error').textContent(),'')
     await page.getByRole('button',{name:'Inspect pasted data',exact:true}).click()
+    await page.locator('#error').filter({hasText:error}).waitFor({state:'visible'})
     assert.match(await page.locator('#error').textContent(),error)
     assert.ok(!(await page.locator('#error').textContent()).includes(marker))
     await cleared()
@@ -152,6 +156,7 @@ async function exercise(url, offline) {
   assert.match(await page.locator('#error').textContent(),/Choose Copy to Clipboard/)
   await cleared()
   await page.click('#sample')
+  await page.locator('#workspace').waitFor({state:'visible'})
   await page.fill('#query','Bristol')
   assert.equal(await page.locator('article tr').count(),3)
   await inspect()
@@ -161,6 +166,33 @@ async function exercise(url, offline) {
   await cleared()
   assert.ok(requests.every(request => allowed.includes(request.url) && request.method === 'GET' && request.body === null))
   assert.deepEqual(errors,[])
+  // SAFE-3: Clear must still work while an actual inspection is outstanding.
+  await paste(html,'')
+  await page.evaluate(()=>{
+    document.getElementById('inspect').click()
+    document.getElementById('clear').click()
+  })
+  await cleared()
+  await inspect()
+  await checkPrivacy()
+  await page.click('#clear')
+
+  // SAFE-2/3: a worker stuck indefinitely is terminated, without a preview.
+  await page.clock.install()
+  await page.evaluate(()=>{
+    window.timedOutWorkerTerminated = false
+    window.Worker = class {
+      postMessage() {}
+      terminate() { window.timedOutWorkerTerminated = true }
+    }
+  })
+  await paste(html,'')
+  await page.getByRole('button',{name:'Inspect pasted data',exact:true}).click()
+  await page.clock.fastForward(10100)
+  await page.locator('#error').filter({hasText:/took too long/}).waitFor({state:'visible'})
+  assert.equal(await page.evaluate(()=>window.timedOutWorkerTerminated),true)
+  await cleared()
+  await checkPrivacy()
   await context.close()
   console.log('VERIFY-3 passed',offline ? 'disconnected HTML' : 'local HTTP')
 }

@@ -6,7 +6,7 @@ Users copy a table on scouts.org.uk and paste it into this app. **Inspect pasted
 
 ## Scope and example
 
-Validate a single HTML table from the clipboard, not CSV and not an individual's eligibility or training status. For example, a report can start with the Welcome Activities, Learning and DBS group labels, then a row with Name, Role, Number and Start Date, followed by member rows. The group row is ignored. Extra export columns, leading zeros and empty data cells remain intact. The preview stays local.
+Validate a single HTML table from the clipboard, not an individual's eligibility or training status. For example, a report can start with the Welcome Activities, Learning and DBS group labels, then a row with Name, Role, Number and Start Date, followed by member rows. The group row is ignored. Extra export columns, leading zeros and empty data cells remain intact. The preview stays local.
 
 ## Acceptance criteria
 

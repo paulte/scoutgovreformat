@@ -1,5 +1,5 @@
 .DS_Store
-*.csv
+*.[cC][sS][vV]
 .env*
 node_modules/
 site/offline.html

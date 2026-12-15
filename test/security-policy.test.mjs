@@ -10,5 +10,5 @@ test('REPORT-1 policy links to the private GitHub advisory form and the spec', (
 })
 test('REPORT-2 policy asks for synthetic examples and excludes real records', () => {
   assert.match(policy, /synthetic examples/i)
-  assert.match(policy, /do not attach real CSVs or Scout records/i)
+  assert.match(policy, /do not attach real exports or Scout records/i)
 })
