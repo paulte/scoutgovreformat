@@ -9,3 +9,5 @@ Required. The operator must never receive pasted data. This overrides any featur
 Before public release, use a unique synthetic marker. Inspect network requests and browser storage while pasting, filtering and clearing. Confirm no marker outside the page. Repeat disconnected with the standalone edition. Verify back navigation and malicious-looking HTML rendered as plain text. Never request real examples.
 
 See [spec 013](013-untrusted-clipboard.md) for parser limits and hostile-input checks.
+
+- PRIV-4 Keep inspection diagnostics off by default. Only fixed, timestamped events may appear in the temporary [debug panel](023-inspection-debug.md). Clear and navigation disable it and erase the log.

@@ -8,6 +8,12 @@
 
 Use **Try sample data** to practise with fictional rows. Use only synthetic examples in issues and support. For sensitive records, use the reviewed offline edition disconnected. See [clipboard import](specs/011-scouts-clipboard.md) and [Inspect validation](specs/012-inspect-pasted-data.md).
 
+### Check the inspection steps
+
+Choose **Enable debug** before pasting, or enable it and select **Try sample data**. The inspection log shows UTC timestamps for actions and confirmed results. For example, `2026-12-15T10:30:00.123Z INFO Every source row accounted for exactly once.` means each row was linked to its membership number or explicitly left unlinked. This does not verify training or eligibility.
+
+Debug starts off. The panel keeps the latest 50 lines in this tab. **Disable debug** erases the log while keeping the preview. **Clear data** also removes the preview and switches debug off. See [the diagnostics decision](docs/decisions/0006-private-debug.md).
+
 ## Local use
 
 Open the repository folder in VS Code and choose **Terminal → New Terminal**, or use any terminal. Run the commands below from the folder containing `package.json`. Use synthetic data only for testing. See the [local testing guide spec](specs/010-local-testing-guide.md).

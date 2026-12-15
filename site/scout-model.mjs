@@ -148,5 +148,29 @@ export function buildSnapshot([columns,...rows]) {
       if (statuses) issue('conflicting-evidence',topic+' Status',statuses)
     }
   }
-  return {source:{columns,rows},people,roles,unlinked,issues}
+  const snapshot = {source:{columns,rows},people,roles,unlinked,issues}
+  verifyRowLinks(snapshot)
+  return snapshot
+}
+
+// Verify the index against the original rows before the worker returns it.
+export function verifyRowLinks({source,roles,people,unlinked}) {
+  const numberColumn = source.columns.findIndex(label=>key(label)==='number')
+  const seen = new Uint8Array(source.rows.length)
+  const fail = () => { throw Error('Row linkage failed') }
+  if (roles.length !== seen.length) fail()
+  function visit(id,number) {
+    const index = id-1
+    if (!Number.isInteger(id) || seen[index] !== 0) fail()
+    const role = roles[index]
+    if (role.rowId !== id || role.number !== number ||
+        presentText(source.rows[index][numberColumn]) !== number) fail()
+    seen[index] = 1
+  }
+  for (const [number,person] of people) {
+    if (number === null || person.number !== number || !person.roleRows.length) fail()
+    for (const id of person.roleRows) visit(id,number)
+  }
+  for (const id of unlinked) visit(id,null)
+  if (seen.includes(0)) fail()
 }

@@ -7,7 +7,29 @@ const size = 50
 let header, rows, matches, selected, start, pendingPaste, cancelInspection, snapshot
 let oversizedPaste = false
 
-function clear() {
+const panel = el('debug-panel')
+const log = el('debug-log')
+const toggle = el('debug-toggle')
+function info(message) {
+  if (panel.hidden) return
+  const line = document.createElement('li')
+  line.textContent = new Date().toISOString()+' INFO '+message
+  if (log.childElementCount >= 50) log.firstElementChild.remove()
+  log.append(line)
+  log.scrollTop = log.scrollHeight
+}
+
+function setDebug(enabled) {
+  panel.hidden = !enabled
+  toggle.setAttribute('aria-expanded',String(enabled))
+  toggle.textContent = enabled ? 'Disable debug' : 'Enable debug'
+  log.replaceChildren()
+  if (enabled) info('Debug enabled.')
+}
+toggle.onclick = () => setDebug(panel.hidden)
+
+function resetData() {
+  if (cancelInspection) info('Previous inspection cancelled.')
   cancelInspection?.()
   cancelInspection = null
   oversizedPaste = false
@@ -23,12 +45,15 @@ function clear() {
 }
 
 function load(name, input) {
-  clear()
+  resetData()
+  info('Inspection requested.')
   if (input.length>maxInput || !input.trim()) {
+    info('Input rejected by the size or empty input check.')
     el('error').textContent = input.length>maxInput ? tooLarge :
       'Choose Copy to Clipboard on scouts.org.uk, then paste the table here.'
     return
   }
+  info('Input is nonempty and within the size limit.')
   el('inspect').disabled = true
   el('name').textContent = 'Checking the pasted table…'
   try {
@@ -37,10 +62,16 @@ function load(name, input) {
       el('inspect').disabled = false
       el('name').textContent = ''
       if (result.error) {
+        if (result.stage === 'table') info('Table inspection failed.')
+        else if (result.stage === 'model') info('Model construction or row verification failed.')
+        else info('Inspector stopped before completion.')
         el('error').textContent = result.error
         return
       }
       snapshot = result.snapshot
+      info('Table headers and row widths validated.')
+      info('People and role model built.')
+      info('Every source row accounted for exactly once.')
       header = snapshot.source.columns
       rows = snapshot.source.rows
       const people = snapshot.people.size
@@ -57,8 +88,10 @@ function load(name, input) {
       }))
       refresh()
       el('workspace').hidden = false
+      info('Preview displayed.')
     })
   } catch {
+    info('Inspector could not start.')
     el('inspect').disabled = false
     el('name').textContent = ''
     el('error').textContent = 'The secure inspector could not start in this browser.'
@@ -104,7 +137,8 @@ el('paste').addEventListener('paste', event => {
   if (!clipboard) return
   const html = clipboard.getData('text/html')
   event.preventDefault()
-  clear()
+  resetData()
+  info('Paste received.')
   const input = html.length>maxInput || hasTable(html) ? html : clipboard.getData('text/plain')
   oversizedPaste = input.length>maxInput
   pendingPaste = oversizedPaste ? null : input
@@ -112,16 +146,21 @@ el('paste').addEventListener('paste', event => {
 })
 el('paste').addEventListener('input', () => {
   const text = el('paste').value
-  clear()
+  resetData()
   el('paste').value = text
 })
 el('inspect').onclick = () => {
   if (oversizedPaste) {
-    clear()
+    resetData()
+    info('Input exceeds the size limit.')
     el('error').textContent = tooLarge
     return
   }
   load('Scouts table',pendingPaste ?? el('paste').value)
+}
+function clear() {
+  setDebug(false)
+  resetData()
 }
 el('clear').onclick = clear
 window.addEventListener('pagehide', clear)
