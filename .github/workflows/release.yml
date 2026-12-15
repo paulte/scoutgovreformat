@@ -26,11 +26,9 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: '26.15.0'
+          node-version-file: .nvmrc
           package-manager-cache: false
-      - run: npm ci --ignore-scripts
-      - run: npm run setup
-      - run: npm test
+      - run: sh scripts/verify-clean.sh
       - name: Publish static files
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.PAGES_ENABLED == 'true'
         env:
@@ -38,3 +36,21 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PROJECT: ${{ vars.PAGES_PROJECT }}
         run: npx --yes wrangler@4 pages deploy site --project-name "$PROJECT" --branch main
+  verify-macos:
+    if: github.event_name == 'pull_request' && github.event.repository.private == false
+    runs-on: macos-26
+    timeout-minutes: 12
+    steps:
+      - name: Require verification to be enabled
+        if: vars.ACTIONS_SPEND_BLOCKED != 'true'
+        run: |
+          echo 'Verification is not enabled; refusing to report a passing check.' >&2
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: sh scripts/verify-clean.sh

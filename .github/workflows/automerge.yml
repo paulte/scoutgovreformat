@@ -33,8 +33,7 @@ jobs:
       pull-requests: read
     steps:
       # No checkout, PR code, artifacts or deployment credentials.
-      - name: Verify an eligible Renovate PR and exact test result
-        id: gate
+      - name: Verify and merge the exact approved Renovate PR
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
@@ -73,12 +72,27 @@ jobs:
                   r.parameters.required_status_checks?.some(c => c.context === 'verify' && c.integration_id === 15368))) {
               return stop('No active strict GitHub Actions verify requirement on main.');
             }
-            const { data: files } = await github.rest.pulls.listFiles({ ...repo, pull_number: number, per_page: 100 });
+            const { data: comparison } = await github.rest.repos.compareCommitsWithBasehead({
+              ...repo, basehead: `${base}...${sha}` });
+            const files = comparison.files ?? [];
             const allowed = new Set(['package.json', 'package-lock.json', 'npm-shrinkwrap.json']);
-            if (!files.length || files.length !== first.changed_files ||
+            if (comparison.merge_base_commit?.sha !== base || !files.length || files.length !== first.changed_files ||
                 files.some(f => f.status !== 'modified' || !allowed.has(f.filename))) {
               return stop('Unvalidated paths; review manually.');
             }
+            const ownerId = context.payload.repository.owner?.id;
+            const ownerApproved = async pr => {
+              if (!Number.isSafeInteger(ownerId) || ownerId <= 0 || !pr.user?.id ||
+                  ownerId === pr.user.id) return false;
+              const { data: reviews } = await github.rest.pulls.listReviews({
+                ...repo, pull_number: number, per_page: 100 });
+              if (!Array.isArray(reviews) || reviews.length >= 100) return false;
+              // GitHub returns reviews oldest first. Comments neither grant nor revoke approval.
+              const last = reviews.filter(r => r.user?.id === ownerId && r.user.type === 'User' &&
+                ['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(r.state)).at(-1);
+              return last?.state === 'APPROVED' && last.commit_id === sha;
+            };
+            if (!await ownerApproved(first)) return stop('No exact-head owner approval.');
             const matches = p => p.number === number && p.head.sha === sha &&
               p.head.ref === first.head.ref && p.head.repo?.id === repoId &&
               p.base.sha === base && p.base.ref === 'main' && p.base.repo?.id === repoId;
@@ -108,18 +122,8 @@ jobs:
             if (!eligible(current) || current.head.sha !== sha || current.base.sha !== base ||
                 currentBase !== base || !passed(currentRun) || currentRun.id !== run.id ||
                 currentRun.run_attempt !== run.run_attempt) return stop('PR or verification changed.');
-            core.setOutput('number', String(number));
-
-      - name: Merge the verified Renovate PR
-        if: steps.gate.outputs.number != ''
-        uses: paulte/automerge-action@795b1c01104f10bc5ba5b5ebfb266442e88249cd # v1.0.2
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          PULL_REQUEST: ${{ steps.gate.outputs.number }}
-          BASE_BRANCHES: main
-          MERGE_FILTER_AUTHOR: renovate[bot]
-          MERGE_FORKS: 'false'
-          MERGE_LABELS: 'automerge,!no-automerge,!wip,!work in progress'
-          MERGE_READY_STATE: clean
-          MERGE_RETRIES: '1'
-          UPDATE_LABELS: 'automerge,!automerge'
+            if (!await ownerApproved(current)) return stop('Owner approval changed.');
+            // GitHub atomically rejects an unexpected head; native strict protection still applies.
+            const { data: merged } = await github.rest.pulls.merge({
+              ...repo, pull_number: number, sha, merge_method: 'squash' });
+            if (!merged.merged) core.setFailed('GitHub did not merge the verified head.');

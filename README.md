@@ -14,7 +14,7 @@ Open the repository folder in VS Code and choose **Terminal → New Terminal**, 
 
 ### Verify before merge
 
-Use Node 26 (CI uses 26.14.0), Git, curl, tar and shasum on macOS or Linux x64/arm64. After cloning or changing the test tools or lockfile, run these setup commands.
+Use the exact Node version in [`.nvmrc`](.nvmrc), plus Git, curl, tar and shasum on macOS or Linux x64/arm64. From a fresh checkout, use `nvm install && nvm use` (or select the same exact release in your version manager), then run the shared clean setup and verification command.
 
 ```sh
 npm ci --ignore-scripts
@@ -36,7 +36,7 @@ VERIFY-3 passed local HTTP
 VERIFY-3 passed disconnected HTML
 ```
 
-The [required verify job](.github/workflows/release.yml) runs the same commands on every PR. They check dependencies, workflows, docs, the offline build, syntax, Node behavior and both browser flows. See [decision 0003](docs/decisions/0003-shared-verification.md).
+The [required verify job](.github/workflows/release.yml) runs the same command on every PR, with a companion check on a standard macOS runner. The command rejects runtime drift before installing from the lockfile. It then runs `npm run setup` and `npm test`, which check dependencies, workflows, docs, the offline build, syntax, Node behavior and both browser flows. See [decision 0003](docs/decisions/0003-shared-verification.md).
 
 ### Preview
 

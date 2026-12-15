@@ -13,12 +13,8 @@ function checkRequiredJob(source) {
   assert.deepEqual(job.match(/^    if:.*$/gm),['    if: github.event.repository.private == false'])
   const steps = job.split(/^      - /m).slice(1).map(step=>step.trimEnd())
   const publish = steps.findIndex(step=>step.startsWith('name: Publish static files'))
-  assert.ok(publish >= 3,'Publishing must follow the shared suite')
-  assert.deepEqual(steps.slice(publish-3,publish),[
-    'run: npm ci --ignore-scripts',
-    'run: npm run setup',
-    'run: npm test',
-  ])
+  assert.ok(publish >= 1,'Publishing must follow the shared suite')
+  assert.equal(steps[publish-1], 'run: sh scripts/verify-clean.sh')
   assert.doesNotMatch(job,/^\s*continue-on-error:/m)
 }
 
@@ -31,8 +27,8 @@ test('VERIFY-2 PR verification runs the shared suite before publication', () => 
 test('VERIFY-2 rejects disabled or conditional shared PR checks', () => {
   for (const altered of [
     workflow.replace('if: github.event.repository.private == false','if: false'),
-    workflow.replace('      - run: npm test','      - run: npm test\n        if: false'),
-    workflow.replace('      - run: npm run setup','      - run: npm run setup\n        continue-on-error: true'),
+    workflow.replace('      - run: sh scripts/verify-clean.sh','      - run: sh scripts/verify-clean.sh\n        if: false'),
+    workflow.replace('      - run: sh scripts/verify-clean.sh','      - run: sh scripts/verify-clean.sh\n        continue-on-error: true'),
   ]) assert.throws(()=>checkRequiredJob(altered))
 })
 
