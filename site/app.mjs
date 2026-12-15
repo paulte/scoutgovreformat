@@ -3,10 +3,10 @@ import {hasTable, parseScoutTable} from './scout-table.mjs'
 
 const el = id => document.getElementById(id)
 const size = 50
-let header, rows, matches, selected, start
+let header, rows, matches, selected, start, pendingPaste
 
 function clear() {
-  header = rows = matches = selected = null
+  header = rows = matches = selected = pendingPaste = null
   el('workspace').hidden = true
   el('paste').value = el('query').value = ''
   el('error').textContent = el('name').textContent = ''
@@ -18,9 +18,9 @@ function clear() {
 
 function load(name, input) {
   clear()
-  el('name').textContent = name
   try {
     ;[header, ...rows] = parseScoutTable(input)
+    el('name').textContent = name+' validated: '+rows.length+' '+(rows.length===1?'row':'rows')+' and '+header.length+' columns.'
     el('query').value = ''
     el('trim').checked = false
     el('columns').replaceChildren(...header.map((value,i) => {
@@ -78,20 +78,26 @@ el('paste').addEventListener('paste', event => {
   const html = clipboard.getData('text/html')
   const plain = clipboard.getData('text/plain')
   event.preventDefault()
-  load('Scouts table', hasTable(html) ? html : plain)
+  clear()
+  pendingPaste = hasTable(html) ? html : plain
+  if (pendingPaste) el('name').textContent = 'Paste received. Select Inspect pasted data to validate it.'
 })
-el('inspect').onclick = () => load('Scouts table', el('paste').value)
+el('paste').addEventListener('input', () => {
+  pendingPaste = null
+  el('name').textContent = el('error').textContent = ''
+})
+el('inspect').onclick = () => load('Scouts table', pendingPaste ?? el('paste').value)
 el('clear').onclick = clear
 window.addEventListener('pagehide', clear)
 window.addEventListener('pageshow', clear)
 el('sample').onclick = () => load('Sample Scouts table', `
   <table><thead>
-    <tr><th colspan="2">Membership</th><th colspan="2">Training</th></tr>
-    <tr><th>Number</th><th>Name</th><th>Team</th><th>Safety</th></tr>
+    <tr><th colspan="4">Membership</th><th colspan="2">Training</th></tr>
+    <tr><th>Number</th><th>Name</th><th>Role</th><th>Start Date</th><th>Team</th><th>Safety</th></tr>
   </thead><tbody>
-    <tr><td>007</td><td>Ada Reedmere</td><td>1st Bristol Scouts</td><td>Current</td></tr>
-    <tr><td>008</td><td>Nico Thornward</td><td>1st Anytown Cubs</td><td>Pending</td></tr>
-    <tr><td>009</td><td>Cleo Elmford</td><td>1st Bristol Beavers</td><td></td></tr>
+    <tr><td>007</td><td>Ada Reedmere</td><td>Team Member</td><td>11/06/2025</td><td>1st Bristol Scouts</td><td>Current</td></tr>
+    <tr><td>008</td><td>Nico Thornward</td><td>Team Member</td><td>01/12/2026</td><td>1st Anytown Cubs</td><td>Pending</td></tr>
+    <tr><td>009</td><td>Cleo Elmford</td><td>Team Leader</td><td>21/09/2024</td><td>1st Bristol Beavers</td><td></td></tr>
   </tbody></table>`)
 el('query').oninput = el('columns').onchange = el('trim').onchange = refresh
 el('prev').onclick = () => { start -= size; render() }

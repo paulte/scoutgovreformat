@@ -3,10 +3,10 @@
 ## Import from Scouts
 
 1. On **scouts.org.uk**, open the table you want and choose **Copy to Clipboard**.
-2. Paste into **Paste your Scouts table**. The app reads the HTML table directly; do not convert it to CSV first.
+2. Paste into **Paste your Scouts table**, then select **Inspect pasted data**. The app checks for the real column headers and consistent rows before showing a preview. Do not convert the table to CSV first.
 3. Search, choose output columns, and select **Download matches** to export a CSV. Search includes hidden columns.
 
-Use **Try sample data** to practise with fictional rows. Use only synthetic examples in issues and support. For sensitive records, use the reviewed offline edition disconnected. See [spec 011](specs/011-scouts-clipboard.md).
+Use **Try sample data** to practise with fictional rows. Use only synthetic examples in issues and support. For sensitive records, use the reviewed offline edition disconnected. See [clipboard import](specs/011-scouts-clipboard.md) and [Inspect validation](specs/012-inspect-pasted-data.md).
 
 ## Local use
 

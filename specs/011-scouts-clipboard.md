@@ -3,10 +3,12 @@
 The user wants to copy the table from scouts.org.uk without converting it to CSV. The input is one HTML table; the optional download is still CSV. No access, account or connection to Scouts is required by this app.
 
 - SCOUT-1 Show the Scouts **Copy to Clipboard** → **Paste your Scouts table** steps. Accept clipboard `text/html` and a plain-text paste containing literal HTML.
-- SCOUT-2 Use the last header row as column names, retaining cell order, blank cells and leading zeros. Earlier grouped labels are not data. Reject missing headers, merged data cells, multiple tables and inconsistent row widths with a structural error.
+- SCOUT-2 **Inspect pasted data** validates before displaying rows. Identify the real header by **Name, Role, Number and Start Date**, regardless of order or an extra group banner. Preserve other column names, cell order, blank data cells and leading zeros. Reject blank or duplicate column names. Reject missing headers, merged data cells, multiple tables and inconsistent row widths with a structural error.
 - SCOUT-3 Keep search, column projection, export and Clear. No source markup, links, images, events or scripts become part of the page. Both editions work without sending or storing the paste.
 - SCOUT-4 Reject input above 12 Mi UTF-16 code units or above 250,000 header-and-data cells. Oversize imports prompt the user to copy a smaller selection.
 
-Example: a grouped header above Number and Name, with a linked name and a value of 007, becomes Number and Name plus the row's text; the link is not retained.
+Example: a grouped header above the real header, with a linked name and a Number value of 007, becomes the column names plus the row's text; the link is not retained.
 
-Assume English labels may vary and that the copied table has a real header; no fixed schema is imposed. Plain spreadsheet TSV, multiple independent tables, external resources and domain-specific governance calculations are outside this increment. Browser formats beyond the tested Chromium paths and live hosted headers remain unverified. Evidence: the shared required browser tests use synthetic inputs in both editions.
+Assume the four core headers appear with English labels (ignore case or extra whitespace when recognising them). Extra columns are accepted. For tables without a header section, look for the real headers within the first 12 rows. This validates the export's structure, not the correctness of an individual's data. Plain spreadsheet TSV, multiple independent tables, external resources and domain-specific governance calculations are outside this increment. Browser formats beyond the tested Chromium paths and live hosted headers remain unverified. Evidence: the shared required browser tests use synthetic inputs in both editions.
+
+See [spec 012](012-inspect-pasted-data.md) for the explicit validation step and acceptance checks.

@@ -56,12 +56,12 @@ async function exercise(url, offline) {
   assert.ok(requests.every(request => allowed.includes(request.url) && request.method === 'GET' && request.body === null), 'Unexpected startup request')
   requests.length = 0
   const marker = 'synthetic-'+crypto.randomUUID()
-  const html = '<table><thead><tr><th colspan="3">Welcome Activities</th></tr>' +
-    '<tr><th>Number</th><th>Name</th><th>Notes</th></tr></thead><tbody>' +
+  const html = '<table><thead><tr><th colspan="5">Welcome Activities</th></tr>' +
+    '<tr><th>Number</th><th>Name</th><th>Notes</th><th>Role</th><th>Start Date</th></tr></thead><tbody>' +
     '<tr><td>007</td><td><a href="https://example.org/profile">&lt;b&gt;'+marker+'&lt;/b&gt;</a>' +
     '<img src="https://example.org/pixel" onerror="window.pasteSideEffect=1">' +
     '<iframe src="https://example.org/frame"></iframe><script>window.pasteSideEffect=1</script></td>' +
-    '<td></td></tr><tr><td>008</td><td>Another</td><td>first<br>second</td></tr></tbody></table>'
+    '<td></td><td>Team Member</td><td>01/12/2026</td></tr><tr><td>008</td><td>Another</td><td>first<br>second</td><td>Trustee</td><td>09/09/2024</td></tr></tbody></table>'
   async function paste(html, plain) {
     await page.locator('#paste').evaluate((box,formats) => {
       const clipboardData = new DataTransfer()
@@ -71,15 +71,20 @@ async function exercise(url, offline) {
     },{html,plain})
   }
   async function inspect() {
-    // SCOUT-1/2: rich clipboard wins over TSV and skips the grouped banner.
+    // INSPECT-1/2: wait for Inspect and then locate the real header.
     await paste(html,'Number\tName\tNotes\n007\tfallback\t')
     assert.equal(await page.inputValue('#paste'),'')
-    assert.deepEqual(await page.locator('article th').allTextContents(),['Number','Name','Notes'])
-    assert.equal(await page.locator('article td').count(),6)
+    assert.equal(await page.locator('#workspace').isVisible(),false)
+    assert.match(await page.locator('#name').textContent(),/Paste received/)
+    assert.equal(await page.locator('#error').textContent(),'')
+    await page.getByRole('button',{name:'Inspect pasted data',exact:true}).click()
+    assert.match(await page.locator('#name').textContent(),/validated: 2 rows and 5 columns/)
+    assert.deepEqual(await page.locator('article th').allTextContents(),['Number','Name','Notes','Role','Start Date'])
+    assert.equal(await page.locator('article td').count(),10)
     assert.equal(await page.locator('article td').nth(0).textContent(),'007')
     assert.equal(await page.locator('article td').nth(1).textContent(),'<b>'+marker+'</b>')
     assert.equal(await page.locator('article td').nth(2).textContent(),'')
-    assert.equal(await page.locator('article td').nth(5).textContent(),'first\nsecond')
+    assert.equal(await page.locator('article td').nth(7).textContent(),'first\nsecond')
     assert.equal(await page.locator('article :is(a,b,img,iframe,script)').count(),0)
     assert.equal(await page.evaluate(()=>typeof window.pasteSideEffect),'undefined')
   }
@@ -99,38 +104,46 @@ async function exercise(url, offline) {
   }
   await inspect()
   await page.fill('#query',marker)
-  assert.equal(await page.locator('td').count(),3)
+  assert.equal(await page.locator('td').count(),5)
   await checkPrivacy()
   const pending = page.waitForEvent('download')
   await page.click('#save')
   const download = await pending
-  assert.equal(readFileSync(await download.path(),'utf8'),'Number,Name,Notes\r\n007,<b>'+marker+'</b>,\r\n')
+  assert.equal(readFileSync(await download.path(),'utf8'),'Number,Name,Notes,Role,Start Date\r\n007,<b>'+marker+'</b>,,Team Member,01/12/2026\r\n')
   await checkPrivacy()
   await page.click('#clear')
   await cleared()
   await checkPrivacy()
   // SCOUT-1: literal HTML can arrive as plain text or be entered directly.
   await paste('',html)
-  assert.equal(await page.locator('article td').count(),6)
+  await page.getByRole('button',{name:'Inspect pasted data',exact:true}).click()
+  assert.equal(await page.locator('article td').count(),10)
   await page.fill('#paste',html)
-  await page.click('#inspect')
-  assert.equal(await page.locator('article td').count(),6)
+  await page.getByRole('button',{name:'Inspect pasted data',exact:true}).click()
+  assert.equal(await page.locator('article td').count(),10)
   await checkPrivacy()
 
-  // SCOUT-2/4: reject malformed, non-table and oversize pastes without showing input.
+  // INSPECT-3/4: reject invalid pastes without showing input.
   for (const [input,error] of [
     ['Number,Name\n007,'+marker, /No HTML table/],
     [html+html, /one Scouts table/],
     [html.replace('<td></td>','<td colspan="2"></td>'), /does not match/],
-    ['<table><tr><td>x</td></tr></table>', /missing its column headers/],
+    ['<table><tr><td>x</td></tr></table>', /Could not identify the Scouts column headers/],
     ['x'.repeat(12*1024*1024+1),/too large/],
-    ['<table><tr><th>A</th><th>B</th></tr>'+ '<tr><td>x</td><td>y</td></tr>'.repeat(125000)+'</table>',/too many cells/],
+    ['<table><tr><th>Number</th><th>Name</th><th>Role</th><th>Start Date</th></tr>'+ '<tr><td>007</td><td>Pat</td><td>Member</td><td>01/01/2026</td></tr>'.repeat(62500)+'</table>',/too many cells/],
   ]) {
     await paste('',input)
+    assert.equal(await page.locator('#error').textContent(),'')
+    await page.getByRole('button',{name:'Inspect pasted data',exact:true}).click()
     assert.match(await page.locator('#error').textContent(),error)
     assert.ok(!(await page.locator('#error').textContent()).includes(marker))
     await cleared()
   }
+  await paste('',html)
+  await page.click('#clear')
+  await page.getByRole('button',{name:'Inspect pasted data',exact:true}).click()
+  assert.match(await page.locator('#error').textContent(),/Choose Copy to Clipboard/)
+  await cleared()
   await page.click('#sample')
   await page.fill('#query','Bristol')
   assert.equal(await page.locator('article tr').count(),3)
