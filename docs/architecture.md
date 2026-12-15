@@ -14,4 +14,6 @@ The in-memory data model is defined in [spec 014](../specs/014-scouts-input-mode
 
 The worker checks each role observation against its source row and verifies that the person index and unlinked list cover the rows exactly once before returning a snapshot. The optional [inspection log](decisions/0006-private-debug.md) renders fixed messages from the page. It retains no references to snapshots or clipboard content.
 
+The [data structure inspector](../specs/027-model-inspector.md) reads one observation on demand. The worker records column indexes that no model field consumed. The page uses these indexes to display extra fields alongside the selected role, its evidence and issue references. Preview filters and diagnostics are independent. Closing the panel removes rendered observations. Clear, navigation and a new paste discard the snapshot.
+
 [Spec 026](../specs/026-role-learning-decisions.md) defines a tested, role-level learning decision for a future summary. The current preview does not consume it and does not determine compliance.

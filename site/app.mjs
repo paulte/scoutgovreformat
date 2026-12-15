@@ -1,3 +1,4 @@
+import {renderObservation} from './model-inspector.mjs'
 import {filterRows, project} from './table-view.mjs'
 import {hasTable,maxInput,tooLarge} from './input-limits.mjs'
 import {beginInspection} from './worker-client.mjs'
@@ -28,7 +29,45 @@ function setDebug(enabled) {
 }
 toggle.onclick = () => setDebug(panel.hidden)
 
+const structure = el('structure')
+const rowInput = el('source-row')
+let nextRole, nextIssue
+
+function showRow(id) {
+  if (!snapshot || !structure.open) return
+  rowInput.value = String(id)
+  const navigation = renderObservation(snapshot,id,el('observation'))
+  nextRole = navigation.nextRole
+  nextIssue = navigation.nextIssue
+  el('same-person').disabled = !nextRole
+  el('next-problem').disabled = !nextIssue
+}
+
+function clearObservation() {
+  el('observation').replaceChildren()
+  nextRole = nextIssue = null
+}
+
+structure.ontoggle = () => {
+  if (structure.open && snapshot) {
+    rowInput.max = String(rows.length)
+    el('row-total').textContent = 'of '+rows.length+' · '+snapshot.issues.length+' issues in table'
+    showRow(1)
+  } else clearObservation()
+}
+el('show-row').onclick = () => {
+  if (rowInput.reportValidity()) showRow(rowInput.valueAsNumber)
+}
+rowInput.onkeydown = event => { if (event.key==='Enter') el('show-row').click() }
+el('same-person').onclick = () => { if (nextRole) showRow(nextRole) }
+el('next-problem').onclick = () => { if (nextIssue) showRow(nextIssue) }
+
 function resetData() {
+  structure.open = false
+  clearObservation()
+  rowInput.value = '1'
+  rowInput.removeAttribute('max')
+  el('row-total').textContent = ''
   if (cancelInspection) info('Previous inspection cancelled.')
   cancelInspection?.()
   cancelInspection = null

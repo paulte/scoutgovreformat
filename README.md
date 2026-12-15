@@ -8,6 +8,12 @@
 
 Use **Try sample data** to practise with fictional rows. Use only synthetic examples in issues and support. For sensitive records, use the reviewed offline edition disconnected. See [clipboard import](specs/011-scouts-clipboard.md) and [Inspect validation](specs/012-inspect-pasted-data.md).
 
+### Inspect people, roles and evidence
+
+After **Inspect pasted data**, open **Data structure**. Select a source row and choose **Show row**. The first data row is 1. This view includes original values from hidden columns and rows outside the preview filter. Keep it closed when sharing your screen.
+
+Use **Next role for this person** to compare observations linked by membership number. Rows without a number stay unlinked. **Next row with issues** cycles through flagged rows. Compare conflicting evidence with its source before drawing conclusions. A blank value differs from a column the report never supplied. The inspector makes no eligibility decisions. See [spec 027](specs/027-model-inspector.md).
+
 ### Check the inspection steps
 
 Choose **Enable debug** before pasting, or enable it and select **Try sample data**. The inspection log shows UTC timestamps for actions and confirmed results. For example, `2026-12-15T10:30:00.123Z INFO Every source row accounted for exactly once.` means each row was linked to its membership number or explicitly left unlinked. This does not verify training or eligibility.

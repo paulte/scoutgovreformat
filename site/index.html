@@ -28,6 +28,18 @@
 <ol id="debug-log" role="log" aria-label="Inspection events" tabindex="0"></ol>
 </section>
 <section hidden id="workspace">
+<details id="structure">
+<summary>Data structure</summary>
+<p>Inspect original rows, including columns hidden in the preview. Search and trimming apply only to the preview. Row numbers start after the headings.</p>
+<div>
+<label>Source row <input id="source-row" type="number" required min="1" value="1" autocomplete="off"></label>
+<span id="row-total"></span>
+<button id="show-row">Show row</button>
+<button id="same-person">Next role for this person</button>
+<button id="next-problem">Next row with issues</button>
+</div>
+<div id="observation"></div>
+</details>
 <div><input id="query" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off" aria-label="Search all columns" placeholder="Search all columns" type="search">
 <label><input id="trim" type="checkbox"> Trim whitespace</label>
 </div>
