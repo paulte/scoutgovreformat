@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="./style.css">
 <script type="module" src="./app.bundle.mjs"></script>
 <main>
-<header><b>▥ &nbsp; scoutgovernanceweb</b><small><a id="offline" download href="./offline.html">Download offline edition</a></small></header>
+<header><b>▥ &nbsp; scoutgovernanceweb</b><small><a id="offline" download href="./offline.html">Download offline edition</a></small><button id="debug-toggle" aria-expanded="false" aria-controls="debug-panel">Enable debug</button></header>
 <h1>Inspect your Scouts table</h1>
 <p>Inspect rows and choose which columns to show. Pasted data is processed in this tab. No upload or account required.</p>
 <section>
@@ -23,6 +23,10 @@
 <span id="name" role="status"></span>
 </section>
 <p role="alert" id="error"></p>
+<section id="debug-panel" hidden aria-label="Inspection debug">
+<strong>Inspection log · UTC</strong>
+<ol id="debug-log" role="log" aria-label="Inspection events" tabindex="0"></ol>
+</section>
 <section hidden id="workspace">
 <div><input id="query" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off" aria-label="Search all columns" placeholder="Search all columns" type="search">
 <label><input id="trim" type="checkbox"> Trim whitespace</label>

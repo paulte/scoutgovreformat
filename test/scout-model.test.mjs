@@ -99,3 +99,21 @@ test('MODEL-4 exact nonblank identity text and source rows survive whitespace di
   ['Name',[1,2]],['Email',[1,2]],
  ])
 })
+
+test('DEBUG-4 reject missing, duplicate, displaced or wrongly linked role rows', async () => {
+  const {verifyRowLinks} = await import('../site/scout-model.mjs')
+  for (const corrupt of [
+    s => s.roles.pop(),
+    s => s.roles.reverse(),
+    s => s.unlinked.pop(),
+    s => s.people.get('007').roleRows.push(1),
+    s => s.people.get('007').roleRows.splice(0,2,1,1),
+    s => { s.people.get('007').roleRows[0]=3; s.people.get('7').roleRows[0]=1 },
+    s => { s.people.get('007').roleRows[0]=4; s.unlinked[0]=1 },
+  ]) {
+    const snapshot = buildSnapshot(source)
+    verifyRowLinks(snapshot)
+    corrupt(snapshot)
+    assert.throws(()=>verifyRowLinks(snapshot), /Row linkage failed/)
+  }
+})
