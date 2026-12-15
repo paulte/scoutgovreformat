@@ -4,3 +4,4 @@
 node_modules/
 site/offline.html
 site/app.bundle.mjs
+/dist/
