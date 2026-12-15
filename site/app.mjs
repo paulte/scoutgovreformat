@@ -72,7 +72,7 @@ function resetData() {
   cancelInspection?.()
   cancelInspection = null
   oversizedPaste = false
-  el('inspect').disabled = false
+  el('inspect').removeAttribute('aria-disabled')
   header = rows = matches = selected = pendingPaste = snapshot = null
   el('workspace').hidden = true
   el('paste').value = el('query').value = ''
@@ -93,12 +93,12 @@ function load(name, input) {
     return
   }
   info('Input is nonempty and within the size limit.')
-  el('inspect').disabled = true
+  el('inspect').setAttribute('aria-disabled','true')
   el('name').textContent = 'Checking the pasted table…'
   try {
     cancelInspection = beginInspection(input,result => {
       cancelInspection = null
-      el('inspect').disabled = false
+      el('inspect').removeAttribute('aria-disabled')
       el('name').textContent = ''
       if (result.error) {
         if (result.stage === 'table') info('Table inspection failed.')
@@ -131,7 +131,7 @@ function load(name, input) {
     })
   } catch {
     info('Inspector could not start.')
-    el('inspect').disabled = false
+    el('inspect').removeAttribute('aria-disabled')
     el('name').textContent = ''
     el('error').textContent = 'The secure inspector could not start in this browser.'
   }
@@ -189,6 +189,7 @@ el('paste').addEventListener('input', () => {
   el('paste').value = text
 })
 el('inspect').onclick = () => {
+  if (el('inspect').hasAttribute('aria-disabled')) return
   if (oversizedPaste) {
     resetData()
     info('Input exceeds the size limit.')
@@ -201,7 +202,11 @@ function clear() {
   setDebug(false)
   resetData()
 }
-el('clear').onclick = clear
+el('clear').onclick = () => {
+  clear()
+  el('paste').focus()
+  el('name').textContent = 'Data cleared.'
+}
 window.addEventListener('pagehide', clear)
 window.addEventListener('pageshow', clear)
 el('sample').onclick = () => load('Sample Scouts table', `

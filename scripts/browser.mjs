@@ -1,12 +1,27 @@
-import {chromium} from 'playwright'
+import {chromium,webkit} from 'playwright'
 import {createServer} from 'node:http'
 import {checkClipboardCapacity} from './benchmark-clipboard.mjs'
 import {withStage} from './shipped-files.mjs'
 import {pathToFileURL} from 'node:url'
 import {once} from 'node:events'
 import assert from 'node:assert/strict'
+import {checkKeyboardJourney} from './keyboard-journey.mjs'
 
-await withStage(process.argv.slice(2),run)
+const [mode,...rest] = process.argv.slice(2)
+if (mode === '--webkit-journey') {
+  await withStage(rest, ({offlinePath}) => runWebKitJourney(offlinePath))
+} else {
+  await withStage(process.argv.slice(2),run)
+}
+
+async function runWebKitJourney(offlinePath) {
+  const browser = await webkit.launch()
+  try {
+    await checkKeyboardJourney(browser,pathToFileURL(offlinePath).href,true)
+  } finally {
+    await browser.close()
+  }
+}
 
 async function run({assets,headers,offlinePath}) {
   const server = createServer((req,res) => {
@@ -38,11 +53,14 @@ async function run({assets,headers,offlinePath}) {
       assert.equal(response.status,status)
       for (const [name,value] of Object.entries(headers)) assert.equal(response.headers.get(name),value)
     }
+    await checkKeyboardJourney(browser,origin+'/',false)
+    await checkKeyboardJourney(browser,pathToFileURL(offlinePath).href,true)
     await exercise(browser,origin+'/',false)
     await exercise(browser,pathToFileURL(offlinePath).href,true)
     await checkClipboardCapacity(browser,offlinePath)
     console.log('CAP-1/2 passed: disconnected clipboard capacity boundaries')
     console.log('SHIP-3 passed: HTTP with staged policy and disconnected HTML')
+    if (process.platform === 'darwin') await runWebKitJourney(offlinePath)
   } finally {
     server.close()
     await browser.close()
