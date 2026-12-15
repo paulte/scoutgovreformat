@@ -171,6 +171,7 @@ async function exercise(url, offline) {
   await cleared()
   assert.ok(requests.every(request => allowed.includes(request.url) && request.method === 'GET' && request.body === null))
   assert.deepEqual(errors,[])
+  requests.length = 0 // The verified back-navigation reload starts a fresh monitoring window.
   // SAFE-3: Clear must still work while an actual inspection is outstanding.
   await paste(html,'')
   await page.evaluate(()=>{
