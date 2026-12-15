@@ -4,7 +4,7 @@ Paste comma-separated text with a header, inspect and filter rows, select column
 
 ## Local use
 
-Open the repository folder in VS Code and choose **Terminal → New Terminal**. Run the commands below from the folder containing `package.json`. Use synthetic data only for testing.
+Open the repository folder in VS Code and choose **Terminal → New Terminal**, or use any terminal. Run the commands below from the folder containing `package.json`. Use synthetic data only for testing. See the [local testing guide spec](specs/010-local-testing-guide.md).
 
 ### Verify before merge
 
