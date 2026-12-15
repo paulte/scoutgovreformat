@@ -8,9 +8,7 @@ import assert from 'node:assert/strict'
 const assets = new Map([
   ['/index.html', {type:'text/html', body:readFileSync('site/index.html')}],
   ['/style.css', {type:'text/css', body:readFileSync('site/style.css')}],
-  ['/app.mjs', {type:'text/javascript', body:readFileSync('site/app.mjs')}],
-  ['/csv.mjs', {type:'text/javascript', body:readFileSync('site/csv.mjs')}],
-  ['/scout-table.mjs', {type:'text/javascript', body:readFileSync('site/scout-table.mjs')}]
+  ['/app.bundle.mjs', {type:'text/javascript', body:readFileSync('site/app.bundle.mjs')}]
 ])
 const server = createServer((req,res) => {
   if (req.method !== 'GET') return res.writeHead(405).end()

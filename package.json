@@ -6,6 +6,8 @@
     "test": "npm ls --all && actionlint -shellcheck= -pyflakes= && node scripts/check-docs.mjs && node offline.mjs && node --check site/app.mjs && node --test && node scripts/browser.mjs"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
+    "parse5": "8.1.1",
     "playwright": "1.66.0"
   }
 }
