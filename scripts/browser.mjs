@@ -1,5 +1,6 @@
 import {chromium} from 'playwright'
 import {createServer} from 'node:http'
+import {checkClipboardCapacity} from './benchmark-clipboard.mjs'
 import {withStage} from './shipped-files.mjs'
 import {pathToFileURL} from 'node:url'
 import {once} from 'node:events'
@@ -39,6 +40,8 @@ async function run({assets,headers,offlinePath}) {
     }
     await exercise(browser,origin+'/',false)
     await exercise(browser,pathToFileURL(offlinePath).href,true)
+    await checkClipboardCapacity(browser,offlinePath)
+    console.log('CAP-1/2 passed: disconnected clipboard capacity boundaries')
     console.log('SHIP-3 passed: HTTP with staged policy and disconnected HTML')
   } finally {
     server.close()
