@@ -75,7 +75,7 @@ Run `node offline.mjs` after source edits to regenerate `site/offline.html`. Ope
 
 ## Project memory
 
-Start with [agent instructions](AGENTS.md), [specs](specs/), [architecture](docs/architecture.md), [decisions](docs/decisions/) and [debt](docs/debt.md). Each increment lands by PR with its spec, tests and affected docs together. See [the development workflow](specs/003-development-workflow.md) for branch protection and Actions autofix requirements, and [debt](docs/debt.md) for what is not enforced yet. Actions runs deterministic checks and publication. No hosted AI jobs.
+Start with [agent instructions](AGENTS.md), [specs](specs/), [architecture](docs/architecture.md), [decisions](docs/decisions/) and [debt](docs/debt.md). Each increment lands by PR with its spec, tests and affected docs together. See [the development workflow](specs/003-development-workflow.md) for branch protection, read-only CI and PR review evidence, and [debt](docs/debt.md) for what is not enforced yet. Actions runs deterministic checks and publication. No hosted AI jobs.
 
 See [public repository safeguards](docs/public-repository-safeguards.md) and [branch protection](docs/main-protection.md) for the live GitHub settings.
 
