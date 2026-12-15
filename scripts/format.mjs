@@ -10,7 +10,7 @@ if (!['--check', '--write'].includes(mode) || args.length !== 0) {
 
 const root = execFileSync('git', ['rev-parse', '--show-toplevel'], {encoding: 'utf8'}).trimEnd()
 const files = [...new Set(execFileSync('git', ['ls-files', '-z'], {cwd: root, encoding: 'utf8'}).split('\0'))]
-  .filter(file => /\.(?:css|mjs|md|json|ya?ml)$/.test(file) && !file.startsWith('test/fixtures/'))
+  .filter(file => /\.(?:css|mjs|md|json)$/.test(file) && !file.startsWith('test/fixtures/'))
   .sort()
 const pending = []
 let failed = false

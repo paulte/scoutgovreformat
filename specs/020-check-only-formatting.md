@@ -2,7 +2,7 @@
 
 Contributors need one predictable formatting check from both the terminal and the required PR job, with a local fix that does not need a write-enabled CI workflow.
 
-Scope: enforce one terminal LF on nonempty tracked Markdown, MJS, CSS, JSON and YAML, plus no trailing spaces or tabs on JSON lines. Validate that JSON parses without reserializing it. Preserve interior whitespace in other files, including Markdown hard breaks and JavaScript strings. Ignore HTML and test/fixtures so pasted-table examples remain byte-exact. This is not a general style linter or formatter.
+Scope: enforce one terminal LF on nonempty tracked Markdown, MJS, CSS and JSON, plus no trailing spaces or tabs on JSON lines. Validate that JSON parses without reserializing it. Preserve interior whitespace in other files, including Markdown hard breaks and JavaScript strings. Ignore YAML (terminal line breaks can be data in block scalars), HTML and test/fixtures so pasted-table examples remain byte-exact. This is not a general style linter or formatter.
 
 | ID | Acceptance criterion |
 | --- | --- |
