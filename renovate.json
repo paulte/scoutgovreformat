@@ -6,6 +6,7 @@
   ],
   "minimumReleaseAge": "7 days",
   "automerge": false,
+  "rebaseWhen": "behind-base-branch",
   "packageRules": [
     {
       "description": "Send dependency-only npm maintenance to the GitHub Actions merge gate",

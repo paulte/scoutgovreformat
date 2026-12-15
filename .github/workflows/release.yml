@@ -11,10 +11,16 @@ concurrency:
   cancel-in-progress: true
 jobs:
   verify:
-    if: vars.ACTIONS_SPEND_BLOCKED == 'true'
+    # This workflow is for a public repository on standard hosted runners.
+    if: github.event.repository.private == false
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      - name: Require verification to be enabled
+        if: vars.ACTIONS_SPEND_BLOCKED != 'true'
+        run: |
+          echo 'Verification is not enabled; refusing to report a passing check.' >&2
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
@@ -30,6 +36,8 @@ jobs:
           npm ci --ignore-scripts
           npm ls --all
           npm test
+      - name: Validate Markdown and repository links
+        run: node scripts/check-docs.mjs
       - name: Build offline edition and run tests
         run: node offline.mjs && node --check site/app.mjs && node --test
       - name: Publish static files

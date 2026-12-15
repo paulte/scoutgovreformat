@@ -1,6 +1,6 @@
 # Dependency updates and automerge
 
-Renovate proposes version updates. Its native automerge is off; the only automatic merge path is the GitHub Actions workflow using a commit-pinned `paulte/automerge-action`. Every version should ultimately be pinned and kept current automatically, with a tested merge for each supported dependency type. Routine updates wait seven days; security fixes keep their checks. Major versions are not exempt from tests.
+Renovate proposes version updates and rebases its own branches when they fall behind `main`. Keep changes off bot-owned branches where possible. For ordinary PRs, use GitHub's **Update with rebase** after coordinating with the branch owner; a rebase must receive fresh checks. See [merge verification](../specs/007-merge-verification.md). Its native automerge is off; the only automatic merge path is the GitHub Actions workflow using a commit-pinned `paulte/automerge-action`. Every version should ultimately be pinned and kept current automatically, with a tested merge for each supported dependency type. Routine updates wait seven days; security fixes keep their checks. Major versions are not exempt from tests.
 
 ## Activation
 
