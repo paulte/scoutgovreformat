@@ -1,5 +1,7 @@
 #!/bin/sh
 set -eu
+cd "$(dirname "$0")/.."
+node --input-type=module -e "import { checkRuntime } from './scripts/check-runtime.mjs'; checkRuntime()"
 version=1.7.12
 case "$(uname -s)-$(uname -m)" in
   Darwin-x86_64) target=darwin_amd64; digest=5b44c3bc2255115c9b69e30efc0fecdf498fdb63c5d58e17084fd5f16324c644 ;;

@@ -3,7 +3,9 @@
   "private": true,
   "scripts": {
     "setup": "sh scripts/setup.sh",
-    "test": "npm ls --all && actionlint -shellcheck= -pyflakes= && node scripts/check-docs.mjs && node offline.mjs && node --check site/app.mjs && node --test && node scripts/browser.mjs"
+    "test": "npm ls --all && actionlint -shellcheck= -pyflakes= && npm run format:check && node scripts/check-docs.mjs && node offline.mjs && node --check site/app.mjs && node --test && node scripts/browser.mjs",
+    "format:check": "node scripts/format.mjs --check",
+    "format:fix": "node scripts/format.mjs --write"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

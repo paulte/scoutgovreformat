@@ -14,7 +14,7 @@ Open the repository folder in VS Code and choose **Terminal → New Terminal**, 
 
 ### Verify before merge
 
-Use Node 26 (CI uses 26.14.0), Git, curl, tar and shasum on macOS or Linux x64/arm64. After cloning or changing the test tools or lockfile, run these setup commands.
+Use the exact Node version in [`.nvmrc`](.nvmrc), plus Git, curl, tar and shasum on macOS or Linux x64/arm64. From a fresh checkout, use `nvm install && nvm use` (or select the same exact release in your version manager), then run the shared clean setup and verification command.
 
 ```sh
 npm ci --ignore-scripts
@@ -36,7 +36,7 @@ VERIFY-3 passed local HTTP
 VERIFY-3 passed disconnected HTML
 ```
 
-The [required verify job](.github/workflows/release.yml) runs the same commands on every PR. They check dependencies, workflows, docs, the offline build, syntax, Node behavior and both browser flows. See [decision 0003](docs/decisions/0003-shared-verification.md).
+The [required verify job](.github/workflows/release.yml) runs the same command on every PR, with a companion check on a standard macOS runner. The command rejects runtime drift before installing from the lockfile. It then runs `npm run setup` and `npm test`, which check dependencies, workflows, docs, the offline build, syntax, Node behavior and both browser flows. See [decision 0003](docs/decisions/0003-shared-verification.md).
 
 ### Preview
 
@@ -79,3 +79,7 @@ Disabled by default. The workflow flags are acknowledgements and cannot enforce 
 2. Resolve D2 and D4. Create a [Cloudflare Pages Direct Upload project](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/) on Free with production branch main. Use pages.dev and no Functions or analytics. Avoid enabling parallel Git integration. Check [free limits](https://developers.cloudflare.com/pages/platform/limits/).
 3. Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN as GitHub Actions secrets. Scope the Pages Edit token to the intended account. Set repository variables PAGES_PROJECT to the project name and PAGES_ENABLED=true. Never paste credentials into chat.
 4. Run Verify and publish manually on main. Check privacy headers, offline download and synthetic examples at the resulting URL. Subsequent main pushes publish after checks. Disable PAGES_ENABLED to pause releases. Revert a bad release in Git and rerun checks.
+
+### Formatting
+
+Run `npm run format:check` to check tracked source and docs without changing them. Run `npm run format:fix` locally, review the diff, then commit and run `npm test`. This whitespace-only check is part of the shared required suite. See [spec 020](specs/020-check-only-formatting.md) for coverage and limits.
