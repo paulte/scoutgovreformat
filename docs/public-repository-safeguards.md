@@ -1,6 +1,6 @@
 # Public repository safeguards
 
-Keep personal data, CSV source files, credentials and real examples out of commits, issues, PRs, artifacts and logs. Use synthetic fixtures only. If a credential is exposed, revoke or rotate it first; deleting Git history does not recall public copies.
+Keep personal data, real membership exports, credentials and real examples out of commits, issues, PRs, artifacts and logs. Use synthetic fixtures only. If a credential is exposed, revoke or rotate it first; deleting Git history does not recall public copies.
 
 ## Verified settings
 

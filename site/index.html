@@ -2,31 +2,34 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; worker-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>scoutgovernanceweb</title>
 <link rel="stylesheet" href="./style.css">
-<script type="module" src="./app.mjs"></script>
+<script type="module" src="./app.bundle.mjs"></script>
 <main>
 <header><b>▥ &nbsp; scoutgovernanceweb</b><small><a id="offline" download href="./offline.html">Download offline edition</a></small></header>
-<h1>Prepare your CSV</h1>
-<p>Inspect rows, choose columns and download a clean copy. Pasted data is processed in this tab. No upload or account required.</p>
+<h1>Inspect your Scouts table</h1>
+<p>Inspect rows and choose which columns to show. Pasted data is processed in this tab. No upload or account required.</p>
 <section>
-<label for="paste">Paste CSV with a header row</label>
-<textarea id="paste" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Paste here" rows="5"></textarea>
-<button class="action" id="inspect">Inspect CSV</button>
+<ol>
+<li>On <strong>scouts.org.uk</strong>, open the table you want to use and choose <strong>Copy to Clipboard</strong>.</li>
+<li>Click the box below and paste (<kbd>Ctrl+V</kbd> or <kbd>⌘V</kbd>). Then select <strong>Inspect pasted data</strong> to check it.</li>
+</ol>
+<label for="paste">Paste your Scouts table</label>
+<textarea id="paste" aria-describedby="name" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Paste here" rows="5"></textarea>
+<button class="action" id="inspect">Inspect pasted data</button>
 <button id="clear">Clear data</button>
 <button id="sample">Try sample data</button>
-<span id="name">UTF-8 · Comma separated · Header row</span>
+<span id="name" role="status"></span>
 </section>
 <p role="alert" id="error"></p>
 <section hidden id="workspace">
 <div><input id="query" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off" aria-label="Search all columns" placeholder="Search all columns" type="search">
 <label><input id="trim" type="checkbox"> Trim whitespace</label>
-<button class="action" id="save">Download matches</button></div>
-<details><summary>Output columns</summary><div id="columns"></div></details>
+</div>
+<details><summary>Visible columns</summary><div id="columns"></div></details>
 <article><table></table></article>
 <footer><span id="count" aria-live="polite"></span><button id="prev">Previous</button><button id="next">Next</button></footer>
-<p>Downloads contain personal data and remain on this device. Spreadsheet apps may run formulas in CSV files. Only open trusted data in them.</p>
 </section>
 </main>
 </html>

@@ -8,8 +8,7 @@ import assert from 'node:assert/strict'
 const assets = new Map([
   ['/index.html', {type:'text/html', body:readFileSync('site/index.html')}],
   ['/style.css', {type:'text/css', body:readFileSync('site/style.css')}],
-  ['/app.mjs', {type:'text/javascript', body:readFileSync('site/app.mjs')}],
-  ['/csv.mjs', {type:'text/javascript', body:readFileSync('site/csv.mjs')}]
+  ['/app.bundle.mjs', {type:'text/javascript', body:readFileSync('site/app.bundle.mjs')}]
 ])
 const server = createServer((req,res) => {
   if (req.method !== 'GET') return res.writeHead(405).end()
@@ -43,7 +42,12 @@ async function exercise(url, offline) {
   // Chromium can request this fixed URL after the load event. Treat only the
   // browser's exact, body-less favicon GET as load housekeeping.
   const favicon = offline ? null : new URL('/favicon.ico',url).href
+  const workerPrefix = 'blob:'+(offline ? 'null' : new URL(url).origin)+'/'
   context.on('request', request => {
+    // Chromium reports the same-document worker's opaque blob load. This is
+    // browser-local, not an HTTP request; still reject all external traffic.
+    if (request.url().startsWith(workerPrefix) && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(request.url().slice(workerPrefix.length)) &&
+        request.method() === 'GET' && request.postData() === null) return
     if (request.url() === favicon && request.method() === 'GET' &&
         request.resourceType() === 'other' && request.postData() === null) return
     requests.push({url:request.url(), method:request.method(), body:request.postData()})
@@ -57,14 +61,39 @@ async function exercise(url, offline) {
   assert.ok(requests.every(request => allowed.includes(request.url) && request.method === 'GET' && request.body === null), 'Unexpected startup request')
   requests.length = 0
   const marker = 'synthetic-'+crypto.randomUUID()
-  const csv = 'id,name\n007,<b>'+marker+'</b>\n008,Another'
+  const html = '<table><thead><tr><th colspan="5">Welcome Activities</th></tr>' +
+    '<tr><th>Number</th><th>Name</th><th>Notes</th><th>Role</th><th>Start Date</th></tr></thead><tbody>' +
+    '<tr><td>007</td><td><a href="https://example.org/profile">&lt;b&gt;'+marker+'&lt;/b&gt;</a>' +
+    '<img src="https://example.org/pixel" onerror="window.pasteSideEffect=1">' +
+    '<iframe src="https://example.org/frame"></iframe><script>window.pasteSideEffect=1</script></td>' +
+    '<td></td><td>Team Member</td><td>01/12/2026</td></tr><tr><td>008</td><td>Another</td><td>first<br>second</td><td>Trustee</td><td>09/09/2024</td></tr></tbody></table>'
+  async function paste(html, plain) {
+    await page.locator('#paste').evaluate((box,formats) => {
+      const clipboardData = new DataTransfer()
+      clipboardData.setData('text/html',formats.html)
+      clipboardData.setData('text/plain',formats.plain)
+      const allowed = box.dispatchEvent(new ClipboardEvent('paste',{clipboardData,bubbles:true,cancelable:true}))
+      if (allowed) throw Error('Paste must cancel native textarea insertion.')
+    },{html,plain})
+  }
   async function inspect() {
-    await page.fill('#paste',csv)
-    await page.click('#inspect')
+    // INSPECT-1/2: wait for Inspect and then locate the real header.
+    await paste(html,'Number\tName\tNotes\n007\tfallback\t')
     assert.equal(await page.inputValue('#paste'),'')
-    assert.equal(await page.locator('td').count(),4)
-    assert.equal(await page.locator('td b').count(),0)
-    assert.equal(await page.locator('td').nth(1).textContent(),'<b>'+marker+'</b>')
+    assert.equal(await page.locator('#workspace').isVisible(),false)
+    assert.match(await page.locator('#name').textContent(),/Paste received/)
+    assert.equal(await page.locator('#error').textContent(),'')
+    await page.getByRole('button',{name:'Inspect pasted data',exact:true}).click()
+    await page.locator('#workspace').waitFor({state:'visible'})
+    assert.match(await page.locator('#name').textContent(),/validated: 2 rows and 5 columns/)
+    assert.deepEqual(await page.locator('article th').allTextContents(),['Number','Name','Notes','Role','Start Date'])
+    assert.equal(await page.locator('article td').count(),10)
+    assert.equal(await page.locator('article td').nth(0).textContent(),'007')
+    assert.equal(await page.locator('article td').nth(1).textContent(),'<b>'+marker+'</b>')
+    assert.equal(await page.locator('article td').nth(2).textContent(),'')
+    assert.equal(await page.locator('article td').nth(7).textContent(),'first\nsecond')
+    assert.equal(await page.locator('article :is(a,b,img,iframe,script)').count(),0)
+    assert.equal(await page.evaluate(()=>typeof window.pasteSideEffect),'undefined')
   }
   async function checkPrivacy() {
     assert.equal(page.url(),url)
@@ -82,16 +111,59 @@ async function exercise(url, offline) {
   }
   await inspect()
   await page.fill('#query',marker)
-  assert.equal(await page.locator('td').count(),2)
+  assert.equal(await page.locator('td').count(),5)
   await checkPrivacy()
-  const pending = page.waitForEvent('download')
-  await page.click('#save')
-  const download = await pending
-  assert.equal(readFileSync(await download.path(),'utf8'),'id,name\r\n007,<b>'+marker+'</b>\r\n')
+  // SCOUT-3: column selection is only for the on-screen preview.
+  await page.getByText('Visible columns').click()
+  await page.locator('#columns label').filter({hasText:'Name'}).locator('input').uncheck()
+  assert.equal(await page.locator('article td').count(),4)
+  assert.equal(await page.locator('article th').filter({hasText:/^Name$/}).count(),0)
+  // SCOUT-5: no pasted-data export control; the offline app link is separate.
+  assert.equal(await page.getByRole('button',{name:/download|export/i}).count(),0)
+  assert.equal(await page.locator('#workspace a[download]').count(),0)
   await checkPrivacy()
   await page.click('#clear')
   await cleared()
   await checkPrivacy()
+  // SCOUT-1: literal HTML can arrive as plain text or be entered directly.
+  await paste('',html)
+  await page.getByRole('button',{name:'Inspect pasted data',exact:true}).click()
+  await page.locator('#workspace').waitFor({state:'visible'})
+  assert.equal(await page.locator('article td').count(),10)
+  await page.click('#clear')
+  await cleared()
+  await page.fill('#paste',html)
+  await page.getByRole('button',{name:'Inspect pasted data',exact:true}).click()
+  await page.locator('#workspace').waitFor({state:'visible'})
+  assert.equal(await page.locator('article td').count(),10)
+  await checkPrivacy()
+
+  // INSPECT-3/4: reject invalid pastes without showing input.
+  for (const [input,error] of [
+    ['Number,Name\n007,'+marker, /No HTML table/],
+    [html+html, /one Scouts table/],
+    [html.replace('<td></td>','<td colspan="2"></td>'), /does not match/],
+    ['<table><tr><td>x</td></tr></table>', /Could not identify the Scouts column headers/],
+    ['x'.repeat(12*1024*1024+1),/too large/],
+    ['<table><tr><th>Number</th><th>Name</th><th>Role</th><th>Start Date</th></tr>'+ '<tr><td>007</td><td>Pat</td><td>Member</td><td>01/01/2026</td></tr>'.repeat(62500)+'</table>',/too many cells/],
+  ]) {
+    await paste('',input)
+    assert.equal(await page.locator('#error').textContent(),'')
+    await page.getByRole('button',{name:'Inspect pasted data',exact:true}).click()
+    await page.locator('#error').filter({hasText:error}).waitFor({state:'visible'})
+    assert.match(await page.locator('#error').textContent(),error)
+    assert.ok(!(await page.locator('#error').textContent()).includes(marker))
+    await cleared()
+  }
+  await paste('',html)
+  await page.click('#clear')
+  await page.getByRole('button',{name:'Inspect pasted data',exact:true}).click()
+  assert.match(await page.locator('#error').textContent(),/Choose Copy to Clipboard/)
+  await cleared()
+  await page.click('#sample')
+  await page.locator('#workspace').waitFor({state:'visible'})
+  await page.fill('#query','Bristol')
+  assert.equal(await page.locator('article tr').count(),3)
   await inspect()
   await checkPrivacy()
   await page.goto('about:blank')
@@ -99,6 +171,34 @@ async function exercise(url, offline) {
   await cleared()
   assert.ok(requests.every(request => allowed.includes(request.url) && request.method === 'GET' && request.body === null))
   assert.deepEqual(errors,[])
+  requests.length = 0 // The verified back-navigation reload starts a fresh monitoring window.
+  // SAFE-3: Clear must still work while an actual inspection is outstanding.
+  await paste(html,'')
+  await page.evaluate(()=>{
+    document.getElementById('inspect').click()
+    document.getElementById('clear').click()
+  })
+  await cleared()
+  await inspect()
+  await checkPrivacy()
+  await page.click('#clear')
+
+  // SAFE-2/3: a worker stuck indefinitely is terminated, without a preview.
+  await page.clock.install()
+  await page.evaluate(()=>{
+    window.timedOutWorkerTerminated = false
+    window.Worker = class {
+      postMessage() {}
+      terminate() { window.timedOutWorkerTerminated = true }
+    }
+  })
+  await paste(html,'')
+  await page.getByRole('button',{name:'Inspect pasted data',exact:true}).click()
+  await page.clock.fastForward(10100)
+  await page.locator('#error').filter({hasText:/took too long/}).waitFor({state:'visible'})
+  assert.equal(await page.evaluate(()=>window.timedOutWorkerTerminated),true)
+  await cleared()
+  await checkPrivacy()
   await context.close()
   console.log('VERIFY-3 passed',offline ? 'disconnected HTML' : 'local HTTP')
 }

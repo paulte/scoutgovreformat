@@ -1,6 +1,12 @@
 # scoutgovernanceweb
 
-Paste comma-separated text with a header, inspect and filter rows, select columns, optionally trim whitespace and download the result. Search includes hidden columns. Use only synthetic examples in issues and support.
+## Import from Scouts
+
+1. On **scouts.org.uk**, open the table you want and choose **Copy to Clipboard**.
+2. Paste into **Paste your Scouts table**, then select **Inspect pasted data**. The app checks for the real column headers and consistent rows before showing a preview.
+3. Search the rows and choose which columns to show. Search includes hidden columns. This view does not export records.
+
+Use **Try sample data** to practise with fictional rows. Use only synthetic examples in issues and support. For sensitive records, use the reviewed offline edition disconnected. See [clipboard import](specs/011-scouts-clipboard.md) and [Inspect validation](specs/012-inspect-pasted-data.md).
 
 ## Local use
 
@@ -53,7 +59,7 @@ Open [the alternate preview](http://127.0.0.1:8182/).
 
 ### Offline preview
 
-Run `node offline.mjs` after source edits to regenerate `site/offline.html`. Open that file directly in a disconnected browser. On macOS you can run `open site/offline.html`. Changes made directly to the generated file will be overwritten. Clear the system clipboard separately and protect downloaded files.
+Run `node offline.mjs` after source edits to regenerate `site/offline.html`. Open that file directly in a disconnected browser. On macOS you can run `open site/offline.html`. Changes made directly to the generated file will be overwritten. Clear the system clipboard separately.
 
 ## Project memory
 
