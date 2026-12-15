@@ -2,10 +2,13 @@
 
 Read README.md, docs/architecture.md, docs/decisions/, docs/debt.md and the relevant specs before editing. Git is the project memory. Do not rely on a previous chat.
 
-1. Start with a numbered spec in specs/. Record the user need, scope, examples, acceptance criteria with stable IDs and unresolved questions. Mark assumptions explicitly. Resolve privacy and cost questions with the owner before changing boundaries.
-2. Add tests named for those criteria. Use synthetic examples. Never commit user files, tokens or real datasets.
-3. Implement the smallest change satisfying the spec. Keep deployment assets in site/. Use relative URLs. No paid services, metered AI calls, larger runners or paid overages.
-4. Update the architecture when data flow changes. For a durable choice add a numbered decision with date, status, context, options, rationale and consequences. Supersede prior decisions by linking a new one. Record deferred work in docs/debt.md with impact, trigger and closure test.
-5. Run node --test and exercise changed browser flows. Report spec IDs, evidence, remaining debt and deployment status in the PR. Never claim checks you skipped. Update spec status when verified.
+1. Do all features and fixes on branches from `main`; merge only through a PR. Never push, force-push or bypass checks on `main`. Protect `main` in GitHub and require test and lint checks. Where the current plan prevents enforcement, record the gap; do not expose the repo or incur costs to work around it.
+2. Start with a numbered spec in specs/. Record the user need, scope, examples, acceptance criteria with stable IDs and unresolved questions. Mark assumptions explicitly. Challenge a spec before building if its outcome is not testable, does not fit a deliverable capability or conflicts with constraints. Resolve privacy and cost questions with the owner before changing boundaries.
+3. Add tests named for those criteria. Use synthetic examples. Never commit user files, tokens or real datasets.
+4. Implement the smallest change satisfying the spec. Keep deployment assets in site/. Use relative URLs. No paid services, metered AI calls, larger runners or paid overages.
+5. Update the architecture when data flow changes. For a durable choice add a numbered decision with date, status, context, options, rationale and consequences. Supersede prior decisions by linking a new one. Record deferred work in docs/debt.md with impact, trigger and closure test.
+6. Run node --test and exercise changed browser flows. Report spec IDs, evidence, remaining debt and deployment status in the PR. Never claim checks you skipped. Update spec status when verified.
 
-Use Actions for repeatable checks and releases. AI authors work from the repository using an operator-provided assistant. Do not assume a paid model or credentials exist in CI.
+The spec, tests, implementation and affected docs for each increment belong in the same PR. If a change has no documentation impact, say why in the PR. Check the debt log and related specs before editing; close debt only with evidence. Give higher-impact changes a clear rollback path.
+
+Use Actions for repeatable checks and releases. Automatically fix deterministic lint and formatting issues on trusted PR branches, and run lint and tests on the corrected commit. Fail on unfixable issues; never give untrusted PR code write access or let an autofix job bypass `main` protection. Keep checks read-only by default, pin Actions and lint tools, and make checks reproducible locally. See [spec 003](specs/003-development-workflow.md). AI authors work from the repository using an operator-provided assistant. Do not assume a paid model or credentials exist in CI.
