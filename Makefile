@@ -1,0 +1,45 @@
+PORT ?= 8181
+.PHONY: help setup verify test format build dev clean
+
+help:
+	@echo 'make setup   Install locked dependencies and test browsers'
+	@echo 'make verify  Run clean setup and the full Actions suite'
+	@echo 'make test    Run the shared suite after setup'
+	@echo 'make format  Apply repository formatting fixes'
+	@echo 'make build   Rebuild the HTTP and offline editions'
+	@echo 'make dev     Build and serve locally (PORT=8181)'
+	@echo 'make clean   Remove generated preview files'
+
+# Keep Node selection local to this command. Never change the global installation.
+define pinned
+	@version=$$(cat .nvmrc) && \
+	if [ "$$(node -v)" = "v$$version" ]; then \
+		$(1); \
+	else \
+		npm exec --yes --package="node@$$version" -- $(1); \
+	fi
+endef
+
+setup:
+	$(call pinned,npm ci --ignore-scripts)
+	$(call pinned,npm run setup)
+
+verify:
+	$(call pinned,sh scripts/verify-clean.sh)
+
+test:
+	$(call pinned,npm test)
+
+format:
+	$(call pinned,npm run format:fix)
+
+build:
+	$(call pinned,node offline.mjs)
+
+dev: export PORT := $(PORT)
+dev: build
+	python3 -m http.server "$$PORT" --bind 127.0.0.1 --directory site
+
+clean:
+	@test ! -L site || { echo 'Refusing to clean a linked site directory' >&2; exit 1; }
+	rm -f site/app.bundle.mjs site/offline.html

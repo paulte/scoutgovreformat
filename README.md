@@ -24,6 +24,23 @@ Debug starts off. The panel keeps the latest 50 lines in this tab. **Disable deb
 
 Open the repository folder in VS Code and choose **Terminal → New Terminal**, or use any terminal. Run the commands below from the folder containing `package.json`. Use synthetic data only for testing. See the [local testing guide spec](specs/010-local-testing-guide.md).
 
+### Make shortcuts
+
+From the repository root, run `make verify` once after cloning. This performs the same clean install, setup and tests as GitHub Actions. Use `make test` after edits. GNU Make, Node and npm are required in addition to the tools below. If your Node version differs from `.nvmrc`, Make uses npm to download or reuse the pinned runtime for the command. Your global Node installation stays unchanged.
+
+| Command       | Purpose                                                                                          |
+| ------------- | ------------------------------------------------------------------------------------------------ |
+| `make`        | Show the command list                                                                            |
+| `make setup`  | Install dependencies and test tools without running tests                                        |
+| `make verify` | Run `sh scripts/verify-clean.sh` including a clean install                                       |
+| `make test`   | Run `npm test` with the installed tools                                                          |
+| `make format` | Apply `npm run format:fix` to eligible tracked files. Stage new files first and review the diff  |
+| `make dev`    | Build and serve at [localhost](http://127.0.0.1:8181/). Use `make dev PORT=8182` if busy         |
+| `make build`  | Rebuild both editions without starting a server                                                  |
+| `make clean`  | Remove only `site/app.bundle.mjs` and `site/offline.html`. Keep dependencies and staged releases |
+
+The preview does not watch files. After JavaScript changes, run `make build` in another terminal and refresh the page. Stop the server with **Ctrl+C**. The underlying commands below also work without the Make shortcuts.
+
 ### Verify before merge
 
 Use the exact Node version in [`.nvmrc`](.nvmrc), plus Git, curl, tar and shasum on macOS or Linux x64/arm64. From a fresh checkout, use `nvm install && nvm use` (or select the same exact release in your version manager), then run the shared clean setup and verification command.
@@ -59,7 +76,7 @@ node offline.mjs
 python3 -m http.server 8181 --bind 127.0.0.1 --directory site
 ```
 
-Open [the local preview](http://127.0.0.1:8181/). Select **Try sample data**, search for `Bristol` and check that two rows remain. Select **Clear data** and check that the table disappears. Save edits to the source files in `site/` and refresh the browser. Press **Ctrl+C** in the server terminal to stop it.
+Open [the local preview](http://127.0.0.1:8181/). Select **Try sample data**, search for `Bristol` and check that two rows remain. Select **Clear data** and check that the table disappears. After saving JavaScript changes in `site/`, run `node offline.mjs` again and refresh the browser. Press **Ctrl+C** in the server terminal to stop it.
 
 **Address already in use** means another process has bound port 8181. If you already started this preview, reuse it. Otherwise leave the other process running and choose another port.
 
