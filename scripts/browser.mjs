@@ -67,7 +67,8 @@ async function exercise(url, offline) {
       const clipboardData = new DataTransfer()
       clipboardData.setData('text/html',formats.html)
       clipboardData.setData('text/plain',formats.plain)
-      box.dispatchEvent(new ClipboardEvent('paste',{clipboardData,bubbles:true,cancelable:true}))
+      const allowed = box.dispatchEvent(new ClipboardEvent('paste',{clipboardData,bubbles:true,cancelable:true}))
+      if (allowed) throw Error('Paste must cancel native textarea insertion.')
     },{html,plain})
   }
   async function inspect() {
@@ -106,6 +107,7 @@ async function exercise(url, offline) {
   await page.fill('#query',marker)
   assert.equal(await page.locator('td').count(),5)
   await checkPrivacy()
+  // SCOUT-3: search above, then export only matches and clear all input.
   const pending = page.waitForEvent('download')
   await page.click('#save')
   const download = await pending
@@ -118,6 +120,8 @@ async function exercise(url, offline) {
   await paste('',html)
   await page.getByRole('button',{name:'Inspect pasted data',exact:true}).click()
   assert.equal(await page.locator('article td').count(),10)
+  await page.click('#clear')
+  await cleared()
   await page.fill('#paste',html)
   await page.getByRole('button',{name:'Inspect pasted data',exact:true}).click()
   assert.equal(await page.locator('article td').count(),10)

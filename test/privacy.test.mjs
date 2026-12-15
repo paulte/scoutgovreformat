@@ -28,7 +28,7 @@ test('PRIV-2 standalone edition has matching integrity hashes and no external as
 })
 
 test('PRIV-1 Scouts import parses as data without DOM HTML insertion', () => {
-  assert.match(read('scout-table.mjs'), /import \{parseFragment\} from 'parse5'/)
+  assert.match(read('scout-table.mjs'), /import \{[^}]*parseFragment[^}]*\} from 'parse5'/)
   for (const file of ['app.mjs','scout-table.mjs']) {
     assert.doesNotMatch(read(file), /\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML|DOMParser/)
   }

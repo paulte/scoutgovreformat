@@ -1,4 +1,4 @@
-import {parseFragment} from 'parse5'
+import {defaultTreeAdapter, parseFragment} from 'parse5'
 
 // Parse into ordinary JavaScript objects, not DOM nodes. Only cell text is
 // returned to the app; the clipboard's elements and attributes stay inert.
@@ -41,8 +41,17 @@ export function parseScoutTable(input) {
   if (input.length > maxInput) throw Error('This paste is too large. Copy a smaller selection from scouts.org.uk and try again.')
   if (!input.trim()) throw Error('Choose Copy to Clipboard on scouts.org.uk, then paste the table here.')
   if (!hasTable(input)) throw Error('No HTML table found. Use Copy to Clipboard on scouts.org.uk and paste directly here.')
+  let actualCells = 0
+  const adapter = {
+    ...defaultTreeAdapter,
+    createElement(tagName, namespaceURI, attrs) {
+      if ((tagName==='td' || tagName==='th') && ++actualCells > maxCells)
+        throw Error('This table has too many cells. Copy a smaller selection and try again.')
+      return defaultTreeAdapter.createElement(tagName,namespaceURI,attrs)
+    }
+  }
   const tables = []
-  walk(parseFragment(input), node => { if (node.tagName === 'table') tables.push(node) })
+  walk(parseFragment(input,{treeAdapter:adapter}), node => { if (node.tagName === 'table') tables.push(node) })
   if (tables.length !== 1) throw Error('Paste one Scouts table at a time.')
   const table = tables[0]
   const head = children(children(table,['thead'])[0],['tr'])
@@ -71,8 +80,6 @@ export function parseScoutTable(input) {
   if (!head.length) body.splice(0,headerIndex+1)
   if (!body.length) throw Error('The table has no data rows.')
   const width = header.length
-  if (width * (body.length + 1) > maxCells)
-    throw Error('This table has too many cells. Copy a smaller selection and try again.')
   return [header,...body.map(cells)].map((row,i) => {
     if (row.length!==width || row.some(merged))
       throw Error(i ? 'Data row '+i+' does not match the column headers (expected '+width+' separate cells).' : 'The column headers must each occupy one cell.')

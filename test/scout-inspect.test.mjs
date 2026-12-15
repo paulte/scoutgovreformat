@@ -37,3 +37,8 @@ test('INSPECT-1 offers the requested button label', () => {
   const html=readFileSync(new URL('../site/index.html',import.meta.url),'utf8')
   assert.match(html, /<button[^>]+id="inspect"[^>]*>Inspect pasted data<\/button>/)
 })
+
+test('INSPECT-3 counts genuine cells even in one malformed oversized row', () => {
+  const oversized = grouped.replace('<td>105</td>', '<td></td>'.repeat(250000))
+  assert.throws(()=>parseScoutTable(oversized), /too many cells/)
+})
