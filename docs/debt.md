@@ -7,7 +7,7 @@
 | D4 | Release dependencies use moving major tags | Before enabling publication | Pin Wrangler with reviewed integrity data, split publishing from verification, and prove artifact promotion and release isolation (DELIVERY-1/3) |
 | D6 | Actions lints workflows and runs tests, but does not write automatic formatting fixes | Before enforcing the lint check or publishing | Prove trusted-branch write-back, an unfixable failure and fresh required checks on the corrected SHA; check-only/local fix does not close D6 unless DEV-4 is explicitly revised (DELIVERY-4) |
 | D7 | Strict branch rules are active, but dependency automerge stays disabled until eligible updates have relevant coverage | Before enabling any merge path | Prove trusted review on trust-boundary changes and independent current-commit checks on a disposable PR; bind the final merge to that verified head SHA (AUTO-3/4, DELIVERY-3) |
-| D8 | Renovate proposes actionlint versions but does not refresh the four committed archive checksums | Before automating merges of verification-tool updates | Prove an update refreshes verified release checksums together and passes setup and the shared suite on the supported platforms |
+| D8 | Renovate proposes actionlint versions but does not refresh the four committed archive checksums. The [maintainer refresher](../specs/022-actionlint-integrity.md) verifies and updates them together | Before automating merges of verification-tool updates | Prove an update refreshes verified release checksums together and passes setup and the shared suite on the supported platforms |
 
 D3 is closed: the inspection-only app no longer generates member-data files for spreadsheets. Reassess formula handling if a future spec introduces data export.
 
