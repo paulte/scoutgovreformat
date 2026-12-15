@@ -1,41 +1,52 @@
 import {chromium} from 'playwright'
 import {createServer} from 'node:http'
-import {readFileSync} from 'node:fs'
+import {withStage} from './shipped-files.mjs'
 import {pathToFileURL} from 'node:url'
 import {once} from 'node:events'
 import assert from 'node:assert/strict'
 
-const assets = new Map([
-  ['/index.html', {type:'text/html', body:readFileSync('site/index.html')}],
-  ['/style.css', {type:'text/css', body:readFileSync('site/style.css')}],
-  ['/app.bundle.mjs', {type:'text/javascript', body:readFileSync('site/app.bundle.mjs')}]
-])
-const server = createServer((req,res) => {
-  if (req.method !== 'GET') return res.writeHead(405).end()
-  if (req.url === '/favicon.ico') return res.writeHead(204).end()
-  const asset = assets.get(req.url)
-  if (!asset) return res.writeHead(404).end()
-  res.writeHead(200, {'Content-Type': asset.type+'; charset=utf-8'})
-  res.end(asset.body)
-})
-const browser = await chromium.launch()
-try {
-  server.listen(0,'127.0.0.1')
-  await once(server,'listening')
-  const origin = 'http://127.0.0.1:'+server.address().port
-  // Exercise the fixture server even if this Chromium build does not ask for an icon.
-  assert.equal((await fetch(origin+'/favicon.ico')).status,204)
-  assert.equal((await fetch(origin+'/index.html?unexpected=1')).status,404)
-  assert.equal((await fetch(origin+'/%2e%2e%2fpackage.json')).status,404)
-  assert.equal((await fetch(origin+'/index.html',{method:'POST'})).status,405)
-  await exercise(origin+'/index.html', false)
-  await exercise(pathToFileURL('site/offline.html').href, true)
-} finally {
-  server.close()
-  await browser.close()
+await withStage(process.argv.slice(2),run)
+
+async function run({assets,headers,offlinePath}) {
+  const server = createServer((req,res) => {
+    if (req.method !== 'GET') return res.writeHead(405,headers).end()
+    if (req.url === '/favicon.ico') return res.writeHead(204,headers).end()
+    const asset = assets.get(req.url === '/' ? '/index.html' : req.url)
+    if (!asset) return res.writeHead(404,headers).end()
+    res.writeHead(200,{...headers,'Content-Type':asset.type+'; charset=utf-8'})
+    res.end(asset.body)
+  })
+  const browser = await chromium.launch()
+  try {
+    server.listen(0,'127.0.0.1')
+    await once(server,'listening')
+    const origin = 'http://127.0.0.1:'+server.address().port
+    // SHIP-1/2: check the response bytes and effective headers, not source files.
+    for (const [path,{body,type}] of [...assets,['/',assets.get('/index.html')]]) {
+      const response = await fetch(origin+path)
+      assert.equal(response.status,200)
+      assert.equal(response.headers.get('content-type'),type+'; charset=utf-8')
+      for (const [name,value] of Object.entries(headers)) assert.equal(response.headers.get(name),value)
+      assert.deepEqual(Buffer.from(await response.arrayBuffer()),body)
+    }
+    for (const [path,status,method] of [
+      ['/_headers',404],['/favicon.ico',204],['/index.html?unexpected=1',404],
+      ['/%2e%2e%2fpackage.json',404],['/index.html',405,'POST']
+    ]) {
+      const response = await fetch(origin+path,{method})
+      assert.equal(response.status,status)
+      for (const [name,value] of Object.entries(headers)) assert.equal(response.headers.get(name),value)
+    }
+    await exercise(browser,origin+'/',false)
+    await exercise(browser,pathToFileURL(offlinePath).href,true)
+    console.log('SHIP-3 passed: HTTP with staged policy and disconnected HTML')
+  } finally {
+    server.close()
+    await browser.close()
+  }
 }
 
-async function exercise(url, offline) {
+async function exercise(browser, url, offline) {
   const context = await browser.newContext({offline, serviceWorkers:'block'})
   const errors = []
   const requests = []
@@ -57,7 +68,7 @@ async function exercise(url, offline) {
   page.on('pageerror', error => errors.push(error.message))
   page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()) })
   await page.goto(url)
-  const allowed = offline ? [url] : [...assets.keys()].map(path => new URL(path,url).href)
+  const allowed = offline ? [url] : [url,...['/style.css','/app.bundle.mjs'].map(path => new URL(path,url).href)]
   assert.ok(requests.every(request => allowed.includes(request.url) && request.method === 'GET' && request.body === null), 'Unexpected startup request')
   requests.length = 0
   const marker = 'synthetic-'+crypto.randomUUID()
