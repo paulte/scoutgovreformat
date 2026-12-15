@@ -29,4 +29,8 @@ For release and developer hygiene, follow [spec 015](specs/015-verified-delivery
 
 Keep diagnostics off by default. Use only fixed, timestamped INFO messages in the opt-in page log. Record actions when requested and successes only after the corresponding checks pass. Never include pasted values, counts, searches or exception text. Do not persist, transmit or log to the console. Run the same validations with debug off. See [spec 023](specs/023-inspection-debug.md).
 
+Use `npm run format:fix` on the PR branch, review its diff, and stage only intended changes. Enable the repo-local hook with `npm run hooks:install` where possible. Fast checks should run both at pre-commit (for staged paths) and in required CI (read-only); a missing or skipped hook is never proof. Keep slower build and browser coverage in the shared suite. See [spec 028](specs/028-opinionated-source-formatting.md).
+
+A local pre-commit hook is optional. If required CI reports a formatting failure, the PR author runs the canonical fix on the PR branch, reviews and commits the affected formatting changes, then waits for fresh checks on that commit. Do not ask the owner to run the formatter on an agent-authored PR.
+
 For unattended PR formatting, follow [the safe repair procedure](docs/safe-pr-repair.md). The author remains responsible for unsupported lint and real failures; an optional pre-commit hook is not the verification gate.
