@@ -10,6 +10,10 @@ Run `node --test` with Node 24+ to test and build site/offline.html. Open that f
 
 Start with [agent instructions](AGENTS.md), [specs](specs/), [architecture](docs/architecture.md), [decisions](docs/decisions/) and [debt](docs/debt.md). Each increment lands by PR with its spec, tests and affected docs together. See [the development workflow](specs/003-development-workflow.md) for branch protection and Actions autofix requirements, and [debt](docs/debt.md) for what is not enforced yet. Actions runs deterministic checks and publication. No hosted AI jobs.
 
+## Dependency updates
+
+See [dependency updates and automerge](docs/dependency-automerge.md) for CI checks, eligibility and activation.
+
 ## Release setup
 
 Disabled by default. The workflow flags are acknowledgements and cannot enforce billing settings.

@@ -11,4 +11,6 @@ Read README.md, docs/architecture.md, docs/decisions/, docs/debt.md and the rele
 
 The spec, tests, implementation and affected docs for each increment belong in the same PR. If a change has no documentation impact, say why in the PR. Check the debt log and related specs before editing; close debt only with evidence. Give higher-impact changes a clear rollback path.
 
+Pin all versions and keep them current through tested automatic updates. A dependency update may merge automatically only when the relevant checks pass on its current commit. Record untested paths as debt. See [the dependency policy](docs/dependency-automerge.md).
+
 Use Actions for repeatable checks and releases. Automatically fix deterministic lint and formatting issues on trusted PR branches, and run lint and tests on the corrected commit. Fail on unfixable issues; never give untrusted PR code write access or let an autofix job bypass `main` protection. Keep checks read-only by default, pin Actions and lint tools, and make checks reproducible locally. See [spec 003](specs/003-development-workflow.md). AI authors work from the repository using an operator-provided assistant. Do not assume a paid model or credentials exist in CI.

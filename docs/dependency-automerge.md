@@ -1,0 +1,12 @@
+# Dependency updates and automerge
+
+Renovate proposes version updates. Its native automerge is off; the only automatic merge path is the GitHub Actions workflow using a commit-pinned `paulte/automerge-action`. Every version should ultimately be pinned and kept current automatically, with a tested merge for each supported dependency type. Routine updates wait seven days; security fixes keep their checks. Major versions are not exempt from tests.
+
+## Activation
+
+1. Confirm paid Actions usage is blocked and set `ACTIONS_SPEND_BLOCKED=true` only then. Keep the repository private.
+2. Verify an active `main` ruleset requires PRs and strict, up-to-date GitHub Actions `verify` checks. The merge token must not bypass protection.
+3. `verify` lints workflow YAML, builds the offline edition and runs the Node tests. If a root npm manifest is introduced, CI requires a clean lockfile install, dependency-tree verification and an npm test script. Add tests connecting each dependency to the app behavior it supports. The app currently has no package manifest or lockfile, so nothing qualifies today. Then set `AUTOMERGE_ENABLED=true` and prove the path with a disposable dependency PR.
+4. A same-repository Renovate PR labeled `automerge` can be evaluated when labeled or successfully verified. The gate allows only modified root npm manifest/lockfiles and only a completed, successful verify job for the current head/base. `no-automerge`, `wip`, and `work in progress` stop it. No branch update or deletion is done by this workflow.
+
+Workflow and deployment dependency changes remain manual until there is independent verification for them, including updates to the automerge action itself. Keep deployment secrets out of this workflow. A merge made with `GITHUB_TOKEN` does not start a new push workflow; use the existing manual publish dispatch if a release is needed. Disable `AUTOMERGE_ENABLED` to pause merging without stopping Renovate.
