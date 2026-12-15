@@ -9,11 +9,11 @@ p,#name{color:#536869}
 section{background:white;border:1px solid #d7e2df;border-radius:14px;padding:20px;margin:22px 0}
 button,.action,input[type=search]{display:inline-block;font:inherit;font-weight:550;color:inherit;border-radius:8px;padding:9px 14px;border:1px solid #ccdcd8;background:white;cursor:pointer;max-width:100%}
 .action{background:#086850;color:white;position:relative;overflow:hidden;vertical-align:middle}
-.action:focus-within{outline:3px solid teal}
+:is(a,button,textarea,input,summary,[tabindex]):focus-visible{outline:3px solid #003b80;outline-offset:2px}
 #file{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
 #prev{margin-left:auto}
 #name{margin:10px;display:inline-block;overflow-wrap:anywhere}
-button:disabled{opacity:.45}
+button:disabled,button[aria-disabled="true"]{opacity:.45}
 button:hover:enabled,.action:hover{filter:brightness(.93)}
 details,article{margin:20px 0}
 summary{cursor:pointer}
