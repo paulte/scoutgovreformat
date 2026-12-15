@@ -8,3 +8,9 @@ A reviewer needs to trace [model 014](014-scouts-input-model.md) back to the sou
 - VIEW-4 Render imported values as inert text. Clear the inspector on replacement, Clear and navigation. Exercise HTTP and disconnected builds with synthetic data and debug disabled. No persistence, telemetry or export.
 
 Open questions about checklist semantics remain in spec 014.
+
+## Example and verification
+
+Given two fictional source rows with Number ` 007 ` and `007`, roles Leader and Trustee, and only the first name matching the preview search, row 1 still displays its original spaces. Next role shows the hidden Trustee row. If Safety is blank and its expiry column is absent, show Blank and Expiry Not supplied. Omit expiry for topics without expiry fields.
+
+Status: Implemented. VIEW-1 through VIEW-4 are covered by model tests and the local HTTP and disconnected Chromium journeys in the shared suite.

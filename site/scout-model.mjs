@@ -1,14 +1,14 @@
 // Role observations preserve the source row, even when their visible role
 // labels repeat. Only membership Number is a person identity key.
-const checkNames = ['Declaration','Profile','References','CE Check','Welcome','Growing Roots Learning','Trustee Check','Disclosure']
+export const checkNames = ['Declaration','Profile','References','CE Check','Welcome','Growing Roots Learning','Trustee Check','Disclosure']
 const learningNames = [
   'Creating Inclusion','Data Protection in Scouts','Who We Are and What We Do',
   'Safeguarding','Safety','First Response','Delivering a Great Programme',
   'Being a Trustee in Scouts','Leading Scout Volunteers'
 ]
 export const isLearningTopic = topic => learningNames.includes(topic)
-const hasExpiry = new Set(['Safeguarding','Safety','First Response','DBS'])
-const topics = [...learningNames,'DBS']
+export const hasExpiry = new Set(['Safeguarding','Safety','First Response','DBS'])
+export const topics = [...learningNames,'DBS']
 const key = text => text.trim().replace(/\s+/g,' ').toLowerCase()
 const missing = text => text==='' || text.toLowerCase()==='undefined'
 
@@ -155,7 +155,7 @@ export function buildSnapshot([columns,...rows]) {
     }
   }
   const unmapped = columns.map((_,i)=>i).filter(i=>!mapped.has(i))
-  const snapshot = {source:{columns,rows},unmapped,people,roles,unlinked,issues}
+  const snapshot = {source:{columns,rows},numberIndex:columnIndex.get(key('Number')),unmapped,people,roles,unlinked,issues}
   verifyRowLinks(snapshot)
   return snapshot
 }

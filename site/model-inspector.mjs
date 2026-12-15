@@ -1,5 +1,7 @@
+import {checkNames,topics,hasExpiry} from './scout-model.mjs'
+
 function value(field) {
-  if (field.state==='absent') return 'Not supplied'
+  if (!field || field.state==='absent') return 'Not supplied'
   if (field.state==='blank') return 'Blank'
   return field.state==='invalid' ? field.raw+' (invalid)' : field.raw
 }
@@ -29,21 +31,20 @@ export function describeRow(snapshot,id) {
   const nextIssue = after!==Infinity ? after : first!==Infinity ? first : null
   const groups = {
     'Person and role': [
-      ['Number',role.number ?? 'Unlinked'],['Name',value(role.name)],['Email',value(role.email)],
+      ['Number',source.rows[id-1][snapshot.numberIndex] ?? 'Not supplied'],['Name',value(role.name)],['Email',value(role.email)],
       ['Role',value(role.role)],['Unit',value(role.unit)],['Team',value(role.team)],
       ['Status',value(role.status)],['Start date',value(role.startDate)],['Days',value(role.reportedDays)]
     ],
-    Checklist: Object.entries(role.checklist).map(([label,field])=>[label,value(field)]),
+    Checklist: checkNames.map(label=>[label,value(role.checklist[label])]),
     'Learning and DBS': [],
     'Unmapped columns': unmapped.map(i=>[source.columns[i],source.rows[id-1][i] || 'Blank'])
   }
-  for (const [topic,entry] of role.evidence) {
-    const {mark,status,expiry,expiryDays} = entry
+  for (const topic of topics) {
+    const {mark,status,expiry,expiryDays} = role.evidence.get(topic) ?? {}
     const parts = [value(mark)]
-    if (mark.result) parts.push(mark.result,mark.applicability,mark.timing)
-    if (status.state!=='absent') parts.push('Status '+value(status))
-    if (expiry.state!=='absent') parts.push('Expiry '+value(expiry))
-    if (expiryDays.state!=='absent') parts.push('Days '+value(expiryDays))
+    if (mark?.result) parts.push(mark.result,mark.applicability,mark.timing)
+    if (topic==='DBS') parts.push('Status '+value(status))
+    if (hasExpiry.has(topic)) parts.push('Expiry '+value(expiry),'Days '+value(expiryDays))
     groups['Learning and DBS'].push([topic,parts.join(' · ')])
   }
   const position = linked.length ? 'Role '+(index+1)+' of '+linked.length+' for this person' : 'Unlinked row'
