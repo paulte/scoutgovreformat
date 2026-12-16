@@ -1,15 +1,22 @@
+function dueDate(row) {
+  const [year, month, day] = row.date.split('-')
+  return day + '/' + month + '/' + year
+}
+
 export const headings = [
-  ['Requirement', (r) => r.requirement],
-  ['Source column', (r) => r.sourceColumn],
-  ['Window Ordering', (r) => r.window.rank],
-  ['Due Window', (r) => r.window.label],
-  ['Single Unit', (r) => r.unit],
-  ['Name', (r) => r.name],
-  ['Email', (r) => r.email],
-  ['Days until Due', (r) => r.days],
-  ['Due Date', (r) => r.date],
-  ['How far away', (r) => r.distance],
-  ['Governance type', (r) => r.kind],
+  ['Governance type', (row) => row.kind],
+  ['Requirement', (row) => row.requirement],
+  ['Source column', (row) => row.sourceColumn],
+  ['Due Window', (row) => row.window.label, (row) => row.window.rank],
+  ['Single Unit', (row) => row.unit],
+  ['Name', (row) => row.name],
+  ['Email', (row) => row.email],
+  [
+    'How far away',
+    (row) => dueDate(row) + ' ' + row.distance,
+    (row) => row.days,
+  ],
+  ['Basis', explainEntry],
 ]
 const el = (id) => document.getElementById(id)
 const size = 50
@@ -48,7 +55,7 @@ export function renderTimeline({ asOf, rows, review }, imported, fingerprint) {
   const filters = []
   const headers = []
   const count = el('count')
-  let index = -1,
+  let index = headings.findIndex(([label]) => label === 'How far away'),
     ascending = true,
     start = 0
   function render(prefix = '') {
@@ -63,8 +70,8 @@ export function renderTimeline({ asOf, rows, review }, imported, fingerprint) {
       ),
     )
     if (index >= 0) {
-      const get = headings[index][1]
-      matches.sort((a, b) => (ascending ? 1 : -1) * compare(get(a), get(b)))
+      const [, get, sort = get] = headings[index]
+      matches.sort((a, b) => (ascending ? 1 : -1) * compare(sort(a), sort(b)))
     }
     body.replaceChildren()
     const end = Math.min(start + size, matches.length)
@@ -74,8 +81,15 @@ export function renderTimeline({ asOf, rows, review }, imported, fingerprint) {
       for (const [label, get] of headings) {
         const td = tr.insertCell()
         td.dir = 'auto'
-        td.textContent = String(get(row))
-        if (label === 'Requirement') {
+        if (label === 'How far away') {
+          td.className = 'timeline-due'
+          const date = document.createElement('time')
+          date.dateTime = row.date
+          date.textContent = dueDate(row)
+          const distance = document.createElement('span')
+          distance.textContent = row.distance
+          td.append(date, distance)
+        } else if (label === 'Basis') {
           const details = document.createElement('details')
           const summary = document.createElement('summary')
           summary.textContent = 'Basis'
@@ -83,6 +97,8 @@ export function renderTimeline({ asOf, rows, review }, imported, fingerprint) {
           evidence.textContent = explainEntry(row)
           details.append(summary, evidence)
           td.append(details)
+        } else {
+          td.textContent = String(get(row))
         }
       }
     }
@@ -106,7 +122,7 @@ export function renderTimeline({ asOf, rows, review }, imported, fingerprint) {
     button.type = 'button'
     button.className = 'timeline-sort'
     button.textContent = label
-    if (label === 'Window Ordering') th.setAttribute('aria-sort', 'ascending')
+    if (label === 'How far away') th.setAttribute('aria-sort', 'ascending')
     const indicator = document.createElement('span')
     indicator.className = 'timeline-sort-indicator'
     indicator.setAttribute('aria-hidden', 'true')

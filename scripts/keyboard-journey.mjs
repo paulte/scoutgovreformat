@@ -128,7 +128,7 @@ export async function checkKeyboardJourney(browser, url, offline) {
       await dueWindow.waitFor()
       assert.equal(
         await table.locator('th[aria-sort="ascending"] button').textContent(),
-        'Window Ordering',
+        'How far away',
         'TIMELINE-A11Y-1: initial sort',
       )
       async function tabTo(control) {
