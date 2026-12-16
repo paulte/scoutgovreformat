@@ -22,7 +22,7 @@ function fixture(t) {
     spawnSync('make', ['--no-print-directory', ...args], {
       cwd,
       encoding: 'utf8',
-      env: { ...process.env, MAKEFLAGS: '', MFLAGS: '' },
+      env: { ...process.env, MAKEFLAGS: '', MFLAGS: '', PORT: undefined },
     })
   return { cwd, run }
 }
@@ -66,6 +66,28 @@ test('MAKE-1/2/4 delegate to the shared commands and build before preview', (t) 
     result.stdout.endsWith(
       'python3 -m http.server 8182 --bind 127.0.0.1 --directory site\n',
     ),
+  )
+})
+
+test('MAKE-1/2 use matching Node directly and preview on the default port', (t) => {
+  const { cwd, run } = fixture(t)
+  const version = readFileSync(join(cwd, '.nvmrc'), 'utf8').trim()
+  writeFileSync(
+    join(cwd, 'node'),
+    `#!/bin/sh
+if [ "$1" = -v ]; then echo v${version}; else echo node "$@"; fi
+`,
+    { mode: 0o755 },
+  )
+  writeFileSync(join(cwd, 'npm'), '#!/bin/sh\nexit 1\n', { mode: 0o755 })
+  writeFileSync(join(cwd, 'python3'), '#!/bin/sh\necho python3 "$@"\n', {
+    mode: 0o755,
+  })
+  const result = run('-s', 'dev', 'PATH=' + cwd + ':' + process.env.PATH)
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(
+    result.stdout,
+    'node offline.mjs\npython3 -m http.server 8181 --bind 127.0.0.1 --directory site\n',
   )
 })
 

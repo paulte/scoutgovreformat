@@ -26,7 +26,7 @@ Open the repository folder in VS Code and choose **Terminal → New Terminal**, 
 
 ### Make shortcuts
 
-From the repository root, run `make verify` once after cloning. This performs the same clean install, setup and tests as GitHub Actions. Use `make test` after edits. GNU Make, Node and npm are required in addition to the tools below. If your Node version differs from `.nvmrc`, Make uses npm to download or reuse the pinned runtime for the command. Your global Node installation stays unchanged.
+From the repository root, run `make verify` once after cloning. This performs the same clean install, setup and tests as GitHub Actions. Use `make test` after edits. Install Node and npm alongside the tools below. The shared suite tests the [Make shortcuts](specs/032-make-commands.md), so even a direct `npm test` requires GNU Make. If your Node version differs from `.nvmrc`, Make uses npm to download or reuse the pinned runtime for the command. Your global Node installation stays unchanged.
 
 | Command       | Purpose                                                                                          |
 | ------------- | ------------------------------------------------------------------------------------------------ |
