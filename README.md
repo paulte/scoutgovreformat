@@ -4,8 +4,10 @@
 
 Open **Governing scout membership information** to turn the table from David's Scout Membership System Tweaks Tampermonkey script into a timeline.
 
-1. Run the Tampermonkey scripts on **scouts.org.uk**.
-2. Select these additional options:
+1. [Run the Tampermonkey script](https://greasyfork.org/en/scripts/536334-scouts-membership-system-uk-tweaks). If this is your first time, install the Tampermonkey browser extension, then add the Scouts script from the linked page. If you already have the Scouts script, skip to step 2.
+2. Go to [scouts.org.uk](https://scouts.org.uk), sign in and open **My Membership**.
+3. Click **Role Report**.
+4. Select these additional options:
    - **Read Detailed learning**
    - **Read disclosure information**
    - **Use calendar for expired**
@@ -13,10 +15,10 @@ Open **Governing scout membership information** to turn the table from David's S
    - **Show DBS status**
    - **Use colour**
    - **Show days to expiry**
-3. Select your unit and click **Run Report**.
-4. When the report finishes, click **Copy to Clipboard**.
-5. Paste into **Paste your data here**. The app validates the source and automatically shows the governance timeline.
-6. Select a column heading to sort and select it again to reverse the direction. Type into the **Filter…** box below any heading; filters combine and fields in use are highlighted. **Requirement** names what is governed, and **Source column** shows the pasted heading used for the initial check or renewal date. Use **Clear filters** to show all entries without changing the sort. If the timeline is wider than your screen, Tab to its scroll area and use the arrow keys. Check **Needs review** for missing or conflicting evidence before acting. Nothing is exported or saved. The [report provenance](specs/036-report-provenance.md) shows the calculation date, ruleset fingerprint and report counts; expand the last **Basis** column to see how a due date was derived. **Due Window** sorts by urgency. **How far away** shows the date in DD/MM/YYYY above the relative time; the table opens with the oldest due date first.
+5. Select your unit and click **Run Report**.
+6. When the report finishes, click **Copy to Clipboard**.
+7. Paste into **Paste your data here**. The app validates the source and automatically shows the governance timeline.
+8. Select a column heading to sort and select it again to reverse the direction. Type into the **Filter…** box below any heading; filters combine and fields in use are highlighted. **Requirement** names what is governed, and **Source column** shows the pasted heading used for the initial check or renewal date. Use **Clear filters** to show all entries without changing the sort. If the timeline is wider than your screen, Tab to its scroll area and use the arrow keys. Check **Needs review** for missing or conflicting evidence before acting. Nothing is exported or saved. The [report provenance](specs/036-report-provenance.md) shows the calculation date, ruleset fingerprint and report counts; expand the last **Basis** column to see how a due date was derived. **Due Window** sorts by urgency. **How far away** shows the date in DD/MM/YYYY above the relative time; the table opens with the oldest due date first.
 
 If you see **Missing column(s)**, check that all the options above are selected, rerun the report, then copy and paste the whole table again.
 

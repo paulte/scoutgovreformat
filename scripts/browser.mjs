@@ -159,10 +159,26 @@ async function exercise(browser, url, offline) {
   const pasteSteps = await page
     .locator('li:has(~ #paste-instructions)')
     .allTextContents()
-  assert.match(pasteSteps[0], /Run the Tampermonkey scripts/)
-  assert.match(pasteSteps[2], /Select your unit and click Run Report/)
+  assert.match(pasteSteps[0], /Run the Tampermonkey script/)
+  assert.match(pasteSteps[1], /scouts\.org\.uk, sign in and open My Membership/)
+  assert.match(pasteSteps[2], /Click Role Report/)
+  assert.match(pasteSteps[3], /Select the additional options/)
+  assert.match(pasteSteps[4], /Select your unit and click Run Report/)
+  const setupLinks = [
+    [
+      'Run the Tampermonkey script',
+      'https://greasyfork.org/en/scripts/536334-scouts-membership-system-uk-tweaks',
+    ],
+    ['scouts.org.uk', 'https://scouts.org.uk'],
+  ]
+  for (const [name, destination] of setupLinks) {
+    const link = page.getByRole('link', { name, exact: true })
+    assert.equal(await link.getAttribute('href'), destination)
+    assert.equal(await link.getAttribute('target'), '_blank')
+    assert.match(await link.getAttribute('rel'), /\bnoreferrer\b/)
+  }
   assert.match(
-    pasteSteps[3],
+    pasteSteps[5],
     /When the report finishes, click Copy to Clipboard/,
   )
   assert.match(
