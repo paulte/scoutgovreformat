@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { chromium, webkit } from 'playwright'
 import { createServer } from 'node:http'
 import { checkClipboardCapacity } from './benchmark-clipboard.mjs'
@@ -233,6 +235,27 @@ async function exercise(browser, url, offline) {
     await page.locator('#sample,#structure,#columns,#query').count(),
     0,
   )
+  const provenance = page.locator('#report-provenance')
+  const rulesHash = createHash('sha256')
+    .update(
+      readFileSync(new URL('../site/governance-rules.json', import.meta.url)),
+    )
+    .digest('hex')
+  const reportCounts = await provenance.textContent()
+  assert.match(reportCounts, /As of 2026-12-16/)
+  assert.ok(reportCounts.includes(rulesHash.slice(0, 12)))
+  assert.match(reportCounts, /2 imported appointment rows · 2 timeline entries/)
+  assert.equal(
+    await provenance.getAttribute('title'),
+    'Full ruleset SHA-256: ' + rulesHash,
+  )
+  const basis = page.locator('#timeline tbody summary').first()
+  await basis.focus()
+  await basis.press('Enter')
+  assert.match(
+    await page.locator('#timeline tbody details[open]').textContent(),
+    /Role start date \+ \d+ days\. Pasted appointment row 1\./,
+  )
   const headings = [
     'Window Ordering',
     'Due Window',
@@ -256,6 +279,7 @@ async function exercise(browser, url, offline) {
     })
     await filter.fill('no-synthetic-match')
     assert.equal(await page.locator('tbody tr').count(), 0)
+    assert.equal(await provenance.textContent(), reportCounts)
     await filter.fill('')
     const sort = page.getByRole('button', { name: heading, exact: true })
     await sort.focus()
@@ -270,6 +294,9 @@ async function exercise(browser, url, offline) {
       'descending',
     )
   }
+  await page.click('#clear')
+  assert.equal(await provenance.textContent(), '')
+  assert.equal(await provenance.getAttribute('title'), null)
   await paste(reportHtml, '')
   await page.locator('#workspace').waitFor({ state: 'visible' })
   assert.equal(await page.locator('tbody tr').count(), 2)
