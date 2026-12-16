@@ -113,8 +113,7 @@ export async function reviewQueue(
     if (pr.state === 'closed') reason = 'closed PR'
     else if (pr.state === 'open' && pr.head.sha !== source.head_sha)
       reason = 'superseded head'
-    else if (pr.state === 'open' && staleBase)
-      reason = 'superseded base'
+    else if (pr.state === 'open' && staleBase) reason = 'superseded base'
     else if (
       pr.state === 'open' &&
       Number.isFinite(Date.parse(live.created_at)) &&
