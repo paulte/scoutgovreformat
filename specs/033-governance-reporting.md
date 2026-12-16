@@ -4,7 +4,7 @@
 
 ## User need and scope
 
-After a volunteer pastes a Scouts clipboard table, show the governance timeline automatically once input, role links, configured rules and derived dates have been validated. A failed or replaced import must never leave stale results. No Inspect button, raw table preview, Visible columns controls or Data structure panel. Retain the optional, in-memory Debug log and underlying source provenance. This is a reporting aid, not a decision to suspend a volunteer. Permits and alternate-pass requirements are out of scope.
+After a volunteer pastes a Scouts clipboard table, show the governance timeline automatically once input, role links, configured rules and derived dates have been validated. A failed or replaced import must never leave stale results. No Inspect or Try sample data button, bundled demonstration records, raw table preview, Visible columns controls or Data structure panel. Retain the optional, in-memory Debug log and underlying source provenance. This is a reporting aid, not a decision to suspend a volunteer. Permits and alternate-pass requirements are out of scope.
 
 ## Rules and evaluation
 

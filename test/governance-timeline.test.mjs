@@ -1,0 +1,147 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { buildSnapshot } from '../site/scout-model.mjs'
+import {
+  buildTimeline,
+  classifyWindow,
+  rules,
+  validateRules,
+} from '../site/governance-timeline.mjs'
+
+test('REPORT-2 bundled rules are valid and reject invalid configuration', () => {
+  assert.equal(rules.length, 18)
+  assert.doesNotThrow(() => validateRules(rules))
+  for (const edits of [
+    { logic: 'REGEX' },
+    { days: 1.5 },
+    { column: '' },
+    { logic: 'CONTAINS', value: '' },
+    { governForDays: -1 },
+  ]) {
+    assert.throws(() => validateRules([{ ...rules[0], ...edits }]))
+  }
+  assert.throws(() => validateRules([rules[0], rules[0]]))
+})
+
+test('REPORT-4 the due window boundaries and colors are inclusive', () => {
+  assert.deepEqual(
+    [-1, 0, 31, 32, 92, 93, 183, 184, 365, 366].map(
+      (n) => classifyWindow(n).color,
+    ),
+    [
+      'red',
+      'orange',
+      'orange',
+      'orange',
+      'orange',
+      'green',
+      'green',
+      'green',
+      'green',
+      'green',
+    ],
+  )
+  assert.equal(classifyWindow(0).label, 'Within the month')
+})
+
+test('REPORT-3/5 shared renewals survive cutoff and preserve roles and identity', () => {
+  const header = [
+    'Number',
+    'Name',
+    'Email',
+    'Unit',
+    'Role',
+    'Team',
+    'Start Date',
+    'Declaration',
+    'Safety',
+    'Safety Expiry',
+  ]
+  const source = buildSnapshot([
+    header,
+    [
+      '007',
+      'Example Volunteer',
+      'test@example.org',
+      'Long Unit Name',
+      'Member',
+      'Cubs',
+      '01/01/2020',
+      '❌',
+      '⚡',
+      '01/03/2027',
+    ],
+    [
+      '007',
+      'Example Volunteer',
+      'test@example.org',
+      'Unit',
+      'Leader',
+      'Scouts',
+      '01/01/2020',
+      '❌',
+      '✅',
+      '01/03/2027',
+    ],
+    [
+      '008',
+      'Example Volunteer',
+      'other@example.org',
+      'Other',
+      'Member',
+      'Cubs',
+      '01/01/2020',
+      '❌',
+      '✅',
+      '01/03/2027',
+    ],
+  ])
+  const { rows } = buildTimeline(source, '2027-02-20')
+  const safety = rows.filter(
+    (r) => r.requirement === 'Safety' && r.kind === 'Renewal',
+  )
+  assert.equal(safety.length, 2)
+  assert.deepEqual(safety.find((r) => r.number === '007').sourceRows, [1, 2])
+  assert.equal(safety.find((r) => r.number === '007').unit, 'Unit')
+  assert.ok(!rows.some((r) => r.requirement === 'Declaration'))
+})
+
+test('REPORT-2/3 literal request evidence and conflicting expiry dates do not produce guessed dates', () => {
+  const head = [
+    'Number',
+    'Name',
+    'Role',
+    'Team',
+    'Start Date',
+    'DBS Status',
+    'Disclosure',
+    'DBS Expiry',
+  ]
+  const source = buildSnapshot([
+    head,
+    [
+      '74',
+      'Fictional Person',
+      'Leader',
+      'Scouts',
+      '01/01/2026',
+      'Status: Requested',
+      '✅',
+      '01/07/2026',
+    ],
+    [
+      '74',
+      'Fictional Person',
+      'Member',
+      'Cubs',
+      '01/02/2026',
+      'Status: Requested',
+      '✅',
+      '01/07/2027',
+    ],
+  ])
+  const output = buildTimeline(source, '2026-06-01')
+  assert.ok(!output.rows.some((r) => r.requirement === 'DBS renewal'))
+  assert.ok(output.review.some((r) => r.requirement === 'DBS renewal'))
+  assert.ok(!output.rows.some((r) => r.requirement === 'DBS request'))
+})

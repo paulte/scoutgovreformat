@@ -234,6 +234,71 @@ async function exercise(browser, url, offline) {
     assert.equal(await lines.count(), 0)
   }
   assert.equal(await page.locator('#inspect').count(), 0)
+  // REPORT-1/4/6: verify the actual shipped reporting view, not the legacy preview.
+  const reportHtml =
+    '<table><tr><th>Number</th><th>Name</th><th>Role</th><th>Start Date</th><th>Declaration</th></tr>' +
+    '<tr><td>101</td><td>Zed Example</td><td>Leader</td><td>01/12/2026</td><td>❌</td></tr>' +
+    '<tr><td>102</td><td>Ada Example</td><td>Leader</td><td>02/12/2026</td><td>❌</td></tr></table>'
+  await page.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'))
+  await paste('', reportHtml)
+  await page.locator('#workspace').waitFor({ state: 'visible' })
+  assert.equal(
+    await page.locator('#sample,#structure,#columns,#query').count(),
+    0,
+  )
+  const headings = [
+    'Window Ordering',
+    'Due Window',
+    'Single Unit',
+    'Name',
+    'Email',
+    'Days until Due',
+    'Due Date',
+    'How far away',
+    'Governance type',
+    'Requirement',
+  ]
+  assert.deepEqual(
+    await page.locator('thead th button').allTextContents(),
+    headings,
+  )
+  for (const heading of headings) {
+    const filter = page.getByRole('searchbox', {
+      name: 'Filter ' + heading,
+      exact: true,
+    })
+    await filter.fill('no-synthetic-match')
+    assert.equal(await page.locator('tbody tr').count(), 0)
+    await filter.fill('')
+    const sort = page.getByRole('button', { name: heading, exact: true })
+    await sort.focus()
+    await sort.press('Enter')
+    assert.equal(
+      await sort.locator('..').getAttribute('aria-sort'),
+      'ascending',
+    )
+    await sort.press('Enter')
+    assert.equal(
+      await sort.locator('..').getAttribute('aria-sort'),
+      'descending',
+    )
+  }
+  await paste('', reportHtml)
+  await page.locator('#workspace').waitFor({ state: 'visible' })
+  assert.equal(await page.locator('tbody tr').count(), 2)
+  assert.equal(
+    await page.locator('tbody tr').first().getAttribute('data-urgency'),
+    'orange',
+  )
+  assert.match(
+    await page.locator('tbody tr').first().textContent(),
+    /Zed Example/,
+  )
+  await page.click('#clear')
+  assert.equal(await page.locator('tbody tr').count(), 0)
+  await checkPrivacy()
+  await page.clock.setFixedTime(new Date())
+
   await debugOff()
   await inspect()
   await debugOff()
