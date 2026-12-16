@@ -13,3 +13,5 @@ Use the root of the existing Direct Upload dev project for the latest verified m
 ## Alternatives and consequences
 
 A second Pages project or a permanent preview alias would create a second service identity or a different URL without improving the required trust boundary. A no-review deployment would relax the [existing delivery policy](../../specs/015-verified-delivery.md); it is not part of this decision. Stable Dev may lag main when checks fail or reviews are pending. Only current main is eligible, so a backlog of earlier commits need not be deployed. See [spec 039](../../specs/039-stable-dev-deployment.md).
+
+For a docs-only validation merge, record the main commit, source run and candidate duration. A successful candidate proves the timeout did not interrupt that run; it does not prove the deployment. Confirm the protected publish and match the live release identifier on both the standard and cache-busted Dev URLs before calling the pilot complete.
