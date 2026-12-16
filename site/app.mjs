@@ -45,7 +45,13 @@ function resetData() {
   el('review-list').replaceChildren()
   el('review').hidden = true
   el('count').textContent = el('review-title').textContent = ''
-  for (const id of ['prev', 'next', 'review-prev', 'review-next'])
+  for (const id of [
+    'prev',
+    'next',
+    'review-prev',
+    'review-next',
+    'reset-filters',
+  ])
     el(id).onclick = null
 }
 
