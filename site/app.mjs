@@ -5,15 +5,7 @@ import { beginInspection } from './worker-client.mjs'
 
 const el = (id) => document.getElementById(id)
 const size = 50
-let header,
-  rows,
-  matches,
-  selected,
-  start,
-  pendingPaste,
-  cancelInspection,
-  snapshot
-let oversizedPaste = false
+let header, rows, matches, selected, start, cancelInspection, snapshot
 
 const panel = el('debug-panel')
 const log = el('debug-log')
@@ -84,12 +76,9 @@ function resetData() {
   rowInput.value = '1'
   rowInput.removeAttribute('max')
   el('row-total').textContent = ''
-  if (cancelInspection) info('Previous inspection cancelled.')
   cancelInspection?.()
   cancelInspection = null
-  oversizedPaste = false
-  el('inspect').removeAttribute('aria-disabled')
-  header = rows = matches = selected = pendingPaste = snapshot = null
+  header = rows = matches = selected = snapshot = null
   el('workspace').hidden = true
   el('paste').value = el('query').value = ''
   el('error').textContent = el('name').textContent = ''
@@ -118,20 +107,10 @@ function showSummary(summary) {
       count(summary.units) +
       ' · Scoped teams: ' +
       count(summary.teams) +
-      ' · Groups: ' +
-      count(summary.groups) +
-      ' · Districts: ' +
-      count(summary.districts) +
       '.',
   )
-  if (summary.unscopedTeams || summary.unscopedGroups) {
-    info(
-      'Not counted without a parent field: ' +
-        summary.unscopedTeams +
-        ' team rows · ' +
-        summary.unscopedGroups +
-        ' group rows.',
-    )
+  if (summary.unscopedTeams) {
+    info('Not counted without a Unit: ' + summary.unscopedTeams + ' team rows.')
   }
   for (const role of summary.roles) {
     info(
@@ -148,8 +127,16 @@ function showSummary(summary) {
     info(summary.omittedRoles + ' additional role categories not listed.')
 }
 
-function load(name, input) {
+function load(name, input, started = performance.now(), pasted = false) {
   resetData()
+  log.replaceChildren()
+  const receipt = () => {
+    if (pasted)
+      info(
+        'Paste received. Input size: ' + input.length + ' UTF-16 code units.',
+      )
+  }
+  receipt()
   const session = debugSession
   const currentDebug = () => !panel.hidden && session === debugSession
   const progress = panel.hidden
@@ -172,7 +159,6 @@ function load(name, input) {
       }
   info('Inspection requested.')
   if (input.length > maxInput || !input.trim()) {
-    log.replaceChildren()
     info('Input rejected by the size or empty input check.')
     el('error').textContent =
       input.length > maxInput
@@ -181,17 +167,16 @@ function load(name, input) {
     return
   }
   info('Input is nonempty and within the size limit.')
-  el('inspect').setAttribute('aria-disabled', 'true')
   el('name').textContent = 'Checking the pasted table…'
   try {
     cancelInspection = beginInspection(
       input,
       (result) => {
         cancelInspection = null
-        el('inspect').removeAttribute('aria-disabled')
         el('name').textContent = ''
         if (result.error) {
           log.replaceChildren()
+          receipt()
           if (result.stage === 'table') info('Table inspection failed.')
           else if (result.stage === 'model')
             info('Model construction or row verification failed.')
@@ -205,6 +190,15 @@ function load(name, input) {
         info('Every source row accounted for exactly once.')
         header = snapshot.source.columns
         rows = snapshot.source.rows
+        if (progress && currentDebug()) {
+          info(
+            'Absorbed ' +
+              rows.length +
+              ' data rows in ' +
+              Math.round(performance.now() - started) +
+              ' ms.',
+          )
+        }
         info(
           'Validated structure: ' +
             rows.length +
@@ -254,7 +248,6 @@ function load(name, input) {
     )
   } catch {
     info('Inspector could not start.')
-    el('inspect').removeAttribute('aria-disabled')
     el('name').textContent = ''
     el('error').textContent =
       'The secure inspector could not start in this browser.'
@@ -300,24 +293,14 @@ function render() {
 el('paste').addEventListener('paste', (event) => {
   const clipboard = event.clipboardData
   if (!clipboard) return
-  const html = clipboard.getData('text/html')
+  const started = performance.now()
   event.preventDefault()
-  resetData()
-  log.replaceChildren()
+  const html = clipboard.getData('text/html')
   const input =
     html.length > maxInput || hasTable(html)
       ? html
       : clipboard.getData('text/plain')
-  info(
-    'Paste received. Input size: ' +
-      input.length +
-      ' UTF-16 code units. Select Inspect to validate it.',
-  )
-  oversizedPaste = input.length > maxInput
-  pendingPaste = oversizedPaste ? null : input
-  if (pendingPaste || oversizedPaste)
-    el('name').textContent =
-      'Paste received. Select Inspect pasted data to validate it.'
+  load('Scouts table', input, started, true)
 })
 el('paste').addEventListener('input', () => {
   const text = el('paste').value
@@ -325,16 +308,6 @@ el('paste').addEventListener('input', () => {
   log.replaceChildren()
   el('paste').value = text
 })
-el('inspect').onclick = () => {
-  if (el('inspect').hasAttribute('aria-disabled')) return
-  if (oversizedPaste) {
-    resetData()
-    info('Input exceeds the size limit.')
-    el('error').textContent = tooLarge
-    return
-  }
-  load('Scouts table', pendingPaste ?? el('paste').value)
-}
 function clear() {
   setDebug(false)
   resetData()

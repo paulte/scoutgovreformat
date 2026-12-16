@@ -149,7 +149,7 @@ async function exercise(browser, url, offline) {
     '<img src="https://example.org/pixel" onerror="window.pasteSideEffect=1">' +
     '<iframe src="https://example.org/frame"></iframe><script>window.pasteSideEffect=1</script></td>' +
     '<td></td><td>Team Member</td><td>01/12/2026</td></tr><tr><td>008</td><td>Another</td><td>first<br>second</td><td>Trustee</td><td>09/09/2024</td></tr></tbody></table>'
-  async function paste(html, plain) {
+  async function paste(html, plain, clearImmediately = false) {
     await page.locator('#paste').evaluate(
       (box, formats) => {
         const clipboardData = new DataTransfer()
@@ -163,20 +163,16 @@ async function exercise(browser, url, offline) {
           }),
         )
         if (allowed) throw Error('Paste must cancel native textarea insertion.')
+        if (formats.clearImmediately) document.getElementById('clear').click()
       },
-      { html, plain },
+      { html, plain, clearImmediately },
     )
   }
   async function inspect() {
-    // INSPECT-1/2: wait for Inspect and then locate the real header.
+    // INSPECT-1/2: paste alone runs the worker and locates the real header.
     await paste(html, 'Number\tName\tNotes\n007\tfallback\t')
     assert.equal(await page.inputValue('#paste'), '')
-    assert.equal(await page.locator('#workspace').isVisible(), false)
-    assert.match(await page.locator('#name').textContent(), /Paste received/)
     assert.equal(await page.locator('#error').textContent(), '')
-    await page
-      .getByRole('button', { name: 'Inspect pasted data', exact: true })
-      .click()
     await page.locator('#workspace').waitFor({ state: 'visible' })
     assert.match(
       await page.locator('#name').textContent(),
@@ -237,16 +233,11 @@ async function exercise(browser, url, offline) {
     assert.equal(await page.isVisible('#debug-log'), false)
     assert.equal(await lines.count(), 0)
   }
+  assert.equal(await page.locator('#inspect').count(), 0)
   await debugOff()
   await inspect()
   await debugOff()
   await debug.click()
-  await paste(html, '')
-  assert.match(
-    await lines.last().textContent(),
-    new RegExp('Input size: ' + html.length + ' UTF-16 code units'),
-  )
-  assert.doesNotMatch(await lines.last().textContent(), /validated/i)
   await page.evaluate(() => {
     const NativeWorker = window.Worker
     window.Worker = class extends NativeWorker {
@@ -263,7 +254,13 @@ async function exercise(browser, url, offline) {
       }
     }
   })
-  await page.click('#inspect')
+  await paste(html, '')
+  const received = lines.filter({ hasText: 'Paste received.' })
+  assert.match(
+    await received.textContent(),
+    new RegExp('Input size: ' + html.length + ' UTF-16 code units'),
+  )
+  assert.doesNotMatch(await received.textContent(), /validated/i)
   await lines.filter({ hasText: 'Processing row 1 (provisional)' }).waitFor()
   assert.ok(await page.isHidden('#workspace'))
   assert.doesNotMatch(
@@ -279,26 +276,32 @@ async function exercise(browser, url, offline) {
     assert.equal(new Date(stamp).toISOString(), stamp)
     return message
   })
-  assert.deepEqual(log, [
-    'Paste received. Input size: ' +
-      html.length +
-      ' UTF-16 code units. Select Inspect to validate it.',
-    'Inspection requested.',
-    'Input is nonempty and within the size limit.',
-    'Processing row 1 (provisional) · 1 unique people · 1 unique person–role pairs · Last row name: <b>' +
-      marker +
-      '</b>.',
-    'Processing row 2 (provisional) · 2 unique people · 2 unique person–role pairs · Last row name: Another.',
-    'Table headers and row widths validated.',
-    'People, roles and team fields absorbed into the model.',
-    'Every source row accounted for exactly once.',
-    'Validated structure: 2 data rows · 5 columns.',
-    'Preview displayed.',
-    'Import summary: 2 appointment rows · 2 unique people · 2 unique person–role pairs · 0 unlinked rows.',
-    'Units: Not supplied or ambiguous · Scoped teams: Not supplied or ambiguous · Groups: Not supplied or ambiguous · Districts: Not supplied or ambiguous.',
-    'Role Team Member: 1 unique people · 1 appointment rows.',
-    'Role Trustee: 1 unique people · 1 appointment rows.',
-  ])
+  assert.equal(
+    log.filter((message) => /^Absorbed 2 data rows in \d+ ms\.$/.test(message))
+      .length,
+    1,
+  )
+  assert.deepEqual(
+    log.filter((message) => !message.startsWith('Absorbed ')),
+    [
+      'Paste received. Input size: ' + html.length + ' UTF-16 code units.',
+      'Inspection requested.',
+      'Input is nonempty and within the size limit.',
+      'Processing row 1 (provisional) · 1 unique people · 1 unique person–role pairs · Last row name: <b>' +
+        marker +
+        '</b>.',
+      'Processing row 2 (provisional) · 2 unique people · 2 unique person–role pairs · Last row name: Another.',
+      'Table headers and row widths validated.',
+      'People, roles and team fields absorbed into the model.',
+      'Every source row accounted for exactly once.',
+      'Validated structure: 2 data rows · 5 columns.',
+      'Preview displayed.',
+      'Import summary: 2 appointment rows · 2 unique people · 2 unique person–role pairs · 0 unlinked rows.',
+      'Units: Not supplied or ambiguous · Scoped teams: Not supplied or ambiguous.',
+      'Role Team Member: 1 unique people · 1 appointment rows.',
+      'Role Trustee: 1 unique people · 1 appointment rows.',
+    ],
+  )
   assert.equal(await page.locator('#debug-log :is(b,img,script,a)').count(), 0)
   await checkPrivacy()
   await debug.click()
@@ -306,7 +309,6 @@ async function exercise(browser, url, offline) {
   assert.equal(await page.locator('td').count(), 5)
   await debug.click()
   await paste('', marker)
-  await page.click('#inspect')
   await page.locator('#error').waitFor({ state: 'visible' })
   assert.match(
     await lines.last().textContent(),
@@ -314,13 +316,17 @@ async function exercise(browser, url, offline) {
   )
   assert.doesNotMatch(
     await page.locator('#debug-log').textContent(),
-    new RegExp(marker + '|validated|model built|Preview displayed'),
+    new RegExp(marker + '|validated|Absorbed|model built|Preview displayed'),
   )
-  await page.evaluate(() => {
-    for (let i = 0; i < 60; i++) document.getElementById('inspect').click()
-  })
-  assert.equal(await lines.count(), 1)
-  assert.doesNotMatch(await lines.last().textContent(), new RegExp(marker))
+  assert.deepEqual(
+    await lines
+      .allTextContents()
+      .then((entries) => entries.map((entry) => entry.split(' INFO ')[1])),
+    [
+      'Paste received. Input size: ' + marker.length + ' UTF-16 code units.',
+      'Table inspection failed.',
+    ],
+  )
   await page.click('#clear')
   await debugOff()
   await inspect()
@@ -354,23 +360,19 @@ async function exercise(browser, url, offline) {
   await checkPrivacy()
   // SCOUT-1: literal HTML can arrive as plain text or be entered directly.
   await paste('', html)
-  await page
-    .getByRole('button', { name: 'Inspect pasted data', exact: true })
-    .click()
   await page.locator('#workspace').waitFor({ state: 'visible' })
   assert.equal(await page.locator('article td').count(), 10)
   await page.click('#clear')
   await cleared()
   await page.fill('#paste', html)
-  await page
-    .getByRole('button', { name: 'Inspect pasted data', exact: true })
-    .click()
-  await page.locator('#workspace').waitFor({ state: 'visible' })
-  assert.equal(await page.locator('article td').count(), 10)
+  assert.equal(await page.isHidden('#workspace'), true)
+  assert.equal(await page.locator('#name').textContent(), '')
+  await page.click('#clear')
   await checkPrivacy()
 
   // INSPECT-3/4: reject invalid pastes without showing input.
   for (const [input, error] of [
+    ['', /Choose Copy to Clipboard/],
     ['Number,Name\n007,' + marker, /No HTML table/],
     [html + html, /one Scouts table/],
     [html.replace('<td></td>', '<td colspan="2"></td>'), /does not match/],
@@ -389,10 +391,6 @@ async function exercise(browser, url, offline) {
     ],
   ]) {
     await paste('', input)
-    assert.equal(await page.locator('#error').textContent(), '')
-    await page
-      .getByRole('button', { name: 'Inspect pasted data', exact: true })
-      .click()
     await page
       .locator('#error')
       .filter({ hasText: error })
@@ -401,16 +399,6 @@ async function exercise(browser, url, offline) {
     assert.ok(!(await page.locator('#error').textContent()).includes(marker))
     await cleared()
   }
-  await paste('', html)
-  await page.click('#clear')
-  await page
-    .getByRole('button', { name: 'Inspect pasted data', exact: true })
-    .click()
-  assert.match(
-    await page.locator('#error').textContent(),
-    /Choose Copy to Clipboard/,
-  )
-  await cleared()
   await page.click('#sample')
   await page.locator('#workspace').waitFor({ state: 'visible' })
   await page.fill('#query', 'Bristol')
@@ -419,7 +407,7 @@ async function exercise(browser, url, offline) {
   const structure = page.locator('#structure')
   const detail = page.locator('#observation')
   await paste(html.replace('<td>008</td>', '<td>007</td>'), '')
-  await page.click('#inspect')
+  await page.locator('#workspace').waitFor({ state: 'visible' })
   await page.fill('#query', marker)
   assert.equal(await page.locator('article td').count(), 5)
   await structure.locator('summary').click()
@@ -452,7 +440,7 @@ async function exercise(browser, url, offline) {
   await cleared()
   assert.equal(await detail.textContent(), '')
   await paste(html.replace('<td>007</td>', '<td></td>'), '')
-  await page.click('#inspect')
+  await page.locator('#workspace').waitFor({ state: 'visible' })
   await structure.locator('summary').click()
   await detail.locator('h3').waitFor({ state: 'visible' })
   assert.match(await detail.textContent(), /Unlinked/)
@@ -460,9 +448,6 @@ async function exercise(browser, url, offline) {
   await checkPrivacy()
   // MODEL-1/2: two role rows with the same Number are one person.
   await paste(html.replace('<td>008</td>', '<td>007</td>'), '')
-  await page
-    .getByRole('button', { name: 'Inspect pasted data', exact: true })
-    .click()
   await page.locator('#workspace').waitFor({ state: 'visible' })
   assert.match(
     await page.locator('#name').textContent(),
@@ -487,11 +472,7 @@ async function exercise(browser, url, offline) {
   assert.deepEqual(errors, [])
   requests.length = 0 // The verified back-navigation reload starts a fresh monitoring window.
   // SAFE-3: Clear must still work while an actual inspection is outstanding.
-  await paste(html, '')
-  await page.evaluate(() => {
-    document.getElementById('inspect').click()
-    document.getElementById('clear').click()
-  })
+  await paste(html, '', true)
   await cleared()
   await inspect()
   await checkPrivacy()
@@ -510,9 +491,6 @@ async function exercise(browser, url, offline) {
   })
   await debug.click()
   await paste(html, '')
-  await page
-    .getByRole('button', { name: 'Inspect pasted data', exact: true })
-    .click()
   await page.clock.fastForward(10100)
   await page
     .locator('#error')
