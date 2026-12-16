@@ -15,7 +15,10 @@ const areas = [
     'policy',
     /^(?:AGENTS\.md$|SECURITY\.md$|specs\/|docs\/(?:main-protection|dependency-automerge|check-change-review|public-repository-safeguards|debt)\.md$)/,
   ],
-  ['format scope', /^(?:\.prettier[^/]*$|\.githooks\/)/],
+  [
+    'format scope',
+    /^(?:Makefile$|\.format-baseline\.json$|\.prettier[^/]*$|\.githooks\/)/,
+  ],
 ]
 
 export function classifyPaths(paths) {

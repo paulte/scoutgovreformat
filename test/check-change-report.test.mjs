@@ -15,6 +15,7 @@ test('CHECK-1 reports known paths and ignores routine application-only paths', (
   assert.deepEqual(
     classifyPaths([
       'site/style.css',
+      'Makefile',
       'test/a.mjs',
       'test/a.mjs',
       'site/input-limits.mjs',
@@ -25,6 +26,7 @@ test('CHECK-1 reports known paths and ignores routine application-only paths', (
     ]),
     [
       { area: 'verification', path: '.nvmrc' },
+      { area: 'format scope', path: 'Makefile' },
       { area: 'policy', path: 'docs/check-change-review.md' },
       { area: 'policy', path: 'docs/public-repository-safeguards.md' },
       { area: 'input boundary', path: 'site/app.mjs' },

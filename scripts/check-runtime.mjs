@@ -8,7 +8,9 @@ export function assertRuntime(source, actual) {
     throw new Error('Expected an exact Node version in .nvmrc.')
   }
   if (actual !== expected) {
-    throw new Error(`Expected Node ${expected} from .nvmrc, found ${actual}. Run nvm install && nvm use, or select that exact version before setup.`)
+    throw new Error(
+      `Expected Node ${expected} from .nvmrc, found ${actual}. Run nvm install && nvm use, or select that exact version before setup.`,
+    )
   }
 }
 

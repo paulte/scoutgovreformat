@@ -6,15 +6,15 @@ A governance reviewer needs to distinguish an observed pass for an applicable le
 
 Use the selected source row and the exact learning topic from that row. Use the first matching rule:
 
-| Observed condition | Decision | Counts as a met requirement |
-| --- | --- | --- |
-| Unknown source row, or a topic outside the confirmed learning legend | `unknown` | No |
-| Unlinked row, repeated role key, competing identity, or conflicting or malformed date/day values for this topic on this row | `review-needed` | No |
-| ✅, a recorded pass that applies to this role | `met` | Yes |
-| ✔, a recorded pass that does not apply to this role | `not-applicable` | No |
-| ❌, the source reports the required learning not met and overdue | `overdue` | No |
-| ⚡, the source reports expiring soon but does not establish pass or applicability | `expiring-soon` | No |
-| Absent, blank, unrecognised, or otherwise indeterminate | `unknown` | No |
+| Observed condition                                                                                                          | Decision         | Counts as a met requirement |
+| --------------------------------------------------------------------------------------------------------------------------- | ---------------- | --------------------------- |
+| Unknown source row, or a topic outside the confirmed learning legend                                                        | `unknown`        | No                          |
+| Unlinked row, repeated role key, competing identity, or conflicting or malformed date/day values for this topic on this row | `review-needed`  | No                          |
+| ✅, a recorded pass that applies to this role                                                                               | `met`            | Yes                         |
+| ✔, a recorded pass that does not apply to this role                                                                         | `not-applicable` | No                          |
+| ❌, the source reports the required learning not met and overdue                                                            | `overdue`        | No                          |
+| ⚡, the source reports expiring soon but does not establish pass or applicability                                           | `expiring-soon`  | No                          |
+| Absent, blank, unrecognised, or otherwise indeterminate                                                                     | `unknown`        | No                          |
 
 The rule takes a real snapshot and source row ID, not an appointment ID or a person object. It consults the snapshot's issue codes rather than guessing from dates. Conflicting topic values include the expiry date or expiry day count, not merely different applicability marks on distinct roles. Preserve the source evidence and issue references alongside the decision; the function must not change the snapshot. Only `met` can count as another component's positive result for this requirement and this role. It does not certify a person's overall compliance or whether a requirement is still met today.
 

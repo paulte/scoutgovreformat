@@ -6,10 +6,12 @@
     "test": "npm ls --all && actionlint -shellcheck= -pyflakes= && npm run format:check && node scripts/check-docs.mjs && node offline.mjs && node --check site/app.mjs && npm run test:coverage && node scripts/browser.mjs",
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-include-all --test-coverage-include=site/expiry-dates.mjs --test-coverage-include=site/governance-timeline.mjs --test-coverage-include=site/input-limits.mjs --test-coverage-include=site/scout-model.mjs --test-coverage-include=site/scout-table.mjs --test-coverage-lines=95 --test-coverage-branches=90 --test-coverage-functions=95",
     "format:check": "node scripts/style.mjs --check",
+    "format:report": "node scripts/style.mjs --report",
     "format:fix": "node scripts/style.mjs --write",
     "hooks:install": "sh scripts/install-hooks.sh"
   },
   "devDependencies": {
+    "@wasm-fmt/shfmt": "0.3.0",
     "esbuild": "0.28.2",
     "parse5": "8.1.1",
     "playwright": "1.66.0",
