@@ -69,13 +69,15 @@ jobs:
                 (event && event.head_sha !== sha)) {
               return stop('PR changed or is not eligible.');
             }
+            const checkNames = ['verify', 'verify-macos'];
             const { data: rules } = await github.request(
               'GET /repos/{owner}/{repo}/rules/branches/{branch}', { ...repo, branch: 'main' });
             if (!Array.isArray(rules) || !rules.some(r => r.type === 'pull_request') ||
                 !rules.some(r => r.type === 'required_status_checks' &&
                   r.parameters?.strict_required_status_checks_policy === true &&
-                  r.parameters.required_status_checks?.some(c => c.context === 'verify' && c.integration_id === 15368))) {
-              return stop('No active strict GitHub Actions verify requirement on main.');
+                  checkNames.every(name => r.parameters.required_status_checks?.some(c =>
+                    c.context === name && c.integration_id === 15368)))) {
+              return stop('No active strict Linux and macOS GitHub Actions requirements on main.');
             }
             const { data: comparison } = await github.rest.repos.compareCommitsWithBasehead({
               ...repo, basehead: `${base}...${sha}` });
@@ -118,10 +120,13 @@ jobs:
             }
             const { data: jobs } = await github.rest.actions.listJobsForWorkflowRunAttempt({
               ...repo, run_id: run.id, attempt_number: run.run_attempt, per_page: 100 });
-            const verify = jobs.jobs.filter(j => j.name === 'verify');
-            if (jobs.total_count > jobs.jobs.length || verify.length !== 1 ||
-                verify[0].status !== 'completed' || verify[0].conclusion !== 'success' || verify[0].head_sha !== sha) {
-              return stop('The verify job did not run successfully on this head.');
+            if (jobs.total_count > jobs.jobs.length) return stop('Incomplete verification jobs.');
+            for (const name of checkNames) {
+              const checks = jobs.jobs.filter(j => j.name === name);
+              if (checks.length !== 1 || checks[0].status !== 'completed' ||
+                  checks[0].conclusion !== 'success' || checks[0].head_sha !== sha) {
+                return stop(name + ' did not run successfully on this head.');
+              }
             }
             const [current, currentBase, currentRun] = await Promise.all([readPR(), readBase(), latest()]);
             if (!eligible(current) || current.head.sha !== sha || current.base.sha !== base ||

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import {
@@ -15,7 +16,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 
-import { digest, eligible, formatSource } from '../scripts/style.mjs'
+import { eligible, formatSource } from '../scripts/style.mjs'
 
 const origin = fileURLToPath(new URL('../', import.meta.url))
 
@@ -47,10 +48,6 @@ function sandbox(t) {
     copyFileSync(join(origin, file), join(cwd, file))
   }
   symlinkSync(join(origin, 'node_modules'), join(cwd, 'node_modules'), 'dir')
-  copyFileSync(
-    join(origin, '.format-baseline.json'),
-    join(cwd, '.format-baseline.json'),
-  )
   return { cwd, run, git, put, read }
 }
 
@@ -171,12 +168,19 @@ test('STYLE-2 altering the baseline does not introduce a formatting exemption', 
   const f = sandbox(t)
   const initial = 'const unchanged=1;\n'
   f.put('legacy.js', initial)
-  const manifest = JSON.stringify({ 'legacy.js': digest(initial) })
+  const manifest = JSON.stringify({
+    'legacy.js': createHash('sha256').update(initial).digest('hex'),
+  })
   f.put('.format-baseline.json', manifest)
   f.git('add', 'legacy.js', '.format-baseline.json')
   const result = f.run(process.execPath, 'scripts/style.mjs', '--check')
   assert.equal(result.status, 1)
-  assert.match(result.stderr, /baseline changed/)
+  assert.match(result.stderr, /legacy.js/)
+  f.git('rm', '--cached', '.format-baseline.json')
+  assert.match(
+    f.run(process.execPath, 'scripts/style.mjs', '--check').stderr,
+    /legacy.js/,
+  )
   assert.equal(f.read('legacy.js'), initial)
   assert.equal(f.read('.format-baseline.json'), manifest)
 })
@@ -233,4 +237,76 @@ test('STYLE-3 detects a concurrent change to the staged index', (t) => {
   assert.equal(result.status, 1)
   assert.match(result.stderr, /index changed during pre-commit/)
   assert.equal(f.git('show', ':other.js'), 'const other=2;')
+})
+
+test('FMT-1/4 staged shell and fixture JavaScript share the read-only check and fixes', (t) => {
+  const f = sandbox(t)
+  assert.equal(eligible('.githooks/pre-commit'), true)
+  const script = '#!/bin/sh\nif true;then\ntouch unexpected\nfi\n'
+  f.put('example.sh', script)
+  chmodSync(join(f.cwd, 'example.sh'), 0o755)
+  f.put('test/fixtures/data.mjs', 'export const x=1;')
+  f.put('test/fixtures/raw.html', 'keep  bytes')
+  f.git('add', 'example.sh', 'test/fixtures')
+  assert.equal(
+    f.run(process.execPath, 'scripts/style.mjs', '--check').status,
+    1,
+  )
+  assert.equal(f.read('example.sh'), script)
+  assert.equal(f.run('sh', 'scripts/install-hooks.sh').status, 0)
+  assert.match(f.run('git', 'commit', '-m', 'fix').stderr, /re-stage/)
+  assert.equal(f.git('show', ':example.sh'), script)
+  assert.match(f.read('example.sh'), /\n  touch unexpected\n/)
+  assert.equal(f.read('test/fixtures/data.mjs'), 'export const x = 1\n')
+  assert.equal(f.read('test/fixtures/raw.html'), 'keep  bytes')
+  assert.equal(f.run('test', '-x', 'example.sh').status, 0)
+  assert.equal(f.run('test', '-e', 'unexpected').status, 1)
+  assert.equal(
+    f.run(process.execPath, 'scripts/style.mjs', '--check').status,
+    0,
+  )
+  f.put('example.sh', 'if then')
+  assert.equal(
+    f.run(process.execPath, 'scripts/style.mjs', '--write').status,
+    1,
+  )
+  assert.equal(f.read('example.sh'), 'if then')
+})
+
+test('FMT-2 validate Make indentation without evaluating recipes or expansions', async () => {
+  await assert.rejects(formatSource('all:\necho hello\n', 'Makefile'), /tab/)
+  const source = 'all:\n\t@echo $(shell false)\n'
+  assert.equal(await formatSource(source, 'Makefile'), source)
+  await assert.rejects(
+    formatSource(source.replaceAll('\t', ''), 'Makefile'),
+    /tab/,
+  )
+  await assert.rejects(
+    formatSource(source.replaceAll('\t', '    '), 'Makefile'),
+    /tab/,
+  )
+})
+
+test('FMT-3 report exclusions and reject unknown paths before writing', (t) => {
+  const f = sandbox(t)
+  f.put('new.xyz', 'keep')
+  f.put('example.js', 'const x=1;')
+  f.put('Makefile', 'all:\n\t@true\n')
+  f.put('test/fixtures/raw.html', 'keep')
+  f.git('add', 'new.xyz', 'example.js', 'Makefile', 'test/fixtures/raw.html')
+  const report = f.run(process.execPath, 'scripts/style.mjs', '--report')
+  assert.equal(report.status, 1)
+  for (const entry of [
+    'unclassified "new.xyz"',
+    'formatted "example.js"',
+    'validated "Makefile"',
+    'excluded "test/fixtures/raw.html"',
+  ])
+    assert.ok(report.stdout.includes(entry))
+  for (const mode of ['--check', '--staged', '--write'])
+    assert.match(
+      f.run(process.execPath, 'scripts/style.mjs', mode).stderr,
+      /unclassified/,
+    )
+  assert.equal(f.read('example.js'), 'const x=1;')
 })

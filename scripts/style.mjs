@@ -1,7 +1,6 @@
 import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import { lstatSync, readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { basename, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { format } from 'prettier'
 import { parsers } from 'prettier/plugins/yaml'
@@ -22,39 +21,32 @@ function utf8(bytes) {
   )
 }
 
-const baselineDigest =
-  'a11ed168e39b01818665ab23a222762f899f485f8fc6d3a04ce0bec1d0b227f3'
-function loadBaseline() {
-  const bytes = readFileSync(
-    new URL('../.format-baseline.json', import.meta.url),
+function shell(path) {
+  return (
+    /\.(?:sh|bash)$/.test(path) || /(?:^|\/)\.githooks\/pre-commit$/.test(path)
   )
-  if (createHash('sha256').update(bytes).digest('hex') !== baselineDigest) {
-    throw Error(
-      'The initial formatting baseline changed; new exemptions are not accepted',
+}
+
+function policy(path) {
+  if (
+    /(?:^|\/)(?:dist|build|coverage|vendor|node_modules)\//.test(path) ||
+    /(?:^|\/)fixtures\/.*\.html$/.test(path) ||
+    /^(?:site\/(?:offline\.html|index\.html|app\.bundle\.mjs|_headers)|\.gitignore|\.nvmrc)$/.test(
+      path,
+    ) ||
+    /(?:^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|[\w.-]+\.min\.(?:js|css))$/.test(
+      path,
     )
-  }
-  return JSON.parse(utf8(bytes))
+  )
+    return 'excluded'
+  if (basename(path) === 'Makefile') return 'validated'
+  if (shell(path) || /\.(?:[cm]?js|jsx|css|html|md|json|ya?ml)$/.test(path))
+    return 'formatted'
+  return 'unclassified'
 }
 
 export function eligible(path) {
-  return (
-    /\.(?:[cm]?js|jsx|css|html|md|json|ya?ml)$/.test(path) &&
-    !/(?:^|\/)(?:dist|build|coverage|fixtures|vendor|node_modules)\//.test(
-      path,
-    ) &&
-    !/^(?:site\/(?:offline|index)\.html|site\/app\.bundle\.mjs|\.format-baseline\.json)$/.test(
-      path,
-    ) &&
-    !/(?:^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|[\w.-]+\.min\.(?:js|css))$/.test(
-      path,
-    )
-  )
-}
-
-export function digest(source) {
-  return createHash('sha256')
-    .update(source.replace(/\r\n/g, '\n'))
-    .digest('hex')
+  return ['formatted', 'validated'].includes(policy(path))
 }
 
 async function yamlBlocks(source) {
@@ -71,6 +63,32 @@ async function yamlBlocks(source) {
 }
 
 export async function formatSource(source, path) {
+  if (basename(path) === 'Makefile') {
+    // Never invoke Make to lint untrusted inputs. Even dry runs can expand shell commands.
+    let inRule = false
+    for (const [i, line] of source.split(/\r?\n/).entries()) {
+      if (!line.trim() || /^\s*#|^\t/.test(line)) continue
+      if (/^[\w.%/-]+(?: +[\w.%/-]+)*:(?!=)/.test(line)) {
+        inRule = true
+        continue
+      }
+      if (
+        /^(?:[\w.-]+\s*[?:+]?=|(?:define|endef|export|include|ifeq|ifneq|ifdef|ifndef|else|endif)\b)/.test(
+          line,
+        )
+      ) {
+        inRule = false
+        continue
+      }
+      if (inRule || line.startsWith(' '))
+        throw Error('Use a tab for recipe indentation at line ' + (i + 1))
+    }
+    return source
+  }
+  if (shell(path)) {
+    const { format: shfmt } = await import('@wasm-fmt/shfmt')
+    return shfmt(source, path, { indent: 2 })
+  }
   if (path.endsWith('.json')) {
     try {
       JSON.parse(source)
@@ -92,7 +110,6 @@ export async function formatSource(source, path) {
 }
 
 async function run(mode) {
-  const baseline = loadBaseline()
   const git = (args, cwd = process.cwd()) =>
     execFileSync(
       'git',
@@ -126,9 +143,21 @@ async function run(mode) {
     mode === '--staged'
       ? ['diff', '--cached', '--name-only', '--diff-filter=ACMRTU', '-z']
       : ['ls-files', '-z']
-  const paths = [...new Set(decodePaths(git(listed, root)).split('\0'))]
-    .filter(eligible)
+  const names = [...new Set(decodePaths(git(listed, root)).split('\0'))]
+    .filter(Boolean)
     .sort()
+  if (mode === '--report') {
+    for (const name of names) console.log(policy(name), JSON.stringify(name))
+  }
+  const unknown = names.filter((name) => policy(name) === 'unclassified')
+  if (unknown.length)
+    throw Error(
+      'unclassified tracked paths: ' +
+        JSON.stringify(unknown) +
+        '. Define their policy in scripts/style.mjs.',
+    )
+  if (mode === '--report') return
+  const paths = names.filter(eligible)
   if (mode === '--staged') {
     const unstaged = new Set(
       decodePaths(git(['diff', '--name-only', '-z'], root)).split('\0'),
@@ -163,7 +192,6 @@ async function run(mode) {
       }
       const raw = readFileSync(path)
       const source = utf8(raw)
-      if (baseline[name] === digest(source)) continue
       const next = await formatSource(source, path)
       if (source !== next) pending.push({ name, path, root, info, raw, next })
     } catch (error) {
@@ -203,8 +231,13 @@ if (
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
   const [mode, ...args] = process.argv.slice(2)
-  if (!['--check', '--write', '--staged'].includes(mode) || args.length !== 0) {
-    console.error('Usage: node scripts/style.mjs --check|--write|--staged')
+  if (
+    !['--check', '--write', '--staged', '--report'].includes(mode) ||
+    args.length !== 0
+  ) {
+    console.error(
+      'Usage: node scripts/style.mjs --check|--write|--staged|--report',
+    )
     process.exitCode = 2
   } else {
     try {

@@ -1,6 +1,6 @@
 # Dependency updates and automerge
 
-Renovate proposes version updates and rebases its own branches when they fall behind `main`. Keep changes off bot-owned branches where possible. For ordinary PRs, use GitHub's **Update with rebase** after coordinating with the branch owner; a rebase must receive fresh checks. See [merge verification](../specs/007-merge-verification.md). Renovate-native automerge is off. The separate GitHub Actions workflow is the only repository-managed dependency-merge path. It requires human approval and replaces the shared merge action here because the final GitHub API request must specify the verified head SHA. GitHub's repository-level auto-merge is a separate opt-in for individually reviewed PRs. Every version should ultimately be pinned and kept current automatically, with a tested merge for each supported dependency type. Routine updates wait seven days; security fixes keep their checks. Major versions are not exempt from tests.
+Renovate proposes version updates and rebases its own branches when they fall behind `main`. Keep changes off bot-owned branches where possible. For ordinary PRs, refresh only the ready PR next in line to merge, with branch-owner consent and fresh checks on the updated head. Do not refresh all open branches after a merge. See [merge verification](../specs/007-merge-verification.md). Renovate-native automerge is off. The separate GitHub Actions workflow is the only repository-managed dependency-merge path. It requires human approval and replaces the shared merge action here because the final GitHub API request must specify the verified head SHA. GitHub's repository-level auto-merge is a separate opt-in for individually reviewed PRs. Every version should ultimately be pinned and kept current automatically, with a tested merge for each supported dependency type. Routine updates wait seven days; security fixes keep their checks. Major versions are not exempt from tests.
 
 ## Activation
 
@@ -12,6 +12,14 @@ Renovate proposes version updates and rebases its own branches when they fall be
 Keep GitHub's public-repository restriction on `pull_request_target` in place. Labeling, reopening or marking a PR ready does not start this workflow; use successful verification or the manual check on `main` instead.
 
 Workflow and deployment dependency changes remain manual until there is independent verification for them, including updates to the automerge action itself. Keep deployment secrets out of this workflow. A merge made with `GITHUB_TOKEN` does not start a new push workflow; use the existing manual publish dispatch if a release is needed. Disable `AUTOMERGE_ENABLED` to pause merging without stopping Renovate.
+
+## Keep automated repair separate
+
+Required formatting and lint run after a push, even without local hooks. The separate [formatting pilot](safe-pr-repair.md) writes only to the synthetic test PR. It does not write to Renovate or other bot-owned branches, request reviews, change merge permissions or deploy previews. Keeping their branches untouched lets the update bot own rebases and avoids invalidating exact-head approval or disrupting the event that starts ordinary PR verification.
+
+Renovate's repository-managed gate requires a successful ordinary `pull_request` Verify run for the current head and base, a trusted approval of that head, and a merge request bound to the verified SHA. Those requirements also apply when the merge workflow is invoked manually. The pilot's `workflow_dispatch` Verify run is not an eligible substitute. Do not enable either merge path or bypass its checks to make the pilot pass.
+
+Before expanding repair, use a disposable dependency-update PR to show the repair makes no write to it; normal verification, review and merge eligibility still work on the current head; and a stale, skipped, failed or dispatch-only Verify run cannot authorize a merge. Keep other bot-owned branches on their existing paths until equivalent evidence exists.
 
 ## Pinned tooling
 

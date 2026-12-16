@@ -164,7 +164,7 @@ test('VERIFY-1 Renovate can find the actionlint pin and setup verifies the archi
     setup.match(new RegExp(manager.matchStrings[0])).groups.currentValue,
     /^\d+\.\d+\.\d+$/,
   )
-  assert.equal([...setup.matchAll(/digest=[a-f0-9]{64} ;;/g)].length, 4)
+  assert.equal([...setup.matchAll(/^  digest=[a-f0-9]{64}\n  ;;$/gm)].length, 4)
   assert.ok(setup.indexOf('shasum -a 256 -c -') >= 0)
   assert.ok(setup.indexOf('shasum -a 256 -c -') < setup.indexOf('tar -xzf'))
 })

@@ -5,7 +5,8 @@ export const maxColumns = 100
 export const maxField = 16384
 export const maxHeaderRows = 12
 export const maxParseMs = 10000
-export const tooLarge = 'This paste is too large. Copy a smaller selection from scouts.org.uk and try again.'
+export const tooLarge =
+  'This paste is too large. Copy a smaller selection from scouts.org.uk and try again.'
 
 export function hasTable(value) {
   return /<table(?=[\s>])/i.test(value)
