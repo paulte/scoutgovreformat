@@ -4,8 +4,10 @@
 
 Open **Governing scout membership information** to turn the table from David's Scout Membership System Tweaks Tampermonkey script into a timeline.
 
-1. Run the Tampermonkey scripts on **scouts.org.uk**.
-2. Select these additional options:
+1. [Run the Tampermonkey script](https://greasyfork.org/en/scripts/536334-scouts-membership-system-uk-tweaks). If this is your first time, install the Tampermonkey browser extension, then add the Scouts script from the linked page. If you already have the Scouts script, skip to step 2.
+2. Go to [scouts.org.uk](https://scouts.org.uk), sign in and open **My Membership**.
+3. Click **Role Report**.
+4. Select these additional options:
    - **Read Detailed learning**
    - **Read disclosure information**
    - **Use calendar for expired**
@@ -13,18 +15,18 @@ Open **Governing scout membership information** to turn the table from David's S
    - **Show DBS status**
    - **Use colour**
    - **Show days to expiry**
-3. Select your unit and click **Run Report**.
-4. When the report finishes, click **Copy to Clipboard**.
-5. Paste into **Paste your data here**. The app validates the source and automatically shows the governance timeline.
-6. Select a column heading to sort and select it again to reverse the direction. Type into the **Filter…** box below any heading; filters combine and fields in use are highlighted. **Requirement** names what is governed, and **Source column** shows the pasted heading used for the initial check or renewal date. Use **Clear filters** to show all entries without changing the sort. If the timeline is wider than your screen, Tab to its scroll area and use the arrow keys. Check **Needs review** for missing or conflicting evidence before acting. Nothing is exported or saved. The [report provenance](specs/036-report-provenance.md) shows the calculation date, ruleset fingerprint and report counts; expand **Basis** on a requirement to see how its due date was derived.
+5. Select your unit and click **Run Report**.
+6. When the report finishes, click **Copy to Clipboard**.
+7. Paste into **Paste your data here**. The app validates the source and automatically shows the governance timeline.
+8. Select a column heading to sort and select it again to reverse the direction. Type into the **Filter…** box below any heading; filters combine and fields in use are highlighted. **Requirement** names what is governed, and **Source column** shows the pasted heading used for the initial check or renewal date. Use **Clear filters** to show all entries without changing the sort. If the timeline is wider than your screen, Tab to its scroll area and use the arrow keys. Check **Needs review** for missing or conflicting evidence before acting. Nothing is exported or saved. The [report provenance](specs/036-report-provenance.md) shows the calculation date, ruleset fingerprint and report counts; expand the last **Basis** column to see how a due date was derived. **Due Window** sorts by urgency. **How far away** shows the date in DD/MM/YYYY above the relative time; the table opens with the oldest due date first.
 
 If you see **Missing column(s)**, check that all the options above are selected, rerun the report, then copy and paste the whole table again.
 
-For sensitive records, use the reviewed offline edition disconnected. Use only synthetic data in tests, issues and support. See [clipboard import](specs/011-scouts-clipboard.md) and the [reporting spec](specs/033-governance-reporting.md). To update governance rules, edit `site/governance-rules.json` and run the reporting tests and a local build. Never add actual membership records to the repository.
+For sensitive records, use the reviewed offline edition disconnected. It shows the same setup instructions as plain text; use the links above when you prepare the report online. Use only synthetic data in tests, issues and support. See [clipboard import](specs/011-scouts-clipboard.md) and the [reporting spec](specs/033-governance-reporting.md). To update governance rules, edit `site/governance-rules.json` and run the reporting tests and a local build. Never add actual membership records to the repository.
 
 ### Check the inspection steps
 
-Choose **Enable debug** before pasting. Pasting starts validation immediately, with Debug on or off. With Debug on, the screen log reports the paste size, sampled names and running totals, then how many rows were absorbed and how long that took. The bottom summary reports the full source. Unit and scoped-team counts describe what the source supplied, not compliance. Disable Debug before screen sharing. It writes no files or console output. Turning it off, clearing, navigating or replacing the paste erases earlier source details. See [spec 023](specs/023-inspection-debug.md).
+Choose **Enable debug** before pasting. Pasting starts validation immediately, with Debug on or off. With Debug on, the screen log reports the paste size, sampled names and running totals, then how many rows were absorbed and how long that took. The bottom summary reports the full source. Unit and scoped-team counts describe what the source supplied, not compliance. It writes no files or console output. Turning it off, clearing, navigating or replacing the paste erases earlier source details. See [spec 023](specs/023-inspection-debug.md).
 
 Debug starts off. The panel keeps the latest 50 lines in this tab. **Disable debug** erases the log while keeping the timeline. **Clear data** also removes the timeline and switches debug off. See [the diagnostics decision](docs/decisions/0006-private-debug.md).
 

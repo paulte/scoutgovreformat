@@ -63,7 +63,7 @@ export async function checkKeyboardJourney(browser, url, offline) {
     }
     let tabKey = 'Tab'
     async function reachPaste() {
-      for (let tab = 0; tab < 4 && !(await focused(paste)); tab++)
+      for (let tab = 0; tab < 7 && !(await focused(paste)); tab++)
         await page.keyboard.press(tabKey)
       await visibleFocus(paste)
     }
@@ -128,7 +128,7 @@ export async function checkKeyboardJourney(browser, url, offline) {
       await dueWindow.waitFor()
       assert.equal(
         await table.locator('th[aria-sort="ascending"] button').textContent(),
-        'Window Ordering',
+        'How far away',
         'TIMELINE-A11Y-1: initial sort',
       )
       async function tabTo(control) {

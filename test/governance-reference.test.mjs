@@ -15,17 +15,15 @@ test('REF-1: exact synthetic timeline, role provenance and review', () => {
   assert.deepEqual(
     rows.map((row) =>
       [
+        row.kind,
         row.requirement,
         row.sourceColumn,
-        row.window.rank,
         row.window.label,
         row.unit,
         row.name,
         row.email,
-        row.days,
-        row.date,
-        row.distance,
-        row.kind,
+        row.date.split('-').reverse().join('/') + '\n' + row.distance,
+        'Basis',
       ].map(String),
     ),
     expected,

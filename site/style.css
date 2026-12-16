@@ -355,3 +355,21 @@ th {
 .timeline-table th[aria-sort='descending'] .timeline-sort-indicator::before {
   content: '▼';
 }
+
+.timeline-due time,
+.timeline-due span {
+  display: block;
+  white-space: nowrap;
+}
+.timeline-due time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.timeline-due span {
+  color: var(--quiet);
+  font-size: 0.8125rem;
+}
+.timeline-table td > details {
+  margin: 0;
+  max-inline-size: 16rem;
+}

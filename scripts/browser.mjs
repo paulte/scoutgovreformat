@@ -159,10 +159,30 @@ async function exercise(browser, url, offline) {
   const pasteSteps = await page
     .locator('li:has(~ #paste-instructions)')
     .allTextContents()
-  assert.match(pasteSteps[0], /Run the Tampermonkey scripts/)
-  assert.match(pasteSteps[2], /Select your unit and click Run Report/)
+  assert.match(pasteSteps[0], /Run the Tampermonkey script/)
+  assert.match(pasteSteps[1], /scouts\.org\.uk, sign in and open My Membership/)
+  assert.match(pasteSteps[2], /Click Role Report/)
+  assert.match(pasteSteps[3], /Select the additional options/)
+  assert.match(pasteSteps[4], /Select your unit and click Run Report/)
+  const setupLinks = [
+    [
+      'Run the Tampermonkey script',
+      'https://greasyfork.org/en/scripts/536334-scouts-membership-system-uk-tweaks',
+    ],
+    ['scouts.org.uk', 'https://scouts.org.uk'],
+  ]
+  for (const [name, destination] of setupLinks) {
+    const link = page.getByRole('link', { name, exact: true })
+    if (offline) {
+      assert.equal(await link.count(), 0)
+    } else {
+      assert.equal(await link.getAttribute('href'), destination)
+      assert.equal(await link.getAttribute('target'), '_blank')
+      assert.match(await link.getAttribute('rel'), /\bnoreferrer\b/)
+    }
+  }
   assert.match(
-    pasteSteps[3],
+    pasteSteps[5],
     /When the report finishes, click Copy to Clipboard/,
   )
   assert.match(
@@ -227,7 +247,7 @@ async function exercise(browser, url, offline) {
       await page.locator('#name').textContent(),
       /validated: 2 rows and 6 columns\. 2 people identified/,
     )
-    assert.equal(await page.locator('tbody td').count(), 22)
+    assert.equal(await page.locator('tbody td').count(), 18)
     assert.equal(
       await page
         .getByRole('cell', { name: '<b>' + marker + '</b>', exact: true })
@@ -305,17 +325,15 @@ async function exercise(browser, url, offline) {
     /Role start date \+ \d+ days\. Pasted appointment row 1\./,
   )
   const headings = [
+    'Governance type',
     'Requirement',
     'Source column',
-    'Window Ordering',
     'Due Window',
     'Single Unit',
     'Name',
     'Email',
-    'Days until Due',
-    'Due Date',
     'How far away',
-    'Governance type',
+    'Basis',
   ]
   assert.deepEqual(
     await page.locator('thead th button').allTextContents(),
@@ -394,6 +412,10 @@ async function exercise(browser, url, offline) {
   await inspect()
   await debugOff()
   await debug.click()
+  assert.equal(
+    await page.locator('#debug-panel > strong').innerText(),
+    'Inspection log',
+  )
   await page.evaluate(() => {
     const NativeWorker = window.Worker
     window.Worker = class extends NativeWorker {
@@ -512,7 +534,7 @@ async function exercise(browser, url, offline) {
   // SCOUT-1: literal HTML can arrive as plain text or be entered directly.
   await paste('', html)
   await page.locator('#workspace').waitFor({ state: 'visible' })
-  assert.equal(await page.locator('article td').count(), 22)
+  assert.equal(await page.locator('article td').count(), 18)
   await page.click('#clear')
   await cleared()
   await page.fill('#paste', html)

@@ -71,20 +71,23 @@ export async function checkTimelineReference(browser, url, offline) {
     const rows = table.locator('tbody tr')
     const cells = () =>
       rows.evaluateAll((items) =>
-        items.map((row) =>
-          [...row.cells].map((cell) =>
-            [...cell.childNodes]
-              .filter((node) => node.nodeType === Node.TEXT_NODE)
-              .map((node) => node.textContent)
-              .join(''),
-          ),
-        ),
+        items.map((row) => [...row.cells].map((cell) => cell.innerText)),
       )
     assert.deepEqual(
       await table.locator('thead button').allTextContents(),
       columns,
     )
     assert.deepEqual(await cells(), expected)
+    assert.equal(
+      await table.locator('th[aria-sort="ascending"] button').innerText(),
+      'How far away',
+    )
+    assert.deepEqual(
+      await rows
+        .locator('time')
+        .evaluateAll((dates) => dates.map((date) => date.dateTime)),
+      ['2025-12-31', '2025-12-31', '2026-01-01', '2026-04-03', '2026-07-03'],
+    )
     const basis = rows.locator('td > details')
     assert.equal(await basis.count(), expected.length)
     assert.equal(await rows.locator('td > details[open]').count(), 0)
@@ -109,16 +112,43 @@ export async function checkTimelineReference(browser, url, offline) {
       await page.locator('#review-list li').allTextContents(),
       expectedReview.map((issue) => issue.join(' · ')),
     )
+    const windowSort = table.getByRole('button', {
+      name: 'Due Window',
+      exact: true,
+    })
+    await windowSort.click()
+    await windowSort.click()
+    assert.deepEqual(
+      (await cells()).map((row) => row[columns.indexOf('Due Window')]),
+      [
+        'Within half a year',
+        'Within the quarter',
+        'Within the month',
+        'Overdue',
+        'Overdue',
+      ],
+    )
     const sort = table.getByRole('button', {
-      name: 'Days until Due',
+      name: 'How far away',
       exact: true,
     })
     await sort.click()
     await sort.click()
     assert.deepEqual(
-      (await cells()).map((row) => row[columns.indexOf('Days until Due')]),
-      ['183', '92', '0', '-1', '-1'],
+      await rows
+        .locator('time')
+        .evaluateAll((dates) => dates.map((date) => date.dateTime)),
+      ['2026-07-03', '2026-04-03', '2026-01-01', '2025-12-31', '2025-12-31'],
     )
+    const dueFilter = table.getByRole('searchbox', {
+      name: 'Filter How far away',
+      exact: true,
+    })
+    await dueFilter.fill('03/04/2026')
+    assert.equal(await rows.count(), 1)
+    await dueFilter.fill('92 days away')
+    assert.equal(await rows.count(), 1)
+    await dueFilter.clear()
     await table
       .getByRole('searchbox', { name: 'Filter Name' })
       .fill('Alex Example')
