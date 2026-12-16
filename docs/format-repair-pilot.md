@@ -1,5 +1,5 @@
 # Disposable formatter pilot
 
-|Case|Expected|
-|-|-|
-|Synthetic test only|Formatting commit|
+| Case                | Expected          |
+| ------------------- | ----------------- |
+| Synthetic test only | Formatting commit |
