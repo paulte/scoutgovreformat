@@ -16,7 +16,7 @@ Open **Governing scout membership information** to turn the table from David's S
 3. Select your unit and click **Run Report**.
 4. When the report finishes, click **Copy to Clipboard**.
 5. Paste into **Paste your data here**. The app validates the source and automatically shows the governance timeline.
-6. Sort with a column heading or filter that column using its search field. Use **Clear filters** to show all entries without changing the sort. If the timeline is wider than your screen, Tab to its scroll area and use the arrow keys. Check **Needs review** for missing or conflicting evidence before acting. Nothing is exported or saved. The [report provenance](specs/036-report-provenance.md) shows the calculation date, ruleset fingerprint and report counts; expand **Basis** on a requirement to see how its due date was derived.
+6. Select a column heading to sort and select it again to reverse the direction. Type into the **Filter…** box below any heading; filters combine and fields in use are highlighted. Use **Clear filters** to show all entries without changing the sort. If the timeline is wider than your screen, Tab to its scroll area and use the arrow keys. Check **Needs review** for missing or conflicting evidence before acting. Nothing is exported or saved. The [report provenance](specs/036-report-provenance.md) shows the calculation date, ruleset fingerprint and report counts; expand **Basis** on a requirement to see how its due date was derived.
 
 If you see **Missing column(s)**, check that all the options above are selected, rerun the report, then copy and paste the whole table again.
 

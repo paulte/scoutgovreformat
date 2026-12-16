@@ -323,10 +323,13 @@ async function exercise(browser, url, offline) {
       name: 'Filter ' + heading,
       exact: true,
     })
+    assert.equal(await filter.getAttribute('placeholder'), 'Filter…')
     await filter.fill('no-synthetic-match')
     assert.equal(await page.locator('tbody tr').count(), 0)
+    assert.equal(await page.locator('th[data-filter-active]').count(), 1)
     assert.equal(await provenance.textContent(), reportCounts)
     await filter.fill('')
+    assert.equal(await page.locator('th[data-filter-active]').count(), 0)
     const sort = page.getByRole('button', { name: heading, exact: true })
     await sort.focus()
     await sort.press('Enter')
@@ -340,6 +343,17 @@ async function exercise(browser, url, offline) {
       'descending',
     )
   }
+  await page
+    .getByRole('searchbox', { name: 'Filter Name', exact: true })
+    .fill('Zed')
+  await page
+    .getByRole('searchbox', { name: 'Filter Requirement', exact: true })
+    .fill('Declaration')
+  assert.equal(await page.locator('th[data-filter-active]').count(), 2)
+  assert.equal(await page.locator('#timeline tbody tr').count(), 1)
+  await page.getByRole('button', { name: 'Clear filters' }).click()
+  assert.equal(await page.locator('th[data-filter-active]').count(), 0)
+  assert.equal(await page.locator('#timeline tbody tr').count(), 2)
   await page.click('#clear')
   assert.equal(await provenance.textContent(), '')
   assert.equal(await provenance.getAttribute('title'), null)

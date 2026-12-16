@@ -22,7 +22,7 @@ Calculate with explicit calendar-only as-of and source dates. Initial deadlines 
 
 Show exactly these columns, in order: Window Ordering, Due Window, Single Unit, Name, Email, Days until Due, Due Date, How far away, Governance type, Requirement.
 
-Default sort is window ordering, signed whole days until due, then name (all ascending), with stable identity and source tie-breaks. Every header has a keyboard-operable filter and ascending/descending sort; compare actual integers and calendar dates, not formatted labels. Reset filters and sorting on Clear or new paste.
+Default sort is window ordering, signed whole days until due, then name (all ascending), with stable identity and source tie-breaks. Every sticky header has a full-width, keyboard-operable sort control with a direction indicator and an always-visible **Filter…** search field beneath it. Filters combine across columns; mark fields with a nonblank search and clear their markers on reset. Compare actual integers and calendar dates, not formatted labels. Reset filters and sorting on Clear or new paste.
 
 Overdue (negative) is red. Within the month (0–31) and Within the quarter (32–92) are orange. Within half a year (93–183), Within a year (184–365) and More than a year (366 onward) are green. For zero days, the readable distance is Today and the window is Within the month. Keep textual urgency and accessible contrast; colour is not the only signal. Use a bounded page size.
 
