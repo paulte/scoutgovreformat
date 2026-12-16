@@ -4,9 +4,7 @@
   "bypass_actors": [],
   "conditions": {
     "ref_name": {
-      "include": [
-        "refs/heads/main"
-      ],
+      "include": ["refs/heads/main"],
       "exclude": []
     }
   },
@@ -20,6 +18,10 @@
         "required_status_checks": [
           {
             "context": "verify",
+            "integration_id": 15368
+          },
+          {
+            "context": "verify-macos",
             "integration_id": 15368
           }
         ]
