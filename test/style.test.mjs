@@ -278,11 +278,11 @@ test('FMT-2 validate Make indentation without evaluating recipes or expansions',
   const source = 'all:\n\t@echo $(shell false)\n'
   assert.equal(await formatSource(source, 'Makefile'), source)
   await assert.rejects(
-    formatSource(source.replace('\t', ''), 'Makefile'),
+    formatSource(source.replaceAll('\t', ''), 'Makefile'),
     /tab/,
   )
   await assert.rejects(
-    formatSource(source.replace('\t', '    '), 'Makefile'),
+    formatSource(source.replaceAll('\t', '    '), 'Makefile'),
     /tab/,
   )
 })
