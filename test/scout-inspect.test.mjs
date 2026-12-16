@@ -47,7 +47,7 @@ test('INSPECT-2/3 explains missing columns, duplicate headers, empty results and
     () => parseScoutTable(grouped.replace('>Number<', '>Wrong<')),
     {
       message:
-        'Missing column(s): Number. Check that all the options above are selected, then run the report again. Copy the whole table and paste it here.',
+        'Your pasted report is missing required information. Missing column(s): Number. On scouts.org.uk, check that all seven options listed above are selected. Click Run Report again, then copy and paste the whole table.',
     },
   )
   assert.throws(
@@ -55,7 +55,7 @@ test('INSPECT-2/3 explains missing columns, duplicate headers, empty results and
       parseScoutTable(
         grouped.replace('>Number<', '>Wrong<').replace('>Role<', '>Other<'),
       ),
-    /^Error: Missing column\(s\): Role, Number\./,
+    /Missing column\(s\): Role, Number\./,
   )
   assert.throws(
     () => parseScoutTable(grouped.replace('>Email<', '>name<')),

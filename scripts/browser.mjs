@@ -503,11 +503,11 @@ async function exercise(browser, url, offline) {
     [html.replace('<td></td>', '<td colspan="2"></td>'), /does not match/],
     [
       '<table><tr><td>x</td></tr></table>',
-      /Missing column\(s\):.*Check that all the options above are selected, then run the report again/,
+      /Missing column\(s\):.*On scouts\.org\.uk, check that all seven options listed above are selected/,
     ],
     [
       html.replace('>Number<', '>Other<'),
-      /Missing column\(s\): Number\. Check that all the options above are selected, then run the report again/,
+      /Missing column\(s\): Number\. On scouts\.org\.uk, check that all seven options listed above are selected/,
     ],
     ['x'.repeat(12 * 1024 * 1024 + 1), /too large/],
     [

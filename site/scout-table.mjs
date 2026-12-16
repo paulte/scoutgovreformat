@@ -121,7 +121,7 @@ export function parseScoutTable(input) {
     }
   }
   if (!header)
-    throw new InputError('Missing column(s): '+closest.join(', ')+'. Check that all the options above are selected, then run the report again. Copy the whole table and paste it here.')
+    throw new InputError('Your pasted report is missing required information. Missing column(s): '+closest.join(', ')+'. On scouts.org.uk, check that all seven options listed above are selected. Click Run Report again, then copy and paste the whole table.')
   if (labels.some(label=>!label) || new Set(labels).size!==labels.length)
     throw new InputError('The column headers contain a blank or duplicate name.')
   if (!head.length) body.splice(0,headerIndex+1)
