@@ -1,6 +1,6 @@
-# GitHub Actions previews on Cloudflare Pages
+# GitHub Actions development deployments on Cloudflare Pages
 
-Development previews use the separate `scoutgovernance-dev` Pages project. PR 13 is served at `https://pr13.scoutgovernance-dev.pages.dev/`. Each reviewed PR gets its own alias; previews do not replace the dev project root or publish to production. `scoutgovernance.pages.dev` is reserved for a later tagged-release workflow. This PR removes the previous dormant production step; it does not configure or enable production.
+Development previews use the separate `scoutgovernance-dev` Pages project. PR 13 is served at `https://pr13.scoutgovernance-dev.pages.dev/`. Each reviewed PR gets its own alias; previews do not replace the dev project root or publish to production. `scoutgovernance.pages.dev` is reserved for a later tagged-release workflow. Production is not configured or enabled.
 
 ## One-time setup after review
 
@@ -21,4 +21,14 @@ Passing `verify` alone does not mean a preview is live. **Keep the PR open until
 
 The hosted check reads `/` and `/offline` directly because [Cloudflare Pages serves HTML at extensionless routes](https://developers.cloudflare.com/pages/configuration/serving-pages/#route-matching). Redirects from those routes are still rejected. The staged offline file is still named `offline.html`.
 
-Related: [verified delivery](../specs/015-verified-delivery.md), [artifact format](../specs/016-reproducible-release.md) and [debt](debt.md).
+## Stable Dev after merging
+
+The [stable Dev workflow](../.github/workflows/pages-stable-dev.yml) publishes to <https://scoutgovernance-dev.pages.dev/>. This is the root of the **development** project, not the future production hostname. Cloudflare refers to the root and `main` branch as that project's production deployment.
+
+1. Keep the reviewed `pages-dev` environment from the preview setup above, with a required reviewer, no administrator bypass and only the branch `main`. Confirm the isolated Cloudflare dev project is Direct Upload with production branch `main`, no Git integration and the exact hostname above.
+2. After this workflow is merged and reviewed, set `PAGES_STABLE_DEV_ENABLED=true` to opt in. This does not change the per-PR `PAGES_DEV_ENABLED` flag. A subsequent normal push from merging into `main` must pass both OS checks and test its exact static candidate before the workflow requests deployment. No tags or manually dispatched verification run can publish.
+3. In **Actions → Publish reviewed stable Dev**, approve `pages-dev` for the intended current main revision. Jobs authenticate only after that approval. A pending approval is not a live deployment. Superseded revisions do not publish: keep only the latest, cancel obsolete approvals, and rerun only the verified current main when needed. If the previous upload is already running, the next upload waits.
+4. Use the stable link from the run summary only after the credential-free hosted checks pass. In the first live pilot, confirm an existing per-PR URL did not change and an older attempt stops before uploading. If the hosted proof fails, investigate; the URL is not certified by that run even if Cloudflare accepted the upload.
+5. To pause, unset `PAGES_STABLE_DEV_ENABLED` and cancel pending approvals or runs. The last version stays hosted. For a code rollback, merge a reviewed revert and publish its new verified artifact; do not bypass the checks or manually upload older files.
+
+Related: [verified delivery](../specs/015-verified-delivery.md), [artifact format](../specs/016-reproducible-release.md) [stable Dev](../specs/039-stable-dev-deployment.md) and [debt](debt.md).

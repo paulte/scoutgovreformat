@@ -46,6 +46,7 @@ jobs:
     if: >-
       github.event.repository.private == false &&
       (github.event_name == 'pull_request' ||
+       (github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PAGES_STABLE_DEV_ENABLED == 'true') ||
        (github.event_name == 'workflow_dispatch' && inputs.repair_head != ''))
     runs-on: macos-26
     timeout-minutes: 12
@@ -102,6 +103,45 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: pages-pr-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}-${{ github.run_attempt }}
+          path: |
+            dist/release
+            dist/release-manifest.json
+          if-no-files-found: error
+          retention-days: 3
+  stable-dev-candidate:
+    if: >-
+      github.repository == 'paulte/scoutgovreformat' && github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' && github.event.repository.private == false &&
+      vars.PAGES_STABLE_DEV_ENABLED == 'true'
+    needs: [verify, verify-macos]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Stage and test the exact verified main commit without Cloudflare credentials
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          node --input-type=module -e "import { checkRuntime } from './scripts/check-runtime.mjs'; checkRuntime()"
+          npm ci --ignore-scripts
+          npm run setup
+          node scripts/release-artifact.mjs
+          manifest=$(sha256sum dist/release-manifest.json | cut -d ' ' -f 1)
+          node scripts/release-artifact.mjs --verify "$SOURCE_SHA" "$manifest"
+          node scripts/browser.mjs --stage dist/release
+          node scripts/release-artifact.mjs --verify "$SOURCE_SHA" "$manifest"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: pages-main-${{ github.sha }}-${{ github.run_attempt }}
           path: |
             dist/release
             dist/release-manifest.json
