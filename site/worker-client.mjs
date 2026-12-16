@@ -1,6 +1,6 @@
 import { maxParseMs } from './input-limits.mjs'
 
-export function beginInspection(input, deliver, progress) {
+export function beginInspection(input, asOf, deliver, progress) {
   // Replaced at build time with the trusted worker bundle, never pasted data.
   const url = URL.createObjectURL(
     new Blob([SCOUT_WORKER_SOURCE], { type: 'text/javascript' }),
@@ -39,7 +39,7 @@ export function beginInspection(input, deliver, progress) {
         }),
       maxParseMs,
     )
-    worker.postMessage({ input, debug: Boolean(progress) })
+    worker.postMessage({ input, asOf, debug: Boolean(progress) })
     return cancel
   } catch (error) {
     cancel()

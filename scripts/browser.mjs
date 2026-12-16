@@ -141,14 +141,14 @@ async function exercise(browser, url, offline) {
   requests.length = 0
   const marker = 'synthetic-' + crypto.randomUUID()
   const html =
-    '<table><thead><tr><th colspan="5">Welcome Activities</th></tr>' +
-    '<tr><th>Number</th><th>Name</th><th>Notes</th><th>Role</th><th>Start Date</th></tr></thead><tbody>' +
+    '<table><thead><tr><th colspan="6">Welcome Activities</th></tr>' +
+    '<tr><th>Number</th><th>Name</th><th>Notes</th><th>Role</th><th>Start Date</th><th>Declaration</th></tr></thead><tbody>' +
     '<tr><td>007</td><td><a href="https://example.org/profile">&lt;b&gt;' +
     marker +
     '&lt;/b&gt;</a>' +
     '<img src="https://example.org/pixel" onerror="window.pasteSideEffect=1">' +
     '<iframe src="https://example.org/frame"></iframe><script>window.pasteSideEffect=1</script></td>' +
-    '<td></td><td>Team Member</td><td>01/12/2026</td></tr><tr><td>008</td><td>Another</td><td>first<br>second</td><td>Trustee</td><td>09/09/2024</td></tr></tbody></table>'
+    '<td></td><td>Team Member</td><td>01/12/2026</td><td>❌</td></tr><tr><td>008</td><td>Another</td><td>first<br>second</td><td>Trustee</td><td>09/12/2026</td><td>❌</td></tr></tbody></table>'
   async function paste(html, plain, clearImmediately = false) {
     await page.locator('#paste').evaluate(
       (box, formats) => {
@@ -169,6 +169,7 @@ async function exercise(browser, url, offline) {
     )
   }
   async function inspect() {
+    await page.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'))
     // INSPECT-1/2: paste alone runs the worker and locates the real header.
     await paste(html, 'Number\tName\tNotes\n007\tfallback\t')
     assert.equal(await page.inputValue('#paste'), '')
@@ -176,25 +177,12 @@ async function exercise(browser, url, offline) {
     await page.locator('#workspace').waitFor({ state: 'visible' })
     assert.match(
       await page.locator('#name').textContent(),
-      /validated: 2 rows and 5 columns\. 2 people identified/,
+      /validated: 2 rows and 6 columns\. 2 people identified/,
     )
-    assert.deepEqual(await page.locator('article th').allTextContents(), [
-      'Number',
-      'Name',
-      'Notes',
-      'Role',
-      'Start Date',
-    ])
-    assert.equal(await page.locator('article td').count(), 10)
-    assert.equal(await page.locator('article td').nth(0).textContent(), '007')
+    assert.equal(await page.locator('tbody td').count(), 20)
     assert.equal(
-      await page.locator('article td').nth(1).textContent(),
+      await page.locator('tbody td').nth(3).textContent(),
       '<b>' + marker + '</b>',
-    )
-    assert.equal(await page.locator('article td').nth(2).textContent(), '')
-    assert.equal(
-      await page.locator('article td').nth(7).textContent(),
-      'first\nsecond',
     )
     assert.equal(
       await page.locator('article :is(a,b,img,iframe,script)').count(),
@@ -220,8 +208,7 @@ async function exercise(browser, url, offline) {
   }
   async function cleared() {
     assert.equal(await page.inputValue('#paste'), '')
-    assert.equal(await page.inputValue('#query'), '')
-    assert.equal(await page.locator('td, #columns label').count(), 0)
+    assert.equal(await page.locator('td').count(), 0)
     assert.equal(await page.isVisible('#workspace'), false)
     assert.ok(!(await page.content()).includes(marker))
   }
@@ -234,6 +221,85 @@ async function exercise(browser, url, offline) {
     assert.equal(await lines.count(), 0)
   }
   assert.equal(await page.locator('#inspect').count(), 0)
+  // REPORT-1/4/6: verify the actual shipped reporting view, not the legacy preview.
+  const reportHtml =
+    '<table><tr><th>Number</th><th>Name</th><th>Role</th><th>Start Date</th><th>Declaration</th></tr>' +
+    '<tr><td>101</td><td>Zed Example</td><td>Leader</td><td>01/12/2026</td><td>❌</td></tr>' +
+    '<tr><td>102</td><td>Ada Example</td><td>Leader</td><td>02/12/2026</td><td>❌</td></tr></table>'
+  await page.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'))
+  await paste(reportHtml, '')
+  await page.locator('#workspace').waitFor({ state: 'visible' })
+  assert.equal(
+    await page.locator('#sample,#structure,#columns,#query').count(),
+    0,
+  )
+  const headings = [
+    'Window Ordering',
+    'Due Window',
+    'Single Unit',
+    'Name',
+    'Email',
+    'Days until Due',
+    'Due Date',
+    'How far away',
+    'Governance type',
+    'Requirement',
+  ]
+  assert.deepEqual(
+    await page.locator('thead th button').allTextContents(),
+    headings,
+  )
+  for (const heading of headings) {
+    const filter = page.getByRole('searchbox', {
+      name: 'Filter ' + heading,
+      exact: true,
+    })
+    await filter.fill('no-synthetic-match')
+    assert.equal(await page.locator('tbody tr').count(), 0)
+    await filter.fill('')
+    const sort = page.getByRole('button', { name: heading, exact: true })
+    await sort.focus()
+    await sort.press('Enter')
+    assert.equal(
+      await sort.locator('..').getAttribute('aria-sort'),
+      'ascending',
+    )
+    await sort.press('Enter')
+    assert.equal(
+      await sort.locator('..').getAttribute('aria-sort'),
+      'descending',
+    )
+  }
+  await paste(reportHtml, '')
+  await page.locator('#workspace').waitFor({ state: 'visible' })
+  assert.equal(await page.locator('tbody tr').count(), 2)
+  assert.equal(
+    await page.locator('tbody tr').first().getAttribute('data-urgency'),
+    'orange',
+  )
+  assert.match(
+    await page.locator('tbody tr').first().textContent(),
+    /Zed Example/,
+  )
+  const manyRows =
+    reportHtml.slice(0, reportHtml.indexOf('<tr><td>')) +
+    Array.from(
+      { length: 53 },
+      (_, i) =>
+        '<tr><td>' +
+        (1000 + i) +
+        '</td><td>Pagination Example</td><td>Leader</td><td>01/12/2026</td><td>❌</td></tr>',
+    ).join('') +
+    '</table>'
+  await paste(manyRows, '')
+  await page.locator('#count').filter({ hasText: '1–50 of 53' }).waitFor()
+  assert.equal(await page.locator('tbody tr').count(), 50)
+  await page.click('#next')
+  assert.equal(await page.locator('tbody tr').count(), 3)
+  await page.click('#clear')
+  assert.equal(await page.locator('tbody tr').count(), 0)
+  await checkPrivacy()
+
   await debugOff()
   await inspect()
   await debugOff()
@@ -243,7 +309,7 @@ async function exercise(browser, url, offline) {
     window.Worker = class extends NativeWorker {
       set onmessage(deliver) {
         super.onmessage = (event) => {
-          if (event.data.snapshot) {
+          if (event.data.validated) {
             window.releaseDebugResult = () => {
               delete window.releaseDebugResult
               window.Worker = NativeWorker
@@ -270,7 +336,9 @@ async function exercise(browser, url, offline) {
   await page.waitForFunction(() => Boolean(window.releaseDebugResult))
   await page.evaluate(() => window.releaseDebugResult())
   await page.locator('#workspace').waitFor({ state: 'visible' })
-  await page.fill('#query', marker)
+  await page
+    .getByRole('searchbox', { name: 'Filter Name', exact: true })
+    .fill(marker)
   const log = (await lines.allTextContents()).map((line) => {
     const [stamp, message] = line.split(' INFO ')
     assert.equal(new Date(stamp).toISOString(), stamp)
@@ -294,8 +362,8 @@ async function exercise(browser, url, offline) {
       'Table headers and row widths validated.',
       'People, roles and team fields absorbed into the model.',
       'Every source row accounted for exactly once.',
-      'Validated structure: 2 data rows · 5 columns.',
-      'Preview displayed.',
+      'Validated structure: 2 data rows · 6 columns.',
+      'Timeline displayed.',
       'Import summary: 2 appointment rows · 2 unique people · 2 unique person–role pairs · 0 unlinked rows.',
       'Units: Not supplied or ambiguous · Scoped teams: Not supplied or ambiguous.',
       'Role Team Member: 1 unique people · 1 appointment rows.',
@@ -306,7 +374,7 @@ async function exercise(browser, url, offline) {
   await checkPrivacy()
   await debug.click()
   await debugOff()
-  assert.equal(await page.locator('td').count(), 5)
+  assert.equal(await page.locator('td').count(), 10)
   await debug.click()
   await paste('', marker)
   await page.locator('#error').waitFor({ state: 'visible' })
@@ -316,7 +384,7 @@ async function exercise(browser, url, offline) {
   )
   assert.doesNotMatch(
     await page.locator('#debug-log').textContent(),
-    new RegExp(marker + '|validated|Absorbed|model built|Preview displayed'),
+    new RegExp(marker + '|validated|Absorbed|model built|Timeline displayed'),
   )
   assert.deepEqual(
     await lines
@@ -330,24 +398,11 @@ async function exercise(browser, url, offline) {
   await page.click('#clear')
   await debugOff()
   await inspect()
-  await page.fill('#query', marker)
-  assert.equal(await page.locator('td').count(), 5)
-  await checkPrivacy()
-  // SCOUT-3: column selection is only for the on-screen preview.
-  await page.getByText('Visible columns').click()
   await page
-    .locator('#columns label')
-    .filter({ hasText: 'Name' })
-    .locator('input')
-    .uncheck()
-  assert.equal(await page.locator('article td').count(), 4)
-  assert.equal(
-    await page
-      .locator('article th')
-      .filter({ hasText: /^Name$/ })
-      .count(),
-    0,
-  )
+    .getByRole('searchbox', { name: 'Filter Name', exact: true })
+    .fill(marker)
+  assert.equal(await page.locator('td').count(), 10)
+  await checkPrivacy()
   // SCOUT-5: no pasted-data export control; the offline app link is separate.
   assert.equal(
     await page.getByRole('button', { name: /download|export/i }).count(),
@@ -361,7 +416,7 @@ async function exercise(browser, url, offline) {
   // SCOUT-1: literal HTML can arrive as plain text or be entered directly.
   await paste('', html)
   await page.locator('#workspace').waitFor({ state: 'visible' })
-  assert.equal(await page.locator('article td').count(), 10)
+  assert.equal(await page.locator('article td').count(), 20)
   await page.click('#clear')
   await cleared()
   await page.fill('#paste', html)
@@ -399,61 +454,29 @@ async function exercise(browser, url, offline) {
     assert.ok(!(await page.locator('#error').textContent()).includes(marker))
     await cleared()
   }
-  await page.click('#sample')
-  await page.locator('#workspace').waitFor({ state: 'visible' })
-  await page.fill('#query', 'Bristol')
-  assert.equal(await page.locator('article tr').count(), 3)
-  // VIEW-1–4: inspect source observations independently of the filtered preview.
-  const structure = page.locator('#structure')
-  const detail = page.locator('#observation')
   await paste(html.replace('<td>008</td>', '<td>007</td>'), '')
   await page.locator('#workspace').waitFor({ state: 'visible' })
-  await page.fill('#query', marker)
-  assert.equal(await page.locator('article td').count(), 5)
-  await structure.locator('summary').click()
-  await detail.locator('h3').waitFor({ state: 'visible' })
-  assert.ok((await detail.textContent()).includes('<b>' + marker + '</b>'))
-  assert.equal(await detail.locator('b, img, script, a').count(), 0)
-  assert.match(await detail.textContent(), /Unmapped columns/)
-  assert.match(await detail.textContent(), /Competing identity/)
-  await page.click('#same-person')
-  assert.match(await detail.textContent(), /Trustee/)
-  assert.equal(await page.locator('article').getByText('Trustee').count(), 0)
-  assert.equal(await page.inputValue('#query'), marker)
-  await page.click('#next-problem')
-  assert.equal(await page.inputValue('#source-row'), '1')
-  await page.fill('#source-row', '3')
-  await page.click('#show-row')
-  assert.equal(
-    await page
-      .locator('#source-row')
-      .evaluate((input) => input.validity.rangeOverflow),
-    true,
+  assert.match(
+    await page.locator('#review-list').textContent(),
+    /conflicting name/,
   )
-  assert.match(await detail.textContent(), /Source row 1/)
-  await page.fill('#source-row', '2')
-  await page.click('#show-row')
-  assert.match(await detail.textContent(), /Source row 2/)
   await checkPrivacy()
-  await debugOff()
   await page.click('#clear')
   await cleared()
-  assert.equal(await detail.textContent(), '')
   await paste(html.replace('<td>007</td>', '<td></td>'), '')
   await page.locator('#workspace').waitFor({ state: 'visible' })
-  await structure.locator('summary').click()
-  await detail.locator('h3').waitFor({ state: 'visible' })
-  assert.match(await detail.textContent(), /Unlinked/)
-  assert.ok(await page.isDisabled('#same-person'))
+  assert.match(
+    await page.locator('#review-list').textContent(),
+    /could not be linked/,
+  )
   await checkPrivacy()
   // MODEL-1/2: two role rows with the same Number are one person.
   await paste(html.replace('<td>008</td>', '<td>007</td>'), '')
   await page.locator('#workspace').waitFor({ state: 'visible' })
   assert.match(
     await page.locator('#name').textContent(),
-    /2 rows and 5 columns\. 1 person identified/,
+    /2 rows and 6 columns\. 1 person identified/,
   )
-  assert.equal(await detail.textContent(), '')
   await inspect()
   await checkPrivacy()
   await debug.click()

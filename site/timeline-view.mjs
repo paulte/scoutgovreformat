@@ -1,0 +1,120 @@
+export const headings = [
+  ['Window Ordering', (r) => r.window.rank],
+  ['Due Window', (r) => r.window.label],
+  ['Single Unit', (r) => r.unit],
+  ['Name', (r) => r.name],
+  ['Email', (r) => r.email],
+  ['Days until Due', (r) => r.days],
+  ['Due Date', (r) => r.date],
+  ['How far away', (r) => r.distance],
+  ['Governance type', (r) => r.kind],
+  ['Requirement', (r) => r.requirement],
+]
+const el = (id) => document.getElementById(id)
+const size = 50
+const compare = (a, b) =>
+  typeof a === 'number' ? a - b : a.localeCompare(b, 'en-GB')
+export function renderTimeline({ rows, review }) {
+  const table = el('timeline')
+  const head = table.createTHead().insertRow()
+  const body = table.createTBody()
+  const filters = []
+  const headers = []
+  let index = -1,
+    ascending = true,
+    start = 0
+  function render() {
+    const matches = rows.filter((row) =>
+      headings.every(([, get], i) =>
+        String(get(row))
+          .toLowerCase()
+          .includes(filters[i].value.trim().toLowerCase()),
+      ),
+    )
+    if (index >= 0) {
+      const get = headings[index][1]
+      matches.sort((a, b) => (ascending ? 1 : -1) * compare(get(a), get(b)))
+    }
+    body.replaceChildren()
+    const end = Math.min(start + size, matches.length)
+    for (const row of matches.slice(start, end)) {
+      const tr = body.insertRow()
+      tr.dataset.urgency = row.window.color
+      for (const [, get] of headings) {
+        const td = tr.insertCell()
+        td.dir = 'auto'
+        td.textContent = String(get(row))
+      }
+    }
+    el('count').textContent =
+      (matches.length ? start + 1 : 0) +
+      '–' +
+      end +
+      ' of ' +
+      matches.length +
+      ' timeline entries'
+    el('prev').disabled = start === 0
+    el('next').disabled = end >= matches.length
+  }
+  for (const [[label], i] of headings.map((entry, i) => [entry, i])) {
+    const th = document.createElement('th')
+    th.scope = 'col'
+    headers.push(th)
+    const button = document.createElement('button')
+    button.textContent = label
+    button.onclick = () => {
+      ascending = index !== i || !ascending
+      index = i
+      for (const header of headers) header.removeAttribute('aria-sort')
+      th.setAttribute('aria-sort', ascending ? 'ascending' : 'descending')
+      start = 0
+      render()
+    }
+    const filter = document.createElement('input')
+    filter.type = 'search'
+    filter.autocomplete = 'off'
+    filter.spellcheck = false
+    filter.setAttribute('aria-label', 'Filter ' + label)
+    filter.oninput = () => {
+      start = 0
+      render()
+    }
+    filters.push(filter)
+    th.append(button, filter)
+    head.append(th)
+  }
+  el('prev').onclick = () => {
+    start -= size
+    render()
+  }
+  el('next').onclick = () => {
+    start += size
+    render()
+  }
+  el('review').hidden = !review.length
+  el('review-title').textContent = 'Needs review (' + review.length + ')'
+  let reviewStart = 0
+  const reviewRender = () => {
+    const list = el('review-list')
+    list.replaceChildren()
+    for (const issue of review.slice(reviewStart, reviewStart + size)) {
+      const li = document.createElement('li')
+      li.textContent = [issue.name, issue.requirement, issue.reason]
+        .filter(Boolean)
+        .join(' · ')
+      list.append(li)
+    }
+    el('review-prev').disabled = !reviewStart
+    el('review-next').disabled = reviewStart + size >= review.length
+  }
+  el('review-prev').onclick = () => {
+    reviewStart -= size
+    reviewRender()
+  }
+  el('review-next').onclick = () => {
+    reviewStart += size
+    reviewRender()
+  }
+  reviewRender()
+  render()
+}
