@@ -464,7 +464,10 @@ async function exercise(browser, url, offline) {
   await checkPrivacy()
   await debug.click()
   await debugOff()
-  assert.equal(await page.locator('td').count(), 10)
+  assert.equal(
+    await page.locator('#timeline tbody td').count(),
+    headings.length,
+  )
   await debug.click()
   await paste('', marker)
   await page.locator('#error').waitFor({ state: 'visible' })
@@ -491,7 +494,10 @@ async function exercise(browser, url, offline) {
   await page
     .getByRole('searchbox', { name: 'Filter Name', exact: true })
     .fill(marker)
-  assert.equal(await page.locator('td').count(), 10)
+  assert.equal(
+    await page.locator('#timeline tbody td').count(),
+    headings.length,
+  )
   await checkPrivacy()
   // SCOUT-5: no pasted-data export control; the offline app link is separate.
   assert.equal(
