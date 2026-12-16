@@ -59,7 +59,12 @@ VERIFY-3 passed local HTTP
 VERIFY-3 passed disconnected HTML
 ```
 
-The [required verify job](.github/workflows/release.yml) runs the same command on every PR, with a companion check on a standard macOS runner. The command rejects runtime drift before installing from the lockfile. It then runs `npm run setup` and `npm test`, which check dependencies, workflows, docs, the offline build, syntax, Node behavior and both browser flows. See [decision 0003](docs/decisions/0003-shared-verification.md).
+Two jobs in [Verify and publish](.github/workflows/release.yml) run the same clean verification command on PRs:
+
+- **`verify` (Linux):** Required to merge. Tests the shared suite, including the staged app in Chromium over local HTTP and as disconnected HTML.
+- **`verify-macos` (macOS):** Companion check, not a merge requirement or publish job. Runs the shared suite on a second operating system and adds the disconnected clipboard journey in Playwright WebKit. This catches macOS setup differences and issues specific to a second browser engine; it does not test Safari itself.
+
+The command rejects runtime drift before installing from the lockfile. It then runs `npm run setup` and `npm test`, which check dependencies, workflows, docs, the offline build, syntax, Node behavior and both browser flows. See [decision 0003](docs/decisions/0003-shared-verification.md).
 
 ### Preview
 
@@ -98,7 +103,7 @@ See [dependency updates and automerge](docs/dependency-automerge.md) for CI chec
 
 Disabled by default. The workflow flags are acknowledgements and cannot enforce billing settings.
 
-1. Use only free [standard GitHub-hosted runners for public repositories](https://docs.github.com/en/actions/concepts/billing-and-usage). `ACTIONS_SPEND_BLOCKED=true` enables verification; it does not enforce billing. Keep `PAGES_ENABLED` unset until rollout is approved. The release workflow uses a standard Linux runner, does not upload artifacts and has no schedule. CodeQL has its own free standard-runner schedule.
+1. Use only free [standard GitHub-hosted runners for public repositories](https://docs.github.com/en/actions/concepts/billing-and-usage). `ACTIONS_SPEND_BLOCKED=true` enables verification; it does not enforce billing. Keep `PAGES_ENABLED` unset until rollout is approved. Verification uses standard Linux and macOS runners; the conditional publication step is Linux-only. The workflow does not upload artifacts and has no schedule. CodeQL has its own free standard-runner schedule.
 2. Resolve D2 and D4. Create a [Cloudflare Pages Direct Upload project](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/) on Free with production branch main. Use pages.dev and no Functions or analytics. Avoid enabling parallel Git integration. Check [free limits](https://developers.cloudflare.com/pages/platform/limits/).
 3. Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN as GitHub Actions secrets. Scope the Pages Edit token to the intended account. Set repository variables PAGES_PROJECT to the project name and PAGES_ENABLED=true. Never paste credentials into chat.
 4. Run Verify and publish manually on main. Check privacy headers, offline download and synthetic examples at the resulting URL. Subsequent main pushes publish after checks. Disable PAGES_ENABLED to pause releases. Revert a bad release in Git and rerun checks.
