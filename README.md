@@ -129,7 +129,11 @@ Use the [GitHub Actions release runbook](docs/pages-release.md) for the approved
 
 ### Formatting and pre-commit
 
-Authors can run `make prepare-pr` to install the pinned tools, fix formatting and verify the prepared files before publishing. Run `npm run format:fix` to apply Prettier's formatting to eligible tracked files and review the diff. Stage new authored files first. Run `npm run hooks:install` once per checkout to enable the repository hook; it preserves an existing custom hook setup. Dot runs the same fix command before committing.
+Authors can run `make prepare-pr` to install the pinned tools, fix formatting and verify the prepared files before publishing. Run `npm run format:fix` to apply Prettier and shfmt to eligible tracked files and review the diff. Stage new authored files first. Run `npm run hooks:install` once per checkout to enable the repository hook; it preserves an existing custom hook setup. Dot runs the same fix command before committing.
+
+Run `make hooks` once to enable the same staged checks as `npm run hooks:install`. Use `make format` for fixes, `make format-check` for read-only verification and `make format-report` to list the policy for each tracked path. These wrap `npm run format:fix`, `npm run format:check` and `npm run format:report`. The report describes coverage, not whether a file passes. Unclassified paths need a policy in `scripts/style.mjs` before committing.
+
+The locked shfmt package handles shell scripts and the pre-commit hook. JavaScript fixtures use Prettier. Raw HTML fixtures stay byte-exact. The Makefile indentation check flags leading spaces without rewriting recipes. If Make cannot parse the file, use `npm run format:check` and correct the tabs manually.
 
 The hook applies safe formatting fixes to fully staged authored worktree paths only. If it changes a file it stops the commit so you can review and re-stage the changed paths. It never stages your edits. Avoid concurrent saves while the formatter writes local fixes. Partially staged files need separating or stashing first. The required `npm test` independently checks formatting without writing, and still runs the slower build and browser checks. See [the formatting spec](specs/028-opinionated-source-formatting.md) for what stays byte-exact.
 
