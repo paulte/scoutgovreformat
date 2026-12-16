@@ -11,6 +11,10 @@ Renovate proposes version updates and rebases its own branches when they fall be
 
 Workflow and deployment dependency changes remain manual until there is independent verification for them, including updates to the automerge action itself. Keep deployment secrets out of this workflow. A merge made with `GITHUB_TOKEN` does not start a new push workflow; use the existing manual publish dispatch if a release is needed. Disable `AUTOMERGE_ENABLED` to pause merging without stopping Renovate.
 
+## Pinned tooling
+
+Keep root npm and deployment-only npm dependencies exact and commit the corresponding locks. Renovate proposes updates to both package roots. Wrangler version and lock changes under `tools/pages-publish/` are manual-review changes, not candidates for the root npm automerge gate. Do not resolve a CLI on the first invocation: install from the lock with lifecycle scripts disabled and invoke the local binary. Verify pin policy in the shared suite (TOOLCHAIN-4/5). For a Wrangler update, run `npm ci --prefix tools/pages-publish --ignore-scripts` and `./tools/pages-publish/node_modules/.bin/wrangler --version` without deployment credentials. Do not enable Pages or deploy to prove a version bump.
+
 ## Hosted runner updates
 
 GitHub can support a new runner label before actionlint recognizes it. The

@@ -29,13 +29,17 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: sh scripts/verify-clean.sh
+      - name: Install locked Pages tooling
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.PAGES_ENABLED == 'true'
+        run: npm ci --prefix tools/pages-publish --ignore-scripts
       - name: Publish static files
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.PAGES_ENABLED == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PROJECT: ${{ vars.PAGES_PROJECT }}
-        run: npx --yes wrangler@4 pages deploy site --project-name "$PROJECT" --branch main
+          WRANGLER_SEND_METRICS: 'false'
+        run: ./tools/pages-publish/node_modules/.bin/wrangler pages deploy site --project-name "$PROJECT" --branch main
   verify-macos:
     if: github.event_name == 'pull_request' && github.event.repository.private == false
     runs-on: macos-26
