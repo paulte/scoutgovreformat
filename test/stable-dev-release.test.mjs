@@ -209,3 +209,17 @@ test('STABLE-DEV-4 pipeline keeps credentials and destinations separated', () =>
   assert.doesNotMatch(inspect + proof + verify, /CLOUDFLARE_(DEV_)?API_TOKEN/)
   assert.doesNotMatch(workflow, /scoutgovernance\.pages\.dev|refs\/tags\//)
 })
+
+test('STABLE-DEV-1 allows more setup time only for the stable Dev candidate', () => {
+  const workflow = readFileSync('.github/workflows/release.yml', 'utf8')
+  for (const [name, minutes] of [
+    ['verify', 12],
+    ['candidate', 12],
+    ['stable-dev-candidate', 30],
+  ]) {
+    const job = workflow.split(new RegExp(`^  ${name}:$`, 'm'))[1]
+    assert.ok(job, `missing ${name} job`)
+    const block = job.split(/^  [\w-]+:/m)[0]
+    assert.match(block, new RegExp(`^    timeout-minutes: ${minutes}$`, 'm'))
+  }
+})
