@@ -1,5 +1,5 @@
 name: Renovate automerge
-"on":
+'on':
   workflow_dispatch:
     inputs:
       pr_number:
