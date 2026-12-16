@@ -49,7 +49,10 @@ async function verify(fault) {
       type: 'required_status_checks',
       parameters: {
         strict_required_status_checks_policy: true,
-        required_status_checks: [{ context: 'verify', integration_id: 15368 }],
+        required_status_checks: ['verify', 'verify-macos'].map((context) => ({
+          context,
+          integration_id: 15368,
+        })),
       },
     },
   ]
@@ -70,6 +73,21 @@ async function verify(fault) {
     conclusion: 'success',
     head_sha: sha,
   }
+  const mac = { ...job, name: 'verify-macos' }
+  if (fault === 'mac-skipped') mac.conclusion = 'skipped'
+  if (fault === 'mac-failed') mac.conclusion = 'failure'
+  if (fault === 'mac-queued') mac.status = 'queued'
+  if (fault === 'mac-stale') mac.head_sha = base
+  const checks =
+    fault === 'mac-missing'
+      ? [job]
+      : fault === 'mac-duplicate'
+        ? [job, mac, mac]
+        : [job, mac]
+  if (fault === 'mac-rule-missing')
+    validRules[1].parameters.required_status_checks.pop()
+  if (fault === 'mac-rule-wrong-source')
+    validRules[1].parameters.required_status_checks[1].integration_id = 1
   const approved = {
     user: { id: 42, type: 'User' },
     state: 'APPROVED',
@@ -169,7 +187,7 @@ async function verify(fault) {
         listWorkflowRuns: async () =>
           data({ total_count: 1, workflow_runs: [run] }),
         listJobsForWorkflowRunAttempt: async () =>
-          data({ total_count: 1, jobs: [job] }),
+          data({ total_count: checks.length, jobs: checks }),
       },
     },
   }
@@ -200,6 +218,14 @@ for (const blocked of [
   'failed-run',
   'wrong-base',
   'skipped-job',
+  'mac-skipped',
+  'mac-failed',
+  'mac-queued',
+  'mac-stale',
+  'mac-missing',
+  'mac-duplicate',
+  'mac-rule-missing',
+  'mac-rule-wrong-source',
   'ambiguous',
   'workflow-change',
   'test-change',
