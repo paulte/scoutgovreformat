@@ -13,6 +13,8 @@ Accepted as a working agreement. Main branch protection was verified and D5 was 
 
 - DEV-8 Before calling an agent-authored PR review-complete, record its current head SHA and Sourcery result in the PR checklist. Link replies posted in GitHub for each finding, or record that a completed review found none; leave genuine unresolved items visible. After a fix, link fresh required checks and record review for the corrected head. A pending, skipped or unavailable review is not a pass. For example, if a prior head was approved but the latest check skipped, record the new SHA and skipped status, not the prior approval. Verify the live evidence by reading back the PR and its threads; CI tests the template and contributor instructions, not the external bot's verdict.
 
+- DEV-9 Measure and enforce core unit coverage in the shared required suite with the pinned runtime. Inspect branch coverage and missed lines rather than treating a percentage as proof of correctness. Keep browser verification separate. See [spec 038](038-core-unit-coverage.md).
+
 Proof of enforcement: use a throwaway same-repository PR with a deliberate formatting issue. Verify the workflow fails without changing the branch, then apply and review the local fix, push it to the PR branch, and verify the corrected SHA. An unfixable lint or test error must still block merging. Verify GitHub's effective rules on `main` before calling it protected. Keep personal records and credentials out of public source, and use only free standard-runner verification.
 
 See [spec 015](015-verified-delivery.md) for the target release artifact, hosted privacy checks, reproducible setup and privileged-workflow tests. Its pending criteria do not relax these existing rules.

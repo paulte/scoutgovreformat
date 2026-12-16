@@ -1,5 +1,7 @@
 # scoutgovernanceweb
 
+[![Main verification](https://github.com/paulte/scoutgovreformat/actions/workflows/release.yml/badge.svg?branch=main&event=push)](https://github.com/paulte/scoutgovreformat/actions/workflows/release.yml?query=branch%3Amain+event%3Apush)
+
 ## Import from Scouts
 
 Open **Governing scout membership information** to turn the table from David's Scout Membership System Tweaks Tampermonkey script into a timeline.
@@ -81,6 +83,10 @@ Two jobs in [Verify and publish](.github/workflows/release.yml) run the same cle
 - **`verify-macos` (macOS):** Companion check, not a merge requirement or publish job. Runs the shared suite on a second operating system and adds the disconnected clipboard journey in Playwright WebKit. This catches macOS setup differences and issues specific to a second browser engine; it does not test Safari itself.
 
 The command rejects runtime drift before installing from the lockfile. It then runs `npm run setup` and `npm test`, which check dependencies, workflows, docs, the offline build, syntax, Node behavior and both browser flows. See [decision 0003](docs/decisions/0003-shared-verification.md).
+
+### Unit coverage
+
+Run `npm run test:coverage` for the unit tests and their coverage table. The same gate runs once as part of `npm test`. It requires 95% lines, 90% branches and 95% functions across the parser, input limits, model, date handling and governance rules. This does not measure browser, end-to-end or whole-repository coverage. The README badge shows the latest push workflow on `main`, not a coverage percentage or deployment status; use the verification log for exact coverage and missed lines. See [spec 038](specs/038-core-unit-coverage.md).
 
 ### Preview
 

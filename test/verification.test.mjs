@@ -47,7 +47,7 @@ test('VERIFY-2 PR verification runs the shared suite before publication', () => 
   const { scripts } = JSON.parse(readFileSync('package.json'))
   assert.match(
     scripts.test,
-    /actionlint .*&& .*offline\.mjs && .*node --test && node scripts\/browser\.mjs$/,
+    /actionlint .*&& .*offline\.mjs && .*npm run test:coverage && node scripts\/browser\.mjs$/,
   )
 })
 
