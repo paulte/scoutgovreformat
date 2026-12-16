@@ -134,12 +134,27 @@ async function exercise(browser, url, offline) {
     await page.locator('h1 + p').innerText(),
     "This page reformats the data from David's Scout Membership System Tweaks tampermonkey script to give you a complete timeline view",
   )
+  const reportOptions = await page
+    .locator('li:has(~ #paste-instructions) ol li')
+    .allTextContents()
+  assert.deepEqual(reportOptions, [
+    'Read Detailed learning',
+    'Read disclosure information',
+    'Use calendar for expired',
+    'Show expiry dates',
+    'Show DBS status',
+    'Use colour',
+    'Show days to expiry',
+  ])
   const pasteSteps = await page
     .locator('li:has(~ #paste-instructions)')
     .allTextContents()
+  assert.match(pasteSteps[0], /Run the Tampermonkey scripts/)
+  assert.match(pasteSteps[2], /Select your unit and click Run Report/)
+  assert.match(pasteSteps[3], /When the report finishes, click Copy to Clipboard/)
   assert.match(
-    pasteSteps.join(' '),
-    /Run the Tampermonkey scripts[\s\S]*Read Detailed learning[\s\S]*Copy to Clipboard/,
+    await page.locator('#paste-instructions').innerText(),
+    /shows your timeline automatically/,
   )
   const allowed = offline
     ? [url]
