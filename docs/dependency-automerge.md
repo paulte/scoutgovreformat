@@ -13,6 +13,14 @@ Keep GitHub's public-repository restriction on `pull_request_target` in place. L
 
 Workflow and deployment dependency changes remain manual until there is independent verification for them, including updates to the automerge action itself. Keep deployment secrets out of this workflow. A merge made with `GITHUB_TOKEN` does not start a new push workflow; use the existing manual publish dispatch if a release is needed. Disable `AUTOMERGE_ENABLED` to pause merging without stopping Renovate.
 
+## Keep automated repair separate
+
+Required formatting and lint run after a push, even without local hooks. The separate [formatting pilot](safe-pr-repair.md) writes only to the synthetic test PR. It does not write to Renovate or other bot-owned branches, request reviews, change merge permissions or deploy previews. Keeping their branches untouched lets the update bot own rebases and avoids invalidating exact-head approval or disrupting the event that starts ordinary PR verification.
+
+Renovate's repository-managed gate requires a successful ordinary `pull_request` Verify run for the current head and base, a trusted approval of that head, and a merge request bound to the verified SHA. Those requirements also apply when the merge workflow is invoked manually. The pilot's `workflow_dispatch` Verify run is not an eligible substitute. Do not enable either merge path or bypass its checks to make the pilot pass.
+
+Before expanding repair, use a disposable dependency-update PR to show the repair makes no write to it; normal verification, review and merge eligibility still work on the current head; and a stale, skipped, failed or dispatch-only Verify run cannot authorize a merge. Keep other bot-owned branches on their existing paths until equivalent evidence exists.
+
 ## Pinned tooling
 
 Keep root npm and deployment-only npm dependencies exact and commit the corresponding locks. Renovate proposes updates to both package roots. Wrangler version and lock changes under `tools/pages-publish/` are manual-review changes, not candidates for the root npm automerge gate. Do not resolve a CLI on the first invocation: install from the lock with lifecycle scripts disabled and invoke the local binary. Verify pin policy in the shared suite (TOOLCHAIN-4/5). For a Wrangler update, run `npm ci --prefix tools/pages-publish --ignore-scripts` and `./tools/pages-publish/node_modules/.bin/wrangler --version` without deployment credentials. Do not enable Pages or deploy to prove a version bump.

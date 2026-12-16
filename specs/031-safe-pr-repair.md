@@ -1,6 +1,6 @@
 # 031 • Enforce formatting and lint after push
 
-**Status:** The planner is implemented. The GitHub-only pilot is awaiting live proof; D9 stays open.
+**Status:** The GitHub-only pilot is merged to `main` ([PR #72](https://github.com/paulte/scoutgovreformat/pull/72)) and awaiting live proof. D9 stays open.
 
 Required GitHub Actions checks enforce formatting and lint after commit and push, even when the author has no local hook. For an eligible formatting-only defect, a separate trusted workflow may push an exact, reviewed-policy repair to the PR branch and request fresh verification. It never treats a working-tree fix, previous green check or skipped job as success. The pilot may write only the synthetic Markdown file on PR #70. It uses GitHub's job-scoped token, not a PAT, registered app, stored secret or Dot schedule. It cannot merge, deploy or change rules. Outside the pilot the required checks still run without writing.
 
