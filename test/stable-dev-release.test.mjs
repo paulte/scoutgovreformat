@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import {
   assertCurrentMain,
+  assertStableCandidateUnchanged,
   selectStableCandidate,
 } from '../scripts/check-stable-dev-release.mjs'
 import { checkPreviewAssets } from '../scripts/check-pages-preview.mjs'
@@ -13,6 +14,21 @@ const other = 'b'.repeat(40)
 const input = { repo, main, runId: '42' }
 const refPath = '/git/ref/heads/main'
 const envPath = '/environments/pages-dev'
+const autoPath = '/environments/pages-stable-dev'
+const policySuffix = '/deployment-branch-policies?per_page=100'
+const rulesPath = '/rules/branches/main'
+const protectedRules = [
+  { type: 'pull_request' },
+  { type: 'deletion' },
+  { type: 'non_fast_forward' },
+  {
+    type: 'required_status_checks',
+    parameters: {
+      strict_required_status_checks_policy: true,
+      required_status_checks: [{ context: 'verify', integration_id: 15368 }],
+    },
+  },
+]
 const runPath = '/actions/runs/42'
 const jobsPath = runPath + '/attempts/3/jobs?per_page=100'
 const artPath = runPath + '/artifacts?per_page=100'
@@ -37,7 +53,20 @@ const fixture = {
       custom_branch_policies: true,
     },
   },
-  [envPath + '/deployment-branch-policies?per_page=100']: {
+  [autoPath]: {
+    name: 'pages-stable-dev',
+    protection_rules: [{ type: 'branch_policy' }],
+    deployment_branch_policy: {
+      protected_branches: false,
+      custom_branch_policies: true,
+    },
+  },
+  [autoPath + policySuffix]: {
+    total_count: 1,
+    branch_policies: [{ name: 'main', type: 'branch' }],
+  },
+  [rulesPath]: protectedRules,
+  [envPath + policySuffix]: {
     total_count: 1,
     branch_policies: [{ name: 'main', type: 'branch' }],
   },
@@ -58,7 +87,11 @@ const fixture = {
 }
 const mock = (pathToChange, fields) => async (path) => {
   assert.ok(Object.hasOwn(fixture, path), 'unexpected GitHub route: ' + path)
-  return path === pathToChange ? { ...fixture[path], ...fields } : fixture[path]
+  return path === pathToChange
+    ? Array.isArray(fields)
+      ? fields
+      : { ...fixture[path], ...fields }
+    : fixture[path]
 }
 
 test('STABLE-DEV-1 only a successful ordinary verification push of the current main commit can publish', async () => {
@@ -66,6 +99,7 @@ test('STABLE-DEV-1 only a successful ordinary verification push of the current m
     source: main,
     artifact: '93',
     attempt: '3',
+    environment: 'pages-dev',
   })
   for (const bad of [
     { event: 'pull_request' },
@@ -198,7 +232,17 @@ test('STABLE-DEV-4 pipeline keeps credentials and destinations separated', () =>
   assert.match(inspect, /workflow_run\.event == 'push'/)
   assert.match(verify, /stable-dev-candidate:[\s\S]+needs: verify/)
   assert.match(pr, /--branch "pr\$PR"/)
-  assert.match(publish, /environment: pages-dev/)
+  assert.match(pr, /environment: pages-dev/)
+  assert.doesNotMatch(pr, /PAGES_STABLE_DEV_AUTO|CLOUDFLARE_STABLE_DEV_/)
+  assert.match(
+    publish,
+    /environment: \$\{\{ needs\.inspect\.outputs\.environment \}\}/,
+  )
+  assert.match(
+    publish,
+    /EXPECTED_ENVIRONMENT: \$\{\{ needs\.inspect\.outputs\.environment \}\}/,
+  )
+  assert.match(publish, /secrets\[.*'CLOUDFLARE_STABLE_DEV_API_TOKEN'/)
   assert.match(publish, /group: pages-stable-dev/)
   assert.match(publish, /cancel-in-progress: false/)
   assert.match(publish, /--branch main/)
@@ -206,7 +250,10 @@ test('STABLE-DEV-4 pipeline keeps credentials and destinations separated', () =>
   assert.match(publish, /artifact-ids:/)
   assert.match(publish, /--verify "\$SOURCE_SHA" "\$MANIFEST_SHA"/)
   assert.match(proof, /check-pages-preview\.mjs --stable-dev/)
-  assert.doesNotMatch(inspect + proof + verify, /CLOUDFLARE_(DEV_)?API_TOKEN/)
+  assert.doesNotMatch(
+    inspect + proof + verify,
+    /CLOUDFLARE_(STABLE_DEV_|DEV_)?API_TOKEN/,
+  )
   assert.doesNotMatch(workflow, /scoutgovernance\.pages\.dev|refs\/tags\//)
 })
 
@@ -222,4 +269,82 @@ test('STABLE-DEV-1 allows more setup time only for the stable Dev candidate', ()
     const block = job.split(/^  [\w-]+:/m)[0]
     assert.match(block, new RegExp(`^    timeout-minutes: ${minutes}$`, 'm'))
   }
+})
+
+test('STABLE-DEV-6 opt-in changes only the stable environment and fails closed if its policy drifts', async () => {
+  const automatic = { ...input, automatic: 'true' }
+  const selected = await selectStableCandidate(automatic, mock())
+  assert.equal(selected.environment, 'pages-stable-dev')
+  assert.equal(
+    (await selectStableCandidate({ ...input, automatic: 'false' }, mock()))
+      .environment,
+    'pages-dev',
+  )
+  await assert.rejects(
+    () => selectStableCandidate({ ...input, automatic: 'yes' }, mock()),
+    /must be true, false or unset/,
+  )
+  await assert.rejects(
+    () =>
+      selectStableCandidate(automatic, mock(autoPath, { name: 'pages-dev' })),
+    /separate pages-stable-dev/,
+  )
+  await assert.rejects(
+    () =>
+      selectStableCandidate(
+        automatic,
+        mock(autoPath, { protection_rules: [{ type: 'required_reviewers' }] }),
+      ),
+    /separate pages-stable-dev/,
+  )
+  for (const branch_policies of [
+    [{ name: 'main', type: 'tag' }],
+    [
+      { name: 'main', type: 'branch' },
+      { name: 'dev', type: 'branch' },
+    ],
+    [{ name: '*', type: 'branch' }],
+  ]) {
+    await assert.rejects(
+      () =>
+        selectStableCandidate(
+          automatic,
+          mock(autoPath + policySuffix, { branch_policies }),
+        ),
+      /Only the main branch/,
+    )
+  }
+  for (const changed of [
+    protectedRules.slice(1),
+    protectedRules.slice(0, -1),
+    [
+      ...protectedRules.slice(0, -1),
+      {
+        type: 'required_status_checks',
+        parameters: {
+          strict_required_status_checks_policy: true,
+          required_status_checks: [{ context: 'verify' }],
+        },
+      },
+    ],
+  ]) {
+    await assert.rejects(
+      () => selectStableCandidate(automatic, mock(rulesPath, changed)),
+      /protected main/,
+    )
+  }
+  await assert.rejects(
+    () =>
+      selectStableCandidate(
+        automatic,
+        mock(runPath, { event: 'pull_request' }),
+      ),
+    /successful verification push/,
+  )
+  const original = await selectStableCandidate(input, mock())
+  assert.doesNotThrow(() => assertStableCandidateUnchanged(selected, selected))
+  assert.throws(
+    () => assertStableCandidateUnchanged(selected, original),
+    /deployment mode changed/,
+  )
 })

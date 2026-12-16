@@ -23,6 +23,7 @@ jobs:
       source: ${{ steps.identity.outputs.source }}
       attempt: ${{ steps.identity.outputs.attempt }}
       manifest: ${{ steps.prove.outputs.manifest }}
+      environment: ${{ steps.identity.outputs.environment }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -37,6 +38,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+          PAGES_STABLE_DEV_AUTO: ${{ vars.PAGES_STABLE_DEV_AUTO }}
         run: node scripts/check-stable-dev-release.mjs
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -73,7 +75,7 @@ jobs:
     needs: inspect
     runs-on: ubuntu-26.04
     timeout-minutes: 8
-    environment: pages-dev
+    environment: ${{ needs.inspect.outputs.environment }}
     concurrency:
       group: pages-stable-dev
       cancel-in-progress: false
@@ -102,6 +104,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
           EXPECTED_ARTIFACT: ${{ needs.inspect.outputs.artifact }}
+          EXPECTED_ENVIRONMENT: ${{ needs.inspect.outputs.environment }}
+          PAGES_STABLE_DEV_AUTO: ${{ vars.PAGES_STABLE_DEV_AUTO }}
           SOURCE_SHA: ${{ needs.inspect.outputs.source }}
           MANIFEST_SHA: ${{ needs.inspect.outputs.manifest }}
           SOURCE_ATTEMPT: ${{ needs.inspect.outputs.attempt }}
@@ -112,14 +116,18 @@ jobs:
           node scripts/stable-dev-marker.mjs --staged
       - name: Deploy main to the separate Dev project root
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEV_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_DEV_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets[needs.inspect.outputs.environment == 'pages-stable-dev' && 'CLOUDFLARE_STABLE_DEV_API_TOKEN' || 'CLOUDFLARE_DEV_API_TOKEN'] }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets[needs.inspect.outputs.environment == 'pages-stable-dev' && 'CLOUDFLARE_STABLE_DEV_ACCOUNT_ID' || 'CLOUDFLARE_DEV_ACCOUNT_ID'] }}
           PROJECT: scoutgovernance-dev
           GH_TOKEN: ${{ github.token }}
           SOURCE_SHA: ${{ needs.inspect.outputs.source }}
           WRANGLER_SEND_METRICS: 'false'
         run: |
           set -eu
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "Deployment environment credentials are missing." >&2
+            exit 1
+          fi
           hostname=$(node scripts/check-pages-target.mjs)
           test "$hostname" = scoutgovernance-dev.pages.dev
           node scripts/check-stable-dev-release.mjs --current
@@ -156,6 +164,7 @@ jobs:
           SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
           SOURCE_ATTEMPT: ${{ needs.inspect.outputs.attempt }}
           PAGES_URL: https://scoutgovernance-dev.pages.dev/
+          PUBLISH_ENVIRONMENT: ${{ needs.inspect.outputs.environment }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
@@ -163,3 +172,4 @@ jobs:
           node scripts/check-stable-dev-release.mjs --current
           node scripts/check-pages-preview.mjs --stable-dev
           printf 'Verified stable Dev: <%s> (release %s.%s.%s)\n' "$PAGES_URL" "$SOURCE_SHA" "$SOURCE_RUN_ID" "$SOURCE_ATTEMPT" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Deployment environment: `%s`\n\n[Source verification run](https://github.com/paulte/scoutgovreformat/actions/runs/%s)\n' "$PUBLISH_ENVIRONMENT" "$SOURCE_RUN_ID" >> "$GITHUB_STEP_SUMMARY"
