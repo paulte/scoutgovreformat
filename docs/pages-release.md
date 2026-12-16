@@ -15,4 +15,8 @@ Development previews use the separate `scoutgovernance-dev` Pages project. PR 13
 - Review the PR and candidate in GitHub before approving `pages-dev`. The trusted jobs verify that the environment has required reviewers and the single allowed branch. The publish job rechecks the exact current PR and bytes, then deploys only the validated static folder with locked Wrangler. It never checks out the PR or runs its scripts with credentials. The site hostname and Direct Upload project are checked before publishing. Cloudflare receives only the five release files, never the GitHub manifest, tests, source modules or pasted records.
 - A final credential-free job checks the real HTTPS bytes, response privacy headers and a synthetic paste. The run summary links the verified alias; a new head needs fresh verification and approval. Dev previews are not a required merge check today. Prove a pilot and implement an independently bound exact-head status before considering that policy. Forks still get normal verification, but never publish through this workflow.
 
+## Finding a preview
+
+Passing `verify` alone does not mean a preview is live. Open **Actions → Publish reviewed PR preview**, find the run for the PR’s current commit, and review the `pages-dev` deployment request. After approval and the hosted checks, use the preview URL in that run’s summary. If a new commit lands on the PR, wait for its own preview before reviewing it. Use a synthetic report only.
+
 Related: [verified delivery](../specs/015-verified-delivery.md), [artifact format](../specs/016-reproducible-release.md) and [debt](debt.md).
