@@ -32,6 +32,7 @@ test('built offline list skin fits the viewport and retains readable urgency and
         await page.evaluate(() => {
           const section = document.createElement('section')
           section.className = 'governance-timeline'
+          section.id = 'skin-test-fixture'
           const scroller = document.createElement('article')
           scroller.className = 'timeline-scroll'
           const table = document.createElement('table')
@@ -55,7 +56,7 @@ test('built offline list skin fits the viewport and retains readable urgency and
           document.querySelector('main').append(section)
         })
 
-        const scroller = page.locator('.timeline-scroll')
+        const scroller = page.locator('#skin-test-fixture .timeline-scroll')
         const scrolls = await scroller.evaluate(
           (el) => el.scrollWidth > el.clientWidth,
         )
@@ -66,12 +67,12 @@ test('built offline list skin fits the viewport and retains readable urgency and
         )
         assert.equal(
           await page
-            .locator('.timeline-table th')
+            .locator('#skin-test-fixture .timeline-table th')
             .evaluate((el) => getComputedStyle(el).position),
           'sticky',
         )
         const paints = await page
-          .locator('.timeline-table tbody tr')
+          .locator('#skin-test-fixture .timeline-table tbody tr')
           .evaluateAll((rows) =>
             rows.map((row) => {
               const { color, backgroundColor } = getComputedStyle(row)
