@@ -3,6 +3,7 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { parseScoutTable } from '../site/scout-table.mjs'
 import { buildSnapshot } from '../site/scout-model.mjs'
+import { explainEntry } from '../site/timeline-view.mjs'
 import {
   buildTimeline,
   classifyWindow,
@@ -98,11 +99,13 @@ test('REPORT-3/5 shared renewals survive cutoff and preserve roles and identity'
       '01/03/2027',
     ],
   ])
-  const { rows } = buildTimeline(source, '2027-02-20')
+  const { asOf, rows } = buildTimeline(source, '2027-02-20')
+  assert.equal(asOf, '2027-02-20')
   const safety = rows.filter(
     (r) => r.requirement === 'Safety' && r.kind === 'Renewal',
   )
   assert.equal(safety.length, 2)
+  assert.equal(safety[0].basis, 'Safety Expiry from the pasted evidence')
   assert.deepEqual(safety.find((r) => r.number === '007').sourceRows, [1, 2])
   assert.equal(safety.find((r) => r.number === '007').unit, 'Unit')
   assert.ok(!rows.some((r) => r.requirement === 'Declaration'))
@@ -205,4 +208,15 @@ test('REPORT-3 cutoff is inclusive and invalid dates require review', () => {
     ),
   )
   assert.ok(!cutoff.rows.some((r) => r.requirement === 'Safety'))
+})
+
+test('report provenance bounds visible appointment references', () => {
+  assert.equal(
+    explainEntry({ basis: 'Role start date + 30 days', sourceRows: [4] }),
+    'Role start date + 30 days. Pasted appointment row 4.',
+  )
+  assert.equal(
+    explainEntry({ basis: 'Expiry evidence', sourceRows: [1, 2, 3, 4, 5, 6, 7] }),
+    'Expiry evidence. Pasted appointment rows 1, 2, 3, 4, 5 and 2 more.',
+  )
 })

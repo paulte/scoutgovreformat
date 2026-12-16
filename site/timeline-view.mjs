@@ -14,7 +14,33 @@ const el = (id) => document.getElementById(id)
 const size = 50
 const compare = (a, b) =>
   typeof a === 'number' ? a - b : a.localeCompare(b, 'en-GB')
-export function renderTimeline({ rows, review }) {
+export function explainEntry({ basis, sourceRows }) {
+  const shown = sourceRows.slice(0, 5)
+  const extra = sourceRows.length - shown.length
+  return (
+    basis +
+    '. Pasted appointment ' +
+    (sourceRows.length === 1 ? 'row ' : 'rows ') +
+    shown.join(', ') +
+    (extra ? ' and ' + extra + ' more' : '') +
+    '.'
+  )
+}
+export function renderTimeline({ asOf, rows, review }, imported, fingerprint) {
+  const provenance = el('report-provenance')
+  provenance.textContent =
+    'As of ' +
+    asOf +
+    ' · Ruleset SHA-256 ' +
+    fingerprint.slice(0, 12) +
+    ' · ' +
+    imported +
+    ' imported appointment rows · ' +
+    rows.length +
+    ' timeline entries · ' +
+    review.length +
+    ' needs-review entries'
+  provenance.title = 'Full ruleset SHA-256: ' + fingerprint
   const table = el('timeline')
   const head = table.createTHead().insertRow()
   const body = table.createTBody()
@@ -40,10 +66,19 @@ export function renderTimeline({ rows, review }) {
     for (const row of matches.slice(start, end)) {
       const tr = body.insertRow()
       tr.dataset.urgency = row.window.color
-      for (const [, get] of headings) {
+      for (const [label, get] of headings) {
         const td = tr.insertCell()
         td.dir = 'auto'
         td.textContent = String(get(row))
+        if (label === 'Requirement') {
+          const details = document.createElement('details')
+          const summary = document.createElement('summary')
+          summary.textContent = 'Basis'
+          const evidence = document.createElement('span')
+          evidence.textContent = explainEntry(row)
+          details.append(summary, evidence)
+          td.append(details)
+        }
       }
     }
     el('count').textContent =
