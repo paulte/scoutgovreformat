@@ -44,8 +44,18 @@ test('INSPECT-2/3 accepts a leading banner without a thead and retains the first
 
 test('INSPECT-2/3 explains missing columns, duplicate headers, empty results and row widths', () => {
   assert.throws(
-    () => parseScoutTable(grouped.replace('>Role<', '>Wrong<')),
-    /Missing: Role/,
+    () => parseScoutTable(grouped.replace('>Number<', '>Wrong<')),
+    {
+      message:
+        'Missing column(s): Number. Check that all the options above are selected, then run the report again. Copy the whole table and paste it here.',
+    },
+  )
+  assert.throws(
+    () =>
+      parseScoutTable(
+        grouped.replace('>Number<', '>Wrong<').replace('>Role<', '>Other<'),
+      ),
+    /^Error: Missing column\(s\): Role, Number\./,
   )
   assert.throws(
     () => parseScoutTable(grouped.replace('>Email<', '>name<')),
@@ -69,11 +79,11 @@ test('INSPECT-1 describes automatic clipboard inspection without a second button
     new URL('../site/index.html', import.meta.url),
     'utf8',
   )
-  assert.match(html, /checked automatically when you paste/)
+  assert.match(html, /checks the data and shows your timeline automatically/)
   assert.doesNotMatch(html, /<button[^>]+id="inspect"/)
   assert.match(
     html,
-    /<textarea id="paste" aria-describedby="paste-instructions"/,
+    /<textarea id="paste" aria-describedby="paste-instructions paste-privacy"/,
   )
 })
 

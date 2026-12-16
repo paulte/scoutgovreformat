@@ -121,7 +121,7 @@ export function parseScoutTable(input) {
     }
   }
   if (!header)
-    throw new InputError('Could not identify the Scouts column headers. Missing: '+closest.join(', ')+'. Copy the whole table and try again.')
+    throw new InputError('Missing column(s): '+closest.join(', ')+'. Check that all the options above are selected, then run the report again. Copy the whole table and paste it here.')
   if (labels.some(label=>!label) || new Set(labels).size!==labels.length)
     throw new InputError('The column headers contain a blank or duplicate name.')
   if (!head.length) body.splice(0,headerIndex+1)

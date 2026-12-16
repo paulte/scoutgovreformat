@@ -503,7 +503,11 @@ async function exercise(browser, url, offline) {
     [html.replace('<td></td>', '<td colspan="2"></td>'), /does not match/],
     [
       '<table><tr><td>x</td></tr></table>',
-      /Could not identify the Scouts column headers/,
+      /Missing column\(s\):.*Check that all the options above are selected, then run the report again/,
+    ],
+    [
+      html.replace('>Number<', '>Other<'),
+      /Missing column\(s\): Number\. Check that all the options above are selected, then run the report again/,
     ],
     ['x'.repeat(12 * 1024 * 1024 + 1), /too large/],
     [
