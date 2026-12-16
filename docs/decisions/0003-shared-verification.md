@@ -6,4 +6,4 @@ Developers and AI contributors need to reproduce a failed PR check without pushi
 
 New automated checks must be reachable from that command. A focused local run helps debugging but cannot replace the complete suite. Setup can vary by operating system. Lock dependencies, verify downloaded tools and test the built offline file as well as the HTTP app. GitHub permissions, branch settings and deployment remain separate operational controls.
 
-The trade-off is a browser download and longer local checks. Chromium gives repeatable coverage on Linux and macOS. This does not establish compatibility with all browsers or verify a future hosting configuration.
+The trade-off is a browser download and longer local checks. Chromium gives repeatable coverage for both editions, and focused WebKit coverage runs in the required Linux gate. The separate macOS smoke provides an additional OS check without gating merges or deployments. This does not establish compatibility with all browsers or verify a future hosting configuration.

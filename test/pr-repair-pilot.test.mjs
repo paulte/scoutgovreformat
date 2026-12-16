@@ -228,7 +228,7 @@ test('repair handoff times out or rejects the wrong immutable parent', async () 
   assert.deepEqual(wrongParent.sleeps, [])
 })
 
-test('write job is separate and dispatch runs both OS checks but never preview', async () => {
+test('write job is separate and dispatch runs dual-browser verification but never preview', async () => {
   const read = (path) => readFile(new URL(path, import.meta.url), 'utf8')
   const [workflow, verify, script] = await Promise.all([
     read('../.github/workflows/pr-format-pilot.yml'),
@@ -243,7 +243,7 @@ test('write job is separate and dispatch runs both OS checks but never preview',
   assert.match(script, /expectedHeadOid: prior/)
   assert.equal(
     verify.match(/test "\$GITHUB_SHA" = "\$EXPECTED_HEAD"/g)?.length,
-    2,
+    1,
   )
   assert.match(verify, /head\.ref != 'test\/scout-format-webhook-proof'/)
   assert.match(verify, /workflow_dispatch' && inputs\.repair_head != ''/)

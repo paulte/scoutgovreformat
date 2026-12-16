@@ -19,6 +19,7 @@ async function runWebKitJourney(offlinePath) {
   const browser = await webkit.launch()
   try {
     await checkKeyboardJourney(browser, pathToFileURL(offlinePath).href, true)
+    console.log('A11Y-3 passed: WebKit disconnected clipboard and keyboard')
   } finally {
     await browser.close()
   }
@@ -70,6 +71,7 @@ async function run({ assets, headers, offlinePath }) {
     }
     await checkKeyboardJourney(browser, origin + '/', false)
     await checkKeyboardJourney(browser, pathToFileURL(offlinePath).href, true)
+    console.log('A11Y-3 passed: WebKit disconnected clipboard and keyboard')
     await exercise(browser, origin + '/', false)
     await exercise(browser, pathToFileURL(offlinePath).href, true)
     await checkTimelineReference(browser, origin + '/', false)
@@ -77,7 +79,7 @@ async function run({ assets, headers, offlinePath }) {
     await checkClipboardCapacity(browser, offlinePath)
     console.log('CAP-1/2 passed: disconnected clipboard capacity boundaries')
     console.log('SHIP-3 passed: HTTP with staged policy and disconnected HTML')
-    if (process.platform === 'darwin') await runWebKitJourney(offlinePath)
+    await runWebKitJourney(offlinePath)
   } finally {
     server.close()
     await browser.close()

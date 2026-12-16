@@ -69,7 +69,7 @@ jobs:
                 (event && event.head_sha !== sha)) {
               return stop('PR changed or is not eligible.');
             }
-            const checkNames = ['verify', 'verify-macos'];
+            const checkNames = ['verify'];
             const { data: rules } = await github.request(
               'GET /repos/{owner}/{repo}/rules/branches/{branch}', { ...repo, branch: 'main' });
             if (!Array.isArray(rules) || !rules.some(r => r.type === 'pull_request') ||
@@ -77,7 +77,7 @@ jobs:
                   r.parameters?.strict_required_status_checks_policy === true &&
                   checkNames.every(name => r.parameters.required_status_checks?.some(c =>
                     c.context === name && c.integration_id === 15368)))) {
-              return stop('No active strict Linux and macOS GitHub Actions requirements on main.');
+              return stop('No active strict GitHub Actions verify requirement on main.');
             }
             const { data: comparison } = await github.rest.repos.compareCommitsWithBasehead({
               ...repo, basehead: `${base}...${sha}` });
