@@ -17,6 +17,6 @@ Development previews use the separate `scoutgovernance-dev` Pages project. PR 13
 
 ## Finding a preview
 
-Passing `verify` alone does not mean a preview is live. Open **Actions → Publish PR preview**, find the run for the PR’s current commit, and review the `pages-dev` deployment request. After approval and the hosted checks, use the preview URL in that run’s summary. If a new commit lands on the PR, wait for its own preview before reviewing it. Use a synthetic report only.
+Passing `verify` alone does not mean a preview is live. Open **Actions → Publish reviewed PR preview**, find the run for the PR’s current commit, and review the `pages-dev` deployment request. After approval and the hosted checks, use the preview URL in that run’s summary. If a new commit lands on the PR, wait for its own preview before reviewing it. Use a synthetic report only.
 
 Related: [verified delivery](../specs/015-verified-delivery.md), [artifact format](../specs/016-reproducible-release.md) and [debt](debt.md).
