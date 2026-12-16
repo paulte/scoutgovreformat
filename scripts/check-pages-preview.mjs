@@ -19,11 +19,14 @@ export async function checkPreviewAssets(address, stage, request = fetch) {
     throw Error('Expected a fixed HTTPS Scout Governance Pages hostname.')
   for (const [path, { body }] of stage.assets) {
     const url = new URL(htmlRoutes.get(path) ?? path, address)
-    const response = await request(url, { redirect: 'error' }).catch((cause) => {
+    let response
+    try {
+      response = await request(url, { redirect: 'error' })
+    } catch (cause) {
       throw Error(path + ': could not fetch hosted route ' + url.pathname, {
         cause,
       })
-    })
+    }
     assert.equal(response.status, 200, path + ': expected the hosted asset')
     for (const [name, expected] of Object.entries(stage.headers)) {
       assert.equal(response.headers.get(name), expected, path + ': ' + name)
