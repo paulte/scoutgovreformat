@@ -61,6 +61,8 @@ test('DELIVERY-2 hosted preview checks exact HTTPS assets and privacy controls',
     assets: new Map([
       ['/index.html', { body }],
       ['/offline.html', { body }],
+      ['/style.css', { body }],
+      ['/app.bundle.mjs', { body }],
     ]),
     headers: {
       'content-security-policy': "default-src 'none'",
@@ -73,7 +75,17 @@ test('DELIVERY-2 hosted preview checks exact HTTPS assets and privacy controls',
     assert.equal(init.redirect, 'error')
     return new Response(body, { headers: stage.headers })
   })
-  assert.deepEqual(visited, ['/', '/offline.html'])
+  assert.deepEqual(visited, ['/', '/offline', '/style.css', '/app.bundle.mjs'])
+  await assert.rejects(
+    () =>
+      checkPreviewAssets(address, stage, async (url) => {
+        if (url.pathname === '/offline') {
+          throw new TypeError('unexpected redirect')
+        }
+        return new Response(body, { headers: stage.headers })
+      }),
+    /offline\.html: could not fetch hosted route \/offline/,
+  )
   await assert.rejects(
     () => checkPreviewAssets(address, stage, async () => new Response(body)),
     /content-security-policy/,
