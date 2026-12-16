@@ -7,12 +7,14 @@
 
 ## Review evidence for the current commit
 
-- Head SHA and Sourcery review or check link:
-- Inline findings: link each reply posted on this PR, or state that the completed review had no findings. Mark genuine unresolved items separately.
+- Head SHA and applicable review or check links: CodeQL, dependency or other security checks, Sourcery and other configured bots.
+- Inline findings: link each reply posted on this PR, or state that the completed review had no findings. Mark genuine unresolved items separately. Link the owner, next step and closure test from an issue or open debt entry (reuse its ID if one exists); escalate unresolved security findings privately.
 - After fixes: link fresh required checks and record the review outcome on the new head.
-- If Sourcery is pending, skipped or unavailable, say so explicitly. Don't report that review as passed or the PR as review-complete.
+- If any review or scan is pending, skipped or unavailable, say so explicitly. Don't report that review as passed or the PR as review-complete.
 
-## Architecture and decision changes
+## Principles, architecture and decision changes
+
+- Link updates for policy, component or trust-boundary changes and durable decisions where relevant, or say “No related change.”
 
 ## Technical debt validation
 
