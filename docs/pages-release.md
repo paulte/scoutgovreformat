@@ -17,7 +17,7 @@ Development previews use the separate `scoutgovernance-dev` Pages project. PR 13
 
 ## Finding a preview
 
-Passing `verify` alone does not mean a preview is live. **Keep the PR open until its preview is verified.** If it merges first, the preview workflow will not publish it. Open **Actions → Publish reviewed PR preview**, find the run for the PR’s current commit, and review the `pages-dev` deployment request. After approval and the hosted checks, use the preview URL in that run’s summary. If a new commit lands on the PR, wait for its own preview before reviewing it. Use a synthetic report only.
+Passing `verify` alone does not mean a preview is live. **Keep the PR open until its preview is verified.** If it merges first, the preview workflow will not publish it. When initial inspection can independently confirm the exact PR is closed, it reports a no-op and never asks for approval. A missing or ambiguous identity without confirmed closure is still a failure. Open **Actions → Publish reviewed PR preview**, find the run for the PR’s current commit, and review the `pages-dev` deployment request. After approval and the hosted checks, use the preview URL in that run’s summary. If a new commit lands on the PR, wait for its own preview before reviewing it. Use a synthetic report only.
 
 The hosted check reads `/` and `/offline` directly because [Cloudflare Pages serves HTML at extensionless routes](https://developers.cloudflare.com/pages/configuration/serving-pages/#route-matching). Redirects from those routes are still rejected. The staged offline file is still named `offline.html`.
 
