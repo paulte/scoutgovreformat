@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
 import { chromium, webkit } from 'playwright'
 import { createServer } from 'node:http'
 import { checkClipboardCapacity } from './benchmark-clipboard.mjs'
@@ -236,6 +234,15 @@ async function exercise(browser, url, offline) {
       { html, plain, clearImmediately },
     )
   }
+  const quickFilter = (heading) =>
+    page.getByRole('combobox', { name: 'Filter ' + heading, exact: true })
+  async function searchFilter(heading) {
+    await quickFilter(heading).selectOption('search')
+    return page.getByRole('searchbox', {
+      name: 'Search ' + heading,
+      exact: true,
+    })
+  }
   async function inspect() {
     await page.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'))
     // INSPECT-1/2: paste alone runs the worker and locates the real header.
@@ -247,7 +254,7 @@ async function exercise(browser, url, offline) {
       await page.locator('#name').textContent(),
       /validated: 2 rows and 6 columns\. 2 people identified/,
     )
-    assert.equal(await page.locator('tbody td').count(), 18)
+    assert.equal(await page.locator('tbody td').count(), 16)
     assert.equal(
       await page
         .getByRole('cell', { name: '<b>' + marker + '</b>', exact: true })
@@ -304,19 +311,11 @@ async function exercise(browser, url, offline) {
     0,
   )
   const provenance = page.locator('#report-provenance')
-  const rulesHash = createHash('sha256')
-    .update(
-      readFileSync(new URL('../site/governance-rules.json', import.meta.url)),
-    )
-    .digest('hex')
   const reportCounts = await provenance.textContent()
   assert.match(reportCounts, /As of 2026-12-16/)
-  assert.ok(reportCounts.includes(rulesHash.slice(0, 12)))
   assert.match(reportCounts, /2 imported appointment rows · 2 timeline entries/)
-  assert.equal(
-    await provenance.getAttribute('title'),
-    'Full ruleset SHA-256: ' + rulesHash,
-  )
+  assert.doesNotMatch(reportCounts, /ruleset|sha-256/i)
+  assert.equal(await provenance.getAttribute('title'), null)
   const basis = page.locator('#timeline tbody summary').first()
   await basis.focus()
   await basis.press('Enter')
@@ -327,29 +326,34 @@ async function exercise(browser, url, offline) {
   const headings = [
     'Governance type',
     'Requirement',
-    'Source column',
     'Due Window',
     'Single Unit',
     'Name',
     'Email',
     'How far away',
-    'Basis',
+    'Explanation',
   ]
   assert.deepEqual(
     await page.locator('thead th button').allTextContents(),
     headings,
   )
   for (const heading of headings) {
-    const filter = page.getByRole('searchbox', {
-      name: 'Filter ' + heading,
-      exact: true,
-    })
-    assert.equal(await filter.getAttribute('placeholder'), 'Filter…')
+    const dropdown = quickFilter(heading)
+    assert.equal(
+      await dropdown.locator('option').first().textContent(),
+      'Filter…',
+    )
+    assert.ok((await dropdown.locator('option').count()) > 2)
+    await dropdown.selectOption('choice-0')
+    assert.equal(await page.locator('th[data-filter-active]').count(), 1)
+    assert.ok((await page.locator('tbody tr').count()) > 0)
+    const filter = await searchFilter(heading)
+    assert.equal(await filter.getAttribute('placeholder'), 'Search…')
     await filter.fill('no-synthetic-match')
     assert.equal(await page.locator('tbody tr').count(), 0)
     assert.equal(await page.locator('th[data-filter-active]').count(), 1)
     assert.equal(await provenance.textContent(), reportCounts)
-    await filter.fill('')
+    await dropdown.selectOption('')
     assert.equal(await page.locator('th[data-filter-active]').count(), 0)
     const sort = page.getByRole('button', { name: heading, exact: true })
     await sort.focus()
@@ -364,12 +368,8 @@ async function exercise(browser, url, offline) {
       'descending',
     )
   }
-  await page
-    .getByRole('searchbox', { name: 'Filter Name', exact: true })
-    .fill('Zed')
-  await page
-    .getByRole('searchbox', { name: 'Filter Requirement', exact: true })
-    .fill('Declaration')
+  await quickFilter('Name').selectOption({ label: 'Zed Example' })
+  await quickFilter('Requirement').selectOption({ label: 'Declaration' })
   assert.equal(await page.locator('th[data-filter-active]').count(), 2)
   assert.equal(await page.locator('#timeline tbody tr').count(), 1)
   await page.getByRole('button', { name: 'Clear filters' }).click()
@@ -448,9 +448,7 @@ async function exercise(browser, url, offline) {
   await page.waitForFunction(() => Boolean(window.releaseDebugResult))
   await page.evaluate(() => window.releaseDebugResult())
   await page.locator('#workspace').waitFor({ state: 'visible' })
-  await page
-    .getByRole('searchbox', { name: 'Filter Name', exact: true })
-    .fill(marker)
+  await (await searchFilter('Name')).fill(marker)
   const log = (await lines.allTextContents()).map((line) => {
     const [stamp, message] = line.split(' INFO ')
     assert.equal(new Date(stamp).toISOString(), stamp)
@@ -513,9 +511,7 @@ async function exercise(browser, url, offline) {
   await page.click('#clear')
   await debugOff()
   await inspect()
-  await page
-    .getByRole('searchbox', { name: 'Filter Name', exact: true })
-    .fill(marker)
+  await (await searchFilter('Name')).fill(marker)
   assert.equal(
     await page.locator('#timeline tbody td').count(),
     headings.length,
@@ -534,7 +530,7 @@ async function exercise(browser, url, offline) {
   // SCOUT-1: literal HTML can arrive as plain text or be entered directly.
   await paste('', html)
   await page.locator('#workspace').waitFor({ state: 'visible' })
-  assert.equal(await page.locator('article td').count(), 18)
+  assert.equal(await page.locator('article td').count(), 16)
   await page.click('#clear')
   await cleared()
   await page.fill('#paste', html)

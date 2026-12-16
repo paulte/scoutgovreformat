@@ -93,7 +93,7 @@ export async function checkTimelineReference(browser, url, offline) {
     assert.equal(await rows.locator('td > details[open]').count(), 0)
     assert.deepEqual(
       await basis.locator(':scope > summary').allTextContents(),
-      expected.map(() => 'Basis'),
+      expected.map(() => 'Explanation'),
     )
     assert.deepEqual(
       await rows.evaluateAll((items) =>
@@ -140,18 +140,23 @@ export async function checkTimelineReference(browser, url, offline) {
         .evaluateAll((dates) => dates.map((date) => date.dateTime)),
       ['2026-07-03', '2026-04-03', '2026-01-01', '2025-12-31', '2025-12-31'],
     )
-    const dueFilter = table.getByRole('searchbox', {
+    const duePicker = table.getByRole('combobox', {
       name: 'Filter How far away',
-      exact: true,
+    })
+    await duePicker.selectOption({ label: '03/04/2026 92 days away' })
+    assert.equal(await rows.count(), 1)
+    await duePicker.selectOption('search')
+    const dueFilter = table.getByRole('searchbox', {
+      name: 'Search How far away',
     })
     await dueFilter.fill('03/04/2026')
     assert.equal(await rows.count(), 1)
     await dueFilter.fill('92 days away')
     assert.equal(await rows.count(), 1)
-    await dueFilter.clear()
+    await duePicker.selectOption('')
     await table
-      .getByRole('searchbox', { name: 'Filter Name' })
-      .fill('Alex Example')
+      .getByRole('combobox', { name: 'Filter Name' })
+      .selectOption({ label: 'Alex Example' })
     assert.deepEqual(await cells(), expected.slice(0, 2))
     assert.equal(await page.locator('#paste').inputValue(), '')
     assert.deepEqual(network, [])
