@@ -3,6 +3,7 @@ import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
 import { readStage } from './shipped-files.mjs'
 import { checkTimelineReference } from './timeline-reference.mjs'
+import { proveStableMarker, stableReleaseId } from './stable-dev-marker.mjs'
 
 // Cloudflare Pages serves these HTML files at extensionless routes.
 const htmlRoutes = new Map([
@@ -55,9 +56,16 @@ if (
   const [mode] = process.argv.slice(2)
   if (mode !== undefined && mode !== '--stable-dev')
     throw Error('Unknown hosted Pages proof mode.')
+  const stage = readStage('dist/release')
+  if (mode === '--stable-dev') {
+    const { SOURCE_SHA, SOURCE_RUN_ID, SOURCE_ATTEMPT } = process.env
+    const id = stableReleaseId(SOURCE_SHA, SOURCE_RUN_ID, SOURCE_ATTEMPT)
+    await proveStableMarker(address, stage.assets.get('/index.html').body, id)
+    console.log('Verified stable Dev release marker: ' + id)
+  }
   await checkPreviewAssets(
     address,
-    readStage('dist/release'),
+    stage,
     fetch,
     mode === '--stable-dev' ? 'stable-dev' : 'pr',
   )

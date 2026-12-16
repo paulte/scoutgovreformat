@@ -65,6 +65,7 @@ test('STABLE-DEV-1 only a successful ordinary verification push of the current m
   assert.deepEqual(await selectStableCandidate(input, mock()), {
     source: main,
     artifact: '93',
+    attempt: '3',
   })
   for (const bad of [
     { event: 'pull_request' },

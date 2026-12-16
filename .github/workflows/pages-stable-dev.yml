@@ -21,6 +21,7 @@ jobs:
     outputs:
       artifact: ${{ steps.identity.outputs.artifact }}
       source: ${{ steps.identity.outputs.source }}
+      attempt: ${{ steps.identity.outputs.attempt }}
       manifest: ${{ steps.prove.outputs.manifest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -48,6 +49,8 @@ jobs:
         id: prove
         env:
           SOURCE_SHA: ${{ steps.identity.outputs.source }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+          SOURCE_ATTEMPT: ${{ steps.identity.outputs.attempt }}
         run: |
           set -eu
           node --input-type=module -e "import { checkRuntime } from './scripts/check-runtime.mjs'; checkRuntime()"
@@ -55,6 +58,7 @@ jobs:
           npm run setup
           manifest=$(sha256sum dist/release-manifest.json | cut -d ' ' -f 1)
           node scripts/release-artifact.mjs --verify "$SOURCE_SHA" "$manifest"
+          node scripts/stable-dev-marker.mjs --staged
           node scripts/browser.mjs --stage dist/release
           node scripts/release-artifact.mjs --verify "$SOURCE_SHA" "$manifest"
           printf 'manifest=%s\n' "$manifest" >> "$GITHUB_OUTPUT"
@@ -100,10 +104,12 @@ jobs:
           EXPECTED_ARTIFACT: ${{ needs.inspect.outputs.artifact }}
           SOURCE_SHA: ${{ needs.inspect.outputs.source }}
           MANIFEST_SHA: ${{ needs.inspect.outputs.manifest }}
+          SOURCE_ATTEMPT: ${{ needs.inspect.outputs.attempt }}
         run: |
           set -eu
           node scripts/check-stable-dev-release.mjs --recheck
           node scripts/release-artifact.mjs --verify "$SOURCE_SHA" "$MANIFEST_SHA"
+          node scripts/stable-dev-marker.mjs --staged
       - name: Deploy main to the separate Dev project root
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEV_API_TOKEN }}
@@ -147,6 +153,8 @@ jobs:
         env:
           SOURCE_SHA: ${{ needs.inspect.outputs.source }}
           MANIFEST_SHA: ${{ needs.inspect.outputs.manifest }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+          SOURCE_ATTEMPT: ${{ needs.inspect.outputs.attempt }}
           PAGES_URL: https://scoutgovernance-dev.pages.dev/
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -154,4 +162,4 @@ jobs:
           node scripts/release-artifact.mjs --verify "$SOURCE_SHA" "$MANIFEST_SHA"
           node scripts/check-stable-dev-release.mjs --current
           node scripts/check-pages-preview.mjs --stable-dev
-          printf 'Verified stable Dev: <%s> (main %s)\n' "$PAGES_URL" "$SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Verified stable Dev: <%s> (release %s.%s.%s)\n' "$PAGES_URL" "$SOURCE_SHA" "$SOURCE_RUN_ID" "$SOURCE_ATTEMPT" >> "$GITHUB_STEP_SUMMARY"
