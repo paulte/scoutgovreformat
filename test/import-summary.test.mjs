@@ -46,10 +46,7 @@ test('DEBUG-3/5 deduplicates people, roles and scoped teams while ingesting rows
     unlinked: 1,
     units: 2,
     teams: 2,
-    groups: 2,
-    districts: 2,
     unscopedTeams: 1,
-    unscopedGroups: 1,
     roles: [
       { label: 'Team Member', people: 2, appointments: 4 },
       { label: 'Trustee', people: 1, appointments: 1 },
@@ -68,8 +65,8 @@ test('DEBUG-5 missing or ambiguous location headings are not inferred', () => {
   ])
   summary.add(['007', 'Unit', 'Team', 'Two names', 'Second'], { number: '007' })
   assert.equal(summary.result().units, 1)
-  assert.equal(summary.result().groups, null)
-  assert.equal(summary.result().districts, null)
+  assert.equal(Object.hasOwn(summary.result(), 'groups'), false)
+  assert.equal(Object.hasOwn(summary.result(), 'districts'), false)
 })
 
 test('DEBUG-3/5 controls and lengths are bounded and role list is capped', () => {

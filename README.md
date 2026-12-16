@@ -3,20 +3,20 @@
 ## Import from Scouts
 
 1. On **scouts.org.uk**, open the table you want and choose **Copy to Clipboard**.
-2. Paste into **Paste your Scouts table**, then select **Inspect pasted data**. The app checks for the real column headers and consistent rows before showing a preview.
+2. Paste into **Paste your Scouts table**, and inspection starts automatically. The app checks for the real column headers and consistent rows before showing a preview.
 3. Search the rows and choose which columns to show. Search includes hidden columns. This view does not export records.
 
 Use **Try sample data** to practise with fictional rows. Use only synthetic examples in issues and support. For sensitive records, use the reviewed offline edition disconnected. See [clipboard import](specs/011-scouts-clipboard.md) and [Inspect validation](specs/012-inspect-pasted-data.md).
 
 ### Inspect people, roles and evidence
 
-After **Inspect pasted data**, open **Data structure**. Select a source row and choose **Show row**. The first data row is 1. This view includes original values from hidden columns and rows outside the preview filter. Keep it closed when sharing your screen.
+Once the paste is validated, open **Data structure**. Select a source row and choose **Show row**. The first data row is 1. This view includes original values from hidden columns and rows outside the preview filter. Keep it closed when sharing your screen.
 
 Use **Next role for this person** to compare observations linked by membership number. Rows without a number stay unlinked. **Next row with issues** cycles through flagged rows. Compare conflicting evidence with its source before drawing conclusions. A blank value differs from a column the report never supplied. The inspector makes no eligibility decisions. See [spec 027](specs/027-model-inspector.md).
 
 ### Check the inspection steps
 
-Choose **Enable debug** before pasting or using **Try sample data**. A paste reports its size; choose **Inspect pasted data** to start validating and importing. The same on-screen log shows sampled names and running totals during import, then verified row/column counts and a source summary at the bottom. Unit, team, group and district counts describe what the source supplied, not compliance. Disable Debug before screen sharing. It writes no files or console output. Turning it off, clearing, navigating or replacing the paste erases earlier source details. See [spec 023](specs/023-inspection-debug.md).
+Choose **Enable debug** before pasting or using **Try sample data**. Pasting starts validation immediately, with Debug on or off. With Debug on, the screen log reports the paste size, sampled names and running totals, then how many rows were absorbed and how long that took. The bottom summary reports the full source. Unit and scoped-team counts describe what the source supplied, not compliance. Disable Debug before screen sharing. It writes no files or console output. Turning it off, clearing, navigating or replacing the paste erases earlier source details. See [spec 023](specs/023-inspection-debug.md).
 
 Debug starts off. The panel keeps the latest 50 lines in this tab. **Disable debug** erases the log while keeping the preview. **Clear data** also removes the preview and switches debug off. See [the diagnostics decision](docs/decisions/0006-private-debug.md).
 

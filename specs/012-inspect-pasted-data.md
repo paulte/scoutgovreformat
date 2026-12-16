@@ -2,7 +2,7 @@
 
 ## User need
 
-Users copy a table on scouts.org.uk and paste it into this app. **Inspect pasted data** checks the paste before showing a preview. A grouped header such as Welcome Activities is not a column header and must not become data.
+Users copy a table on scouts.org.uk and paste it into this app. The app checks the paste automatically before showing a preview. A grouped header such as Welcome Activities is not a column header and must not become data.
 
 ## Scope and example
 
@@ -10,10 +10,10 @@ Validate a single HTML table from the clipboard, not an individual's eligibility
 
 ## Acceptance criteria
 
-- INSPECT-1: Pasting captures the input in memory and shows that it is ready, without parsing or revealing rows until **Inspect pasted data** is activated. Clear and page navigation discard a staged paste. The synthetic sample still opens directly.
+- INSPECT-1: Pasting starts one cancellable worker inspection immediately in either Debug mode. Keep focus in the paste field; announce progress and results without showing rows until validation passes. A new paste, Clear, or page navigation cancels stale work. Typing text into the field does not parse it; paste literal HTML from the clipboard instead. The synthetic sample still runs directly.
 - INSPECT-2: Find the real column header by Name, Role, Number and Start Date (ignoring case, column order and repeated whitespace). Ignore decorative/grouped headers. Without a header section, look for the first matching row within the first 12 table rows. Preserve the order of additional columns.
 - INSPECT-3: A valid paste shows a row and column count, then unlocks the preview. Empty input, a non-HTML paste, a missing/duplicate/blank header, no data rows, or inconsistent/merged data cells show a structural error rather than a preview. Do not include personal values in errors.
-- INSPECT-4: Keep the single-row fixture for boundary tests. In the larger synthetic table, retain all 79 role rows across 36 columns, including repeated membership numbers and empty cells. Test the button workflow in the required browser suite over HTTP and in disconnected mode. Do not persist or send paste content.
+- INSPECT-4: Keep the single-row fixture for boundary tests. In the larger synthetic table, retain all 79 role rows across 36 columns, including repeated membership numbers and empty cells. Test the paste-only workflow in the required browser suite over HTTP and in disconnected mode. Do not persist or send paste content.
 
 ## Assumptions and open questions
 
