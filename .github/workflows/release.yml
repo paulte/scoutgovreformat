@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      repair_head:
+        description: Expected exact SHA for the disposable formatting pilot only
+        type: string
 permissions:
   contents: read
 concurrency:
@@ -16,6 +20,15 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 12
     steps:
+      - name: Require exact formatting pilot head
+        if: github.event_name == 'workflow_dispatch' && inputs.repair_head != ''
+        env:
+          EXPECTED_HEAD: ${{ inputs.repair_head }}
+        run: |
+          set -eu
+          test "$GITHUB_REPOSITORY" = 'paulte/scoutgovreformat'
+          test "$GITHUB_REF" = 'refs/heads/test/scout-format-webhook-proof'
+          test "$GITHUB_SHA" = "$EXPECTED_HEAD"
       - name: Require verification to be enabled
         if: vars.ACTIONS_SPEND_BLOCKED != 'true'
         run: |
@@ -30,10 +43,22 @@ jobs:
           package-manager-cache: false
       - run: sh scripts/verify-clean.sh
   verify-macos:
-    if: github.event_name == 'pull_request' && github.event.repository.private == false
+    if: >-
+      github.event.repository.private == false &&
+      (github.event_name == 'pull_request' ||
+       (github.event_name == 'workflow_dispatch' && inputs.repair_head != ''))
     runs-on: macos-26
     timeout-minutes: 12
     steps:
+      - name: Require exact formatting pilot head
+        if: github.event_name == 'workflow_dispatch' && inputs.repair_head != ''
+        env:
+          EXPECTED_HEAD: ${{ inputs.repair_head }}
+        run: |
+          set -eu
+          test "$GITHUB_REPOSITORY" = 'paulte/scoutgovreformat'
+          test "$GITHUB_REF" = 'refs/heads/test/scout-format-webhook-proof'
+          test "$GITHUB_SHA" = "$EXPECTED_HEAD"
       - name: Require verification to be enabled
         if: vars.ACTIONS_SPEND_BLOCKED != 'true'
         run: |
@@ -51,6 +76,7 @@ jobs:
     if: >-
       github.event_name == 'pull_request' && github.event.repository.private == false &&
       github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref != 'test/scout-format-webhook-proof' &&
       github.event.pull_request.base.ref == 'main' && vars.PAGES_DEV_ENABLED == 'true'
     needs: verify
     runs-on: ubuntu-26.04
