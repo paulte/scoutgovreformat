@@ -57,7 +57,7 @@ function expiry(value) {
   return valid(iso) ? iso : null
 }
 function mark(text) {
-  const v = text.trim().replace(/\uFE0F/g, '')
+  const v = text.trim().replace(/[\uFE0E\uFE0F]/g, '')
   if (v === '✔') return 'not-required'
   if (v === '✅' || v === '⚡') return 'met'
   if (v === '❌') return 'unmet'

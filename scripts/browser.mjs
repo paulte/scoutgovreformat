@@ -280,6 +280,21 @@ async function exercise(browser, url, offline) {
     await page.locator('tbody tr').first().textContent(),
     /Zed Example/,
   )
+  const manyRows =
+    reportHtml.slice(0, reportHtml.indexOf('<tr><td>')) +
+    Array.from(
+      { length: 53 },
+      (_, i) =>
+        '<tr><td>' +
+        (1000 + i) +
+        '</td><td>Pagination Example</td><td>Leader</td><td>01/12/2026</td><td>❌</td></tr>',
+    ).join('') +
+    '</table>'
+  await paste(manyRows, '')
+  await page.locator('#count').filter({ hasText: '1–50 of 53' }).waitFor()
+  assert.equal(await page.locator('tbody tr').count(), 50)
+  await page.click('#next')
+  assert.equal(await page.locator('tbody tr').count(), 3)
   await page.click('#clear')
   assert.equal(await page.locator('tbody tr').count(), 0)
   await checkPrivacy()

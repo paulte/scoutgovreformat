@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 
 const sample =
-  '<table><thead><tr><th>Number</th><th>Name</th><th>Role</th><th>Start Date</th></tr></thead>' +
-  '<tbody><tr><td>019</td><td>Keyboard Example</td><td>Member</td><td>01/01/2026</td></tr></tbody></table>'
+  '<table><thead><tr><th>Number</th><th>Name</th><th>Role</th><th>Start Date</th><th>Declaration</th></tr></thead>' +
+  '<tbody><tr><td>019</td><td>Keyboard Example</td><td>Member</td><td>01/12/2026</td><td>❌</td></tr></tbody></table>'
 
 export async function checkKeyboardJourney(browser, url, offline) {
   const context = await browser.newContext({ offline, serviceWorkers: 'block' })
@@ -10,6 +10,7 @@ export async function checkKeyboardJourney(browser, url, offline) {
     const page = await context.newPage()
     page.setDefaultTimeout(10000)
     await page.goto(url)
+    await page.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'))
     const paste = page.getByRole('textbox', { name: 'Paste your Scouts table' })
     const clear = page.getByRole('button', { name: 'Clear data' })
     const status = page.getByRole('status')
@@ -81,7 +82,7 @@ export async function checkKeyboardJourney(browser, url, offline) {
     await reachPaste()
     await syntheticPaste(sample)
     await status
-      .filter({ hasText: /validated: 1 row and 4 columns/ })
+      .filter({ hasText: /validated: 1 row and 5 columns/ })
       .waitFor({ state: 'visible' })
     await visibleFocus(paste)
     await page
