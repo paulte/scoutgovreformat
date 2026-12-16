@@ -2,7 +2,7 @@
 
 ## Need and scope
 
-Produce one inspectable local release from a reviewed commit. Do not publish, create credentials, change pipelines or change the app's privacy boundary. This implements the reproducibility and local integrity portion of DELIVERY-1. It does not implement immutable promotion or DELIVERY-2; exact staged-file behavior checks are separate. See [decision 0005](../docs/decisions/0005-reproducible-stage.md).
+Produce one inspectable local release from a reviewed commit. Do not publish, create credentials, change pipelines or change the app's privacy boundary. This implements the reproducibility and local integrity portion of DELIVERY-1. It does not itself implement immutable promotion or DELIVERY-2; the guarded [GitHub Actions release flow](../docs/pages-release.md) consumes its output. See [decision 0005](../docs/decisions/0005-reproducible-stage.md).
 
 ## Acceptance criteria
 
@@ -15,4 +15,4 @@ Example: a developer builds an artifact from a clean checkout, records its commi
 
 ## Assumptions and open work
 
-The build uses the documented Node version and dependencies installed with `npm ci --ignore-scripts`. Two local builds prove stability under that toolchain; they do not prove identical bytes across all operating systems and tool versions. The local check assumes exclusive access to the staging directory. It does not attest or lock bytes for a later consumer. The future protected verifier must independently bind the tested bytes to immutable identity and the release job must consume that exact artifact. Roll back by selecting the previously verified artifact, not by treating the currently staged folder as production. Publication and Cloudflare preview verification stay separate and are not enabled here.
+The build uses the documented Node version and dependencies installed with `npm ci --ignore-scripts`. Two local builds prove stability under that toolchain; they do not prove identical bytes across all operating systems and tool versions. The local check assumes exclusive access to the staging directory. It does not attest or lock bytes for a later consumer. The protected GitHub workflow separately carries the manifest SHA-256 and immutable same-run artifact ID. Its release job verifies the downloaded artifact against these values and the source commit before it enables deployment. Live environment approval and HTTPS checks remain to be demonstrated. Roll back by selecting the previously verified artifact, not by treating the currently staged folder as production. Publication and Cloudflare preview verification stay separate and are not enabled here.

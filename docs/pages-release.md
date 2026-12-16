@@ -1,0 +1,21 @@
+# Ship through GitHub Actions to Cloudflare Pages
+
+All builds, preview deployments and production deployments run in GitHub Actions. No local build or manual file upload. Both release flags are off by default. Use only free standard GitHub-hosted runners for this public repo and a free [Cloudflare Pages Direct Upload project](https://developers.cloudflare.com/pages/get-started/direct-upload/). The provided HTTPS address is `<hostname>.pages.dev`; no paid domain, DNS change, Cloudflare Git integration, Functions or analytics are needed.
+
+## One-time account setup
+
+1. Authorize a Cloudflare account and create a named Direct Upload Pages project with production branch `main`. Do not choose **Import an existing Git repository**. Creation without uploading files is available through Wrangler's project creation flow; authorization and project provisioning are outside this repo's workflow. Do not make a production deployment as part of setup.
+2. In GitHub **Settings → Environments**, create `pages-preview` and `pages-production`. Restrict both to the protected `main` branch, configure an authorized required reviewer, and disable administrator bypass. If the account cannot enforce the required approval, leave publishing disabled. Check that the approval rule fits the maintainers available; do not require an unavailable reviewer or silently bypass the rule.
+3. In each **environment**, add `PAGES_PROJECT` as a variable and `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` as secrets. Create only an [account-scoped Pages Edit token](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/#generate-an-api-token) and scope it to the intended account. It is not per-branch; prefer separate tokens, and a dedicated Cloudflare account if broader Pages access would be unacceptable. Do not use repository-wide secrets, put them in the repository, or send them in chat.
+
+## Rehearse, then preview
+
+1. Open **Actions → Verify and publish → Run workflow** on `main` with target **verify-only** and both release flags unset. The workflow stages the five allowlisted static files, tests those exact bytes, records the commit and manifest digest, uploads and then downloads the immutable same-run artifact by ID. This run needs no Cloudflare credentials or approval and cannot publish. If it fails or any artifact expires, start a fresh run instead of substituting a local build.
+2. To prepare the first release, set repository variable `PAGES_PREVIEW_ENABLED=true`, leave `PAGES_ENABLED` unset, and dispatch target **preview** on `main`. Review the commit, manifest, and credential-free transfer in GitHub before approving **pages-preview**. Actions deploys to the `scout-preview` branch only and reports its Cloudflare URL. Use synthetic input only; a Pages preview can be publicly reachable. This workflow checks the real HTTPS bytes, response privacy headers and synthetic clipboard journey without deployment credentials. Do not use the main hostname as a substitute for preview.
+3. Record the HTTPS preview run and evidence that the protected environments reject an ordinary PR/fork, prevent publishing without approval and enforce deployment from current `main`. Finish [D2 and D4](debt.md) before enabling production. Review each candidate, run it in preview when necessary and keep analytics and injected scripts off.
+
+## Production and rollback
+
+After explicit rollout approval, set `PAGES_ENABLED=true`, then dispatch **production** on `main` or let a push to `main` prepare the candidate. Approve the protected **pages-production** environment in Actions only after reviewing the immutable candidate. The release job refuses stale `main`, downloads the same artifact, verifies its bytes and sends only `dist/release/` using the locked local Wrangler. It does not rebuild. Unset `PAGES_ENABLED` to pause production and cancel queued releases; unset `PAGES_PREVIEW_ENABLED` to pause preview. A bad release requires selecting a previously verified Cloudflare deployment for rollback; this workflow does not automate rollback.
+
+See [verified delivery](../specs/015-verified-delivery.md) and the [artifact format](../specs/016-reproducible-release.md).

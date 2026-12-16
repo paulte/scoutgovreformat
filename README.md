@@ -125,10 +125,7 @@ See [dependency updates and automerge](docs/dependency-automerge.md) for CI chec
 
 Disabled by default. The workflow flags are acknowledgements and cannot enforce billing settings.
 
-1. Use only free [standard GitHub-hosted runners for public repositories](https://docs.github.com/en/actions/concepts/billing-and-usage). `ACTIONS_SPEND_BLOCKED=true` enables verification; it does not enforce billing. Keep `PAGES_ENABLED` unset until rollout is approved. Verification uses standard Linux and macOS runners; the conditional publication step is Linux-only. The workflow does not upload artifacts and has no schedule. CodeQL has its own free standard-runner schedule.
-2. Resolve D2 and D4. Wrangler is already pinned in the [deployment-only package](tools/pages-publish/package.json). The paused publish path installs its committed lock with lifecycle scripts disabled; do not use a floating npx invocation. Create a [Cloudflare Pages Direct Upload project](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/) on Free with production branch main. Use pages.dev and no Functions or analytics. Avoid enabling parallel Git integration. Check [free limits](https://developers.cloudflare.com/pages/platform/limits/).
-3. Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN as GitHub Actions secrets. Scope the Pages Edit token to the intended account. Set repository variables PAGES_PROJECT to the project name and PAGES_ENABLED=true. Never paste credentials into chat.
-4. Run Verify and publish manually on main. Check privacy headers, offline download and synthetic examples at the resulting URL. Subsequent main pushes publish after checks. Disable PAGES_ENABLED to pause releases. Revert a bad release in Git and rerun checks.
+Use the [GitHub Actions release runbook](docs/pages-release.md) for the credential-free rehearsal, approved Cloudflare Pages preview and protected production release. No manual file upload or local deployment is needed. Leave `PAGES_PREVIEW_ENABLED` and `PAGES_ENABLED` unset until each release step is approved. `ACTIONS_SPEND_BLOCKED=true` enables verification, not billing protection.
 
 ### Formatting and pre-commit
 
