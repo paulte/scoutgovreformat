@@ -335,25 +335,58 @@ test('REPORT-3 a valid disclosure avoids a duplicate request, but an expired one
 
 test('REPORT-5 keeps conflicting identity details out of a shared renewal', () => {
   const snapshot = buildSnapshot([
-    ['Number', 'Name', 'Email', 'Role', 'Start Date', 'Safety', 'Safety Expiry'],
-    ['42', 'Example Person', 'one@example.org', 'Member', '01/12/2026', '✅', '16/03/2027'],
-    ['42', 'Different Name', 'two@example.org', 'Leader', '02/12/2026', '✅', '16/03/2027'],
+    [
+      'Number',
+      'Name',
+      'Email',
+      'Role',
+      'Start Date',
+      'Safety',
+      'Safety Expiry',
+    ],
+    [
+      '42',
+      'Example Person',
+      'one@example.org',
+      'Member',
+      '01/12/2026',
+      '✅',
+      '16/03/2027',
+    ],
+    [
+      '42',
+      'Different Name',
+      'two@example.org',
+      'Leader',
+      '02/12/2026',
+      '✅',
+      '16/03/2027',
+    ],
   ])
   const safety = rules.filter((r) => r.id === 'Safety')
   const { rows, review } = buildTimeline(snapshot, '2026-12-16', safety)
-  assert.deepEqual(rows.map(({ number, name, email, kind, date, sourceRows }) => ({
-    number, name, email, kind, date, sourceRows,
-  })), [
-    {
-      number: '42',
-      name: '',
-      email: '',
-      kind: 'Renewal',
-      date: '2027-03-16',
-      sourceRows: [1, 2],
-    },
-  ])
-  assert.deepEqual(review.map(({ requirement, sourceRows }) => [requirement, sourceRows]), [
-    ['Identity', [1, 2]],
-  ])
+  assert.deepEqual(
+    rows.map(({ number, name, email, kind, date, sourceRows }) => ({
+      number,
+      name,
+      email,
+      kind,
+      date,
+      sourceRows,
+    })),
+    [
+      {
+        number: '42',
+        name: '',
+        email: '',
+        kind: 'Renewal',
+        date: '2027-03-16',
+        sourceRows: [1, 2],
+      },
+    ],
+  )
+  assert.deepEqual(
+    review.map(({ requirement, sourceRows }) => [requirement, sourceRows]),
+    [['Identity', [1, 2]]],
+  )
 })
