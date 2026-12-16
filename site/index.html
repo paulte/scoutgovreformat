@@ -10,7 +10,6 @@
 <header><b>▥ &nbsp; scoutgovernanceweb</b><small><a id="offline" download href="./offline.html">Download offline edition</a></small><button id="debug-toggle" aria-expanded="false" aria-controls="debug-panel">Enable debug</button></header>
 <h1>Governing scout membership information</h1>
 <p>This page reformats the data from David's Scout Membership System Tweaks tampermonkey script to give you a complete timeline view</p>
-<p>Pasted data is processed in this tab. No upload or account required.</p>
 <section>
 <ol>
 <li>Run the Tampermonkey scripts on <strong>scouts.org.uk</strong>.</li>
@@ -29,8 +28,9 @@
 <li>When the report finishes, click <strong>Copy to Clipboard</strong>.</li>
 <li id="paste-instructions">Focus the box below and paste (<kbd>Ctrl+V</kbd> or <kbd>⌘V</kbd>). The page checks the data and shows your timeline automatically.</li>
 </ol>
-<label for="paste">Paste your Scouts table</label>
-<textarea id="paste" aria-describedby="paste-instructions" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Paste here" rows="5"></textarea>
+<label for="paste">Paste your data here</label>
+<p id="paste-privacy"><strong>Privacy:</strong> Your pasted data stays in this browser tab. This app does not send it anywhere.</p>
+<textarea id="paste" aria-describedby="paste-instructions paste-privacy" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Paste here" rows="5"></textarea>
 <button id="clear">Clear data</button>
 <span id="name" role="status"></span>
 </section>

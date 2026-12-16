@@ -134,6 +134,16 @@ async function exercise(browser, url, offline) {
     await page.locator('h1 + p').innerText(),
     "This page reformats the data from David's Scout Membership System Tweaks tampermonkey script to give you a complete timeline view",
   )
+  const pasteField = page.getByRole('textbox', { name: 'Paste your data here' })
+  assert.equal(await pasteField.getAttribute('id'), 'paste')
+  assert.match(
+    await pasteField.getAttribute('aria-describedby'),
+    /\bpaste-privacy\b/,
+  )
+  assert.equal(
+    await page.locator('#paste-privacy:visible').innerText(),
+    'Privacy: Your pasted data stays in this browser tab. This app does not send it anywhere.',
+  )
   const reportOptions = await page
     .locator('li:has(~ #paste-instructions) ol li')
     .allTextContents()
