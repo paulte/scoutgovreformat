@@ -22,7 +22,7 @@ async function verify(fault) {
     strict_required_status_checks_policy:true,
     required_status_checks:[{context:'verify',integration_id:15368}]}}]
   const event = {...run, event:'pull_request', path:'.github/workflows/release.yml'}
-  const context = {repo:{owner:'sandbox',repo:'sandbox'}, payload:{repository:{id:10,owner:{id:42}}, workflow_run:event}}
+  const context = {eventName:'workflow_run', ref:'refs/heads/main', repo:{owner:'sandbox',repo:'sandbox'}, payload:{repository:{id:10,owner:{id:42}}, workflow_run:event}}
   const job = {name:'verify', status:'completed', conclusion:'success', head_sha:sha}
   const approved = {user:{id:42,type:'User'}, state:'APPROVED', commit_id:sha}
   let reviews = [approved]
@@ -47,9 +47,12 @@ async function verify(fault) {
   if (fault === 'wrong-base') run.pull_requests = [{...record,base:{...ref,sha:'c'.repeat(40)}}]
   if (fault === 'skipped-job') job.conclusion = 'skipped'
   if (fault === 'ambiguous') event.pull_requests = [record, {...record,number:8}]
-  if (fault === 'label-event') {
+  if (['manual','manual-other-branch','manual-bad-number','manual-no-review'].includes(fault)) {
     delete context.payload.workflow_run
-    context.payload.pull_request = {number:7, head}
+    context.eventName = 'workflow_dispatch'
+    context.payload.inputs = {pr_number: fault === 'manual-bad-number' ? '7.0' : '7'}
+    if (fault === 'manual-other-branch') context.ref = 'refs/heads/other'
+    if (fault === 'manual-no-review') reviews = []
   }
   const github = {
     request: async () => data(fault === 'unprotected' ? [] : validRules),
@@ -91,14 +94,14 @@ async function verify(fault) {
   return result
 }
 
-for (const allowed of ['verified-run', 'label-event', 'comment-after-approval']) {
+for (const allowed of ['verified-run', 'manual', 'comment-after-approval']) {
   test('AUTO-2 allows ' + allowed + ' for the exact eligible PR', async () => {
     assert.equal((await verify(allowed)).attempt, sha)
   })
 }
 for (const blocked of ['unprotected','foreign','fork','draft','opt-out','unlabelled','stale-event',
   'failed-run','wrong-base','skipped-job','ambiguous','workflow-change','test-change','parser-change',
-  'changed-head','behind-base','missing-review','outsider-review','bot-review','self-review',
+  'changed-head','behind-base','manual-other-branch','manual-bad-number','manual-no-review','missing-review','outsider-review','bot-review','self-review',
   'stale-review','dismissed-review','changed-review','review-race']) {
   test('AUTO-2 blocks ' + blocked, async () => {
     const r = await verify(blocked)
@@ -113,6 +116,9 @@ test('AUTO-1 has one merge implementation and Renovate-native automerge is off',
   assert.equal(text.match(/github\.rest\.pulls\.merge\(/g)?.length, 1)
   assert.doesNotMatch(text, /uses: paulte\/automerge-action@/)
   assert.doesNotMatch(text, /uses: actions\/checkout@/)
+  assert.doesNotMatch(text, /pull_request_target:/)
+  assert.match(text, /workflow_dispatch:/)
+  assert.match(text, /workflow_run:/)
 })
 
 test('AUTO-4 refuses a merge when the head changes after the last read', async () => {
