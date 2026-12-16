@@ -142,6 +142,10 @@ export function buildTimeline(snapshot, asOf, input = rules) {
                 (Math.abs(days) === 1 ? ' day' : ' days') +
                 (days < 0 ? ' ago' : ' away'),
           sourceRows: [role.rowId],
+          basis:
+            kind === 'Initial'
+              ? 'Role start date + ' + r.days + ' days'
+              : r.expiry + ' from the pasted evidence',
         })
     }
     const dbs = roles.map((role) => ({
@@ -253,5 +257,5 @@ export function buildTimeline(snapshot, asOf, input = rules) {
       a.number.localeCompare(b.number, 'en-GB') ||
       a.sourceRows[0] - b.sourceRows[0],
   )
-  return { rows, review: [...review.values()] }
+  return { asOf, rows, review: [...review.values()] }
 }
