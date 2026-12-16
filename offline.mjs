@@ -61,4 +61,5 @@ const html = read('index.html')
     () => '<script type="module">' + code + '</script>',
   )
   .replace(/<a id="offline".*?<\/a>/, 'Offline edition')
+  .replace(/<a id="setup-(?:script|scouts)-link"[^>]*>([^<]*)<\/a>/g, '$1')
 writeFileSync(join(outputDirectory, 'offline.html'), html)

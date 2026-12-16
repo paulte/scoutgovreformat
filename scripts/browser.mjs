@@ -173,9 +173,13 @@ async function exercise(browser, url, offline) {
   ]
   for (const [name, destination] of setupLinks) {
     const link = page.getByRole('link', { name, exact: true })
-    assert.equal(await link.getAttribute('href'), destination)
-    assert.equal(await link.getAttribute('target'), '_blank')
-    assert.match(await link.getAttribute('rel'), /\bnoreferrer\b/)
+    if (offline) {
+      assert.equal(await link.count(), 0)
+    } else {
+      assert.equal(await link.getAttribute('href'), destination)
+      assert.equal(await link.getAttribute('target'), '_blank')
+      assert.match(await link.getAttribute('rel'), /\bnoreferrer\b/)
+    }
   }
   assert.match(
     pasteSteps[5],

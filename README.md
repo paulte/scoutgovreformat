@@ -22,7 +22,7 @@ Open **Governing scout membership information** to turn the table from David's S
 
 If you see **Missing column(s)**, check that all the options above are selected, rerun the report, then copy and paste the whole table again.
 
-For sensitive records, use the reviewed offline edition disconnected. Use only synthetic data in tests, issues and support. See [clipboard import](specs/011-scouts-clipboard.md) and the [reporting spec](specs/033-governance-reporting.md). To update governance rules, edit `site/governance-rules.json` and run the reporting tests and a local build. Never add actual membership records to the repository.
+For sensitive records, use the reviewed offline edition disconnected. It shows the same setup instructions as plain text; use the links above when you prepare the report online. Use only synthetic data in tests, issues and support. See [clipboard import](specs/011-scouts-clipboard.md) and the [reporting spec](specs/033-governance-reporting.md). To update governance rules, edit `site/governance-rules.json` and run the reporting tests and a local build. Never add actual membership records to the repository.
 
 ### Check the inspection steps
 
