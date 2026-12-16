@@ -125,7 +125,7 @@ See [dependency updates and automerge](docs/dependency-automerge.md) for CI chec
 
 Disabled by default. The workflow flags are acknowledgements and cannot enforce billing settings.
 
-Use the [GitHub Actions release runbook](docs/pages-release.md) for the credential-free rehearsal, approved Cloudflare Pages preview and protected production release. No manual file upload or local deployment is needed. Leave `PAGES_PREVIEW_ENABLED` and `PAGES_ENABLED` unset until each release step is approved. `ACTIONS_SPEND_BLOCKED=true` enables verification, not billing protection.
+Use the [GitHub Actions release runbook](docs/pages-release.md) for the approved per-PR Cloudflare Pages previews on a separate development project. No manual file upload or local deployment is needed. Leave `PAGES_DEV_ENABLED` unset until the first pilot is approved. Production is not enabled or configured by this workflow. `ACTIONS_SPEND_BLOCKED=true` enables verification, not billing protection.
 
 ### Formatting and pre-commit
 

@@ -32,96 +32,81 @@ function checkRequiredJob(source) {
     /Require verification to be enabled[\s\S]*?ACTIONS_SPEND_BLOCKED != 'true'[\s\S]*?exit 1/,
   )
   assert.doesNotMatch(
-    verify,
-    /secrets\.|environment:|continue-on-error:|wrangler|upload-artifact/,
+    source,
+    /secrets\.|\benvironment:|continue-on-error:|wrangler/,
   )
 }
 
-function checkPromotion(source) {
+function checkPreview(source, publisher) {
   const candidate = job(source, 'candidate')
-  const transfer = job(source, 'prove-transfer')
-  const publish = job(source, 'publish-pages')
-  const preview = job(source, 'prove-preview')
-  for (const credentialFree of [candidate, transfer, preview])
-    assert.doesNotMatch(
-      credentialFree,
-      /secrets\.|environment:|wrangler|continue-on-error:/,
-    )
+  assert.match(candidate, /github\.event_name == 'pull_request'/)
+  assert.match(
+    candidate,
+    /github\.event\.pull_request\.head\.repo\.full_name == github\.repository/,
+  )
+  assert.match(candidate, /vars\.PAGES_DEV_ENABLED == 'true'/)
   assert.match(candidate, /needs: verify/)
-  assert.match(candidate, /github\.ref == 'refs\/heads\/main'/)
-  assert.match(candidate, /github\.event_name == 'workflow_dispatch'/)
   assert.match(
     candidate,
-    /github\.event_name == 'push' && vars\.PAGES_ENABLED == 'true'/,
+    /ref: \$\{\{ github\.event\.pull_request\.head\.sha \}\}/,
   )
   assert.match(
     candidate,
-    /manifest: \$\{\{ steps\.prove\.outputs\.manifest \}\}/,
-  )
-  assert.match(
-    candidate,
-    /artifact: \$\{\{ steps\.upload\.outputs\.artifact-id \}\}/,
-  )
-  assert.match(
-    candidate,
-    /node scripts\/release-artifact\.mjs\n[\s\S]*?sha256sum dist\/release-manifest\.json[\s\S]*?node scripts\/release-artifact\.mjs --verify[\s\S]*?node scripts\/browser\.mjs --stage dist\/release[\s\S]*?node scripts\/release-artifact\.mjs --verify[\s\S]*?GITHUB_OUTPUT[\s\S]*?actions\/upload-artifact@/,
+    /node scripts\/browser\.mjs --stage dist\/release[\s\S]+?actions\/upload-artifact@/,
   )
   assert.match(
     candidate,
     /path: \|\n            dist\/release\n            dist\/release-manifest\.json\n          if-no-files-found: error/,
   )
-  assert.match(transfer, /needs: candidate/)
-  assert.match(transfer, /Require one verified artifact ID/)
-  assert.match(publish, /needs: \[candidate, prove-transfer\]/)
-  assert.match(publish, /github\.ref == 'refs\/heads\/main'/)
   assert.match(
-    publish,
-    /github\.event_name == 'push' && vars\.PAGES_ENABLED == 'true'/,
+    publisher,
+    /^on:\n  workflow_run:\n    workflows: \[Verify and publish\]\n    types: \[completed\]/m,
   )
-  assert.match(
-    publish,
-    /inputs\.target == 'production' && vars\.PAGES_ENABLED == 'true'/,
+  assert.doesNotMatch(
+    publisher,
+    /pull_request_target|continue-on-error:|head\.sha.*checkout/,
   )
-  assert.match(
-    publish,
-    /inputs\.target == 'preview' && vars\.PAGES_PREVIEW_ENABLED == 'true'/,
-  )
-  assert.match(
-    publish,
-    /environment: \$\{\{ inputs\.target == 'preview' && 'pages-preview' \|\| 'pages-production' \}\}/,
-  )
-  for (const consumer of [transfer, publish, preview]) {
-    assert.match(consumer, /actions\/download-artifact@[0-9a-f]{40}/)
+  const inspect = job(publisher, 'inspect')
+  const deploy = job(publisher, 'publish-pr')
+  const hosted = job(publisher, 'prove-preview')
+  for (const protectedJob of [inspect, deploy]) {
+    assert.match(protectedJob, /vars\.PAGES_DEV_ENABLED == 'true'/)
+    assert.match(protectedJob, /github\.ref == 'refs\/heads\/main'/)
     assert.match(
-      consumer,
-      /artifact-ids: \$\{\{ needs\.candidate\.outputs\.artifact \}\}\n          path: dist\n          digest-mismatch: error/,
-    )
-    assert.match(
-      consumer,
-      /MANIFEST_SHA: \$\{\{ needs\.candidate\.outputs\.manifest \}\}/,
-    )
-    assert.match(
-      consumer,
-      /node scripts\/release-artifact\.mjs --verify "\$GITHUB_SHA" "\$MANIFEST_SHA"/,
-    )
-    assert.doesNotMatch(
-      consumer,
-      /run: .*offline\.mjs|run: .*release-artifact\.mjs\s*$|continue-on-error:/m,
+      protectedJob,
+      /github\.event\.workflow_run\.head_repository\.full_name == github\.repository/,
     )
   }
-  assert.match(publish, /npm ci --prefix tools\/pages-publish --ignore-scripts/)
-  assert.match(publish, /git ls-remote --exit-code origin refs\/heads\/main/)
+  for (const part of [inspect, deploy, hosted]) {
+    assert.match(part, /ref: \$\{\{ github\.sha \}\}/)
+    assert.match(part, /node-version-file: \.nvmrc/)
+    assert.match(part, /artifact-ids: .*outputs\.artifact \}\}/)
+    assert.match(part, /run-id: \$\{\{ github\.event\.workflow_run\.id \}\}/)
+    assert.match(part, /digest-mismatch: error/)
+    assert.doesNotMatch(part, /head\.sha|:\s+write/)
+  }
+  for (const credentialFree of [inspect, hosted])
+    assert.doesNotMatch(credentialFree, /secrets\.|environment:|wrangler/)
   assert.match(
-    publish,
-    /--verify "\$GITHUB_SHA" "\$MANIFEST_SHA"[\s\S]*?secrets\.CLOUDFLARE_API_TOKEN/,
+    inspect,
+    /node scripts\/check-dev-release\.mjs[\s\S]+?node scripts\/browser\.mjs --stage dist\/release[\s\S]+?GITHUB_OUTPUT/,
   )
+  assert.match(deploy, /needs: inspect/)
+  assert.match(deploy, /environment: pages-dev/)
+  assert.match(deploy, /npm ci --prefix tools\/pages-publish --ignore-scripts/)
   assert.match(
-    publish,
-    /scripts\/check-pages-target\.mjs[\s\S]*?\.\/tools\/pages-publish\/node_modules\/\.bin\/wrangler pages deploy dist\/release /,
+    deploy,
+    /scripts\/check-dev-release\.mjs --recheck[\s\S]+?--verify "\$SOURCE_SHA" "\$MANIFEST_SHA"[\s\S]+?secrets\.CLOUDFLARE_DEV_API_TOKEN/,
   )
-  assert.equal((source.match(/secrets\./g) ?? []).length, 2)
-  assert.match(preview, /needs: \[candidate, publish-pages\]/)
-  assert.match(preview, /node scripts\/check-pages-preview\.mjs/)
+  assert.match(deploy, /PROJECT: scoutgovernance-dev/)
+  assert.match(deploy, /test "\$hostname" = scoutgovernance-dev\.pages\.dev/)
+  assert.match(
+    deploy,
+    /\.\/tools\/pages-publish\/node_modules\/\.bin\/wrangler pages deploy dist\/release --project-name "\$PROJECT" --branch "pr\$PR"/,
+  )
+  assert.equal((publisher.match(/secrets\./g) ?? []).length, 2)
+  assert.match(hosted, /needs: \[inspect, publish-pr\]/)
+  assert.match(hosted, /node scripts\/check-pages-preview\.mjs/)
 }
 
 test('VERIFY-2 PR verification runs the shared suite without publishing', () => {
@@ -131,9 +116,6 @@ test('VERIFY-2 PR verification runs the shared suite without publishing', () => 
     scripts.test,
     /actionlint .*&& .*offline\.mjs && .*npm run test:coverage && node scripts\/browser\.mjs$/,
   )
-})
-
-test('VERIFY-2 rejects disabled or conditional shared PR checks', () => {
   for (const altered of [
     workflow.replace(
       'if: github.event.repository.private == false',
@@ -147,34 +129,28 @@ test('VERIFY-2 rejects disabled or conditional shared PR checks', () => {
       '      - run: sh scripts/verify-clean.sh',
       '      - run: sh scripts/verify-clean.sh\n        if: false',
     ),
-    workflow.replace(
-      '      - run: sh scripts/verify-clean.sh',
-      '      - run: sh scripts/verify-clean.sh\n        continue-on-error: true',
-    ),
   ])
     assert.throws(() => checkRequiredJob(altered))
 })
 
-test('DELIVERY-1/3 requires exact same-run artifacts, credential-free verification and protected publishing', () => {
-  checkPromotion(workflow)
+test('DELIVERY-1/3 dev preview cannot use fork credentials or deploy unverified or production bytes', () => {
+  const preview = readFileSync('.github/workflows/pages-dev.yml', 'utf8')
+  checkPreview(workflow, preview)
   for (const altered of [
-    workflow.replace('needs: [candidate, prove-transfer]', 'needs: candidate'),
-    workflow.replaceAll('artifact-ids:', 'name:'),
-    workflow.replaceAll('digest-mismatch: error', 'digest-mismatch: warn'),
-    workflow.replaceAll('refs/heads/main', 'refs/heads/feature'),
-    workflow.replace('vars.PAGES_PREVIEW_ENABLED', 'vars.OTHER_FLAG'),
-    workflow.replace('pages deploy dist/release', 'pages deploy site'),
-    workflow.replace('npm ci --prefix', 'npm install --prefix'),
-    workflow.replace(
-      './tools/pages-publish/node_modules/.bin/wrangler',
-      'npx wrangler',
-    ),
-    workflow.replace(
-      '      - name: Require one verified artifact ID',
-      '    environment: production\n      - name: Require one verified artifact ID',
+    preview.replace('environment: pages-dev', 'environment: production'),
+    preview.replaceAll('artifact-ids:', 'name:'),
+    preview.replaceAll('digest-mismatch: error', 'digest-mismatch: warn'),
+    preview.replaceAll('refs/heads/main', 'refs/heads/feature'),
+    preview.replace('vars.PAGES_DEV_ENABLED', 'vars.OTHER_FLAG'),
+    preview.replace('pages deploy dist/release', 'pages deploy site'),
+    preview.replace('--branch "pr$PR"', '--branch main'),
+    preview.replace('node scripts/check-dev-release.mjs --recheck', 'true'),
+    preview.replaceAll(
+      'ref: ${{ github.sha }}',
+      'ref: ${{ github.event.workflow_run.head_sha }}',
     ),
   ])
-    assert.throws(() => checkPromotion(altered))
+    assert.throws(() => checkPreview(workflow, altered))
 })
 
 test('VERIFY-1 Renovate can find the actionlint pin and setup verifies the archive', () => {

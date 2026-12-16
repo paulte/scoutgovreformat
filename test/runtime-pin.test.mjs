@@ -32,19 +32,25 @@ test('TOOLCHAIN-3: CI consumes the pin and the same clean entry point on Linux a
   const jobs = [
     ...workflow.matchAll(/^  ([\w-]+):\n([\s\S]*?)(?=^  [\w-]+:|(?![\s\S]))/gm),
   ]
-  for (const name of [
-    'verify',
-    'verify-macos',
-    'candidate',
-    'prove-transfer',
-    'publish-pages',
-    'prove-preview',
+  const preview = readFileSync(
+    new URL('../.github/workflows/pages-dev.yml', import.meta.url),
+    'utf8',
+  )
+  const previewJobs = [
+    ...preview.matchAll(/^  ([\w-]+):\n([\s\S]*?)(?=^  [\w-]+:|(?![\s\S]))/gm),
+  ]
+  for (const [source, names] of [
+    [jobs, ['verify', 'verify-macos', 'candidate']],
+    [previewJobs, ['inspect', 'publish-pr', 'prove-preview']],
   ]) {
-    const job = jobs.find(([, id]) => id === name)?.[2]
-    assert.ok(job, 'Missing workflow job ' + name)
-    assert.match(job, /uses: actions\/setup-node@[0-9a-f]{40}/)
-    assert.match(job, /node-version-file: ['"]?\.nvmrc['"]?/)
+    for (const name of names) {
+      const job = source.find(([, id]) => id === name)?.[2]
+      assert.ok(job, 'Missing workflow job ' + name)
+      assert.match(job, /uses: actions\/setup-node@[0-9a-f]{40}/)
+      assert.match(job, /node-version-file: ['"]?\.nvmrc['"]?/)
+    }
   }
+  assert.doesNotMatch(preview, /^\s*node-version:/m)
   assert.doesNotMatch(workflow, /^\s*node-version:/m)
   assert.equal(
     [...workflow.matchAll(/run: sh scripts\/verify-clean\.sh/g)].length,

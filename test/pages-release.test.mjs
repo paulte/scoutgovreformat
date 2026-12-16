@@ -55,7 +55,7 @@ test('DELIVERY-3 targets only the configured Direct Upload project with main as 
 })
 
 test('DELIVERY-2 hosted preview checks exact HTTPS assets and privacy controls', async () => {
-  const address = 'https://scout-preview.scout-example.pages.dev/'
+  const address = 'https://pr13.scoutgovernance-dev.pages.dev/'
   const body = Buffer.from('synthetic static asset')
   const stage = {
     assets: new Map([
@@ -89,13 +89,13 @@ test('DELIVERY-2 hosted preview checks exact HTTPS assets and privacy controls',
     /hosted bytes differ/,
   )
   for (const bad of [
-    'http://scout-preview.scout-example.pages.dev/',
+    'http://pr13.scoutgovernance-dev.pages.dev/',
     'https://scout-example.pages.dev/',
     address + '?secret',
   ]) {
     await assert.rejects(
       () => checkPreviewAssets(bad, stage, () => assert.fail('must not fetch')),
-      /HTTPS Pages preview alias/,
+      /HTTPS Scout Governance Pages hostname/,
     )
   }
 })
