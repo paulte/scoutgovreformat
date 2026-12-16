@@ -126,6 +126,14 @@ async function exercise(browser, url, offline) {
     if (msg.type() === 'error') errors.push(msg.text())
   })
   await page.goto(url)
+  assert.equal(
+    await page.getByRole('heading', { level: 1 }).innerText(),
+    'Governing scout membership information',
+  )
+  assert.equal(
+    await page.locator('h1 + p').innerText(),
+    "This page reformats the data from David's Scout Membership System Tweaks tampermonkey script to give you a complete timeline view",
+  )
   const allowed = offline
     ? [url]
     : [
