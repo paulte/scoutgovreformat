@@ -13,6 +13,15 @@ function localDate(date = new Date()) {
 const panel = el('debug-panel')
 const log = el('debug-log')
 const toggle = el('debug-toggle')
+const timelineScroll = el('timeline-scroll')
+timelineScroll.addEventListener('keydown', (event) => {
+  if (event.target !== timelineScroll || event.defaultPrevented) return
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+  if (timelineScroll.scrollWidth <= timelineScroll.clientWidth) return
+  event.preventDefault()
+  timelineScroll.scrollLeft += event.key === 'ArrowLeft' ? -64 : 64
+})
 let debugSession = 0
 function info(message) {
   if (panel.hidden) return
@@ -45,7 +54,13 @@ function resetData() {
   el('review-list').replaceChildren()
   el('review').hidden = true
   el('count').textContent = el('review-title').textContent = ''
-  for (const id of ['prev', 'next', 'review-prev', 'review-next'])
+  for (const id of [
+    'prev',
+    'next',
+    'review-prev',
+    'review-next',
+    'reset-filters',
+  ])
     el(id).onclick = null
 }
 

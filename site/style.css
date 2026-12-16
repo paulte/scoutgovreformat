@@ -305,3 +305,16 @@ th {
     min-height: 2.75rem;
   }
 }
+
+.timeline-sort-indicator {
+  margin-inline-start: 0.35em;
+}
+.timeline-sort-indicator::before {
+  content: '↕';
+}
+.timeline-table th[aria-sort='ascending'] .timeline-sort-indicator::before {
+  content: '▲';
+}
+.timeline-table th[aria-sort='descending'] .timeline-sort-indicator::before {
+  content: '▼';
+}

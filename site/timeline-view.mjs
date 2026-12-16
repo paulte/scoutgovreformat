@@ -46,10 +46,11 @@ export function renderTimeline({ asOf, rows, review }, imported, fingerprint) {
   const body = table.createTBody()
   const filters = []
   const headers = []
+  const count = el('count')
   let index = -1,
     ascending = true,
     start = 0
-  function render() {
+  function render(prefix = '') {
     const matches = rows.filter((row) =>
       headings.every(([, get], i) =>
         String(get(row))
@@ -81,13 +82,15 @@ export function renderTimeline({ asOf, rows, review }, imported, fingerprint) {
         }
       }
     }
-    el('count').textContent =
+    const summary =
       (matches.length ? start + 1 : 0) +
       '–' +
       end +
       ' of ' +
       matches.length +
       ' timeline entries'
+    if (count.textContent !== prefix + summary)
+      count.textContent = prefix + summary
     el('prev').disabled = start === 0
     el('next').disabled = end >= matches.length
   }
@@ -97,6 +100,11 @@ export function renderTimeline({ asOf, rows, review }, imported, fingerprint) {
     headers.push(th)
     const button = document.createElement('button')
     button.textContent = label
+    if (i === 0) th.setAttribute('aria-sort', 'ascending')
+    const indicator = document.createElement('span')
+    indicator.className = 'timeline-sort-indicator'
+    indicator.setAttribute('aria-hidden', 'true')
+    button.append(indicator)
     button.onclick = () => {
       ascending = index !== i || !ascending
       index = i
@@ -117,6 +125,11 @@ export function renderTimeline({ asOf, rows, review }, imported, fingerprint) {
     filters.push(filter)
     th.append(button, filter)
     head.append(th)
+  }
+  el('reset-filters').onclick = () => {
+    for (const filter of filters) filter.value = ''
+    start = 0
+    render('Filters cleared. ')
   }
   el('prev').onclick = () => {
     start -= size
