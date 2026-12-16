@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { setTimeout as delay } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 import { gitBlobSHA, planPRRepair } from './pr-repair-plan.mjs'
 
@@ -56,33 +57,44 @@ async function api(path, options = {}) {
 const root = '/repos/' + repo
 const get = async (path) => JSON.parse(await api(root + path))
 
+async function snapshot(read, head, policy) {
+  const [pr, files, main, current, comparison] = await Promise.all([
+    read('/pulls/70'),
+    read('/pulls/70/files?per_page=2'),
+    read('/git/ref/heads/main'),
+    read('/git/ref/heads/' + branch),
+    read('/compare/' + policy + '...' + head + '?per_page=1'),
+  ])
+  return {
+    pr,
+    files,
+    main: main.object?.sha,
+    refHead: current.object?.sha,
+    mergeBase: comparison.merge_base_commit?.sha,
+  }
+}
+
 async function inspect(head, policy) {
   if (!sha.test(head ?? '') || !sha.test(policy ?? '')) return
-  const [pr, files, main, current, comparison] = await Promise.all([
-    get('/pulls/70'),
-    get('/pulls/70/files?per_page=2'),
-    get('/git/ref/heads/main'),
-    get('/git/ref/heads/' + branch),
-    get('/compare/' + policy + '...' + head + '?per_page=1'),
-  ])
+  const evidence = await snapshot(get, head, policy)
+  if (evidence.main !== policy || !pilotEligible({ ...evidence, head })) return
+  return inspectBlob(get, evidence, head, policy)
+}
+
+async function inspectBlob(read, { pr, files }, head, policy, prior) {
+  const commit = await read('/git/commits/' + head)
   if (
-    main.object?.sha !== policy ||
-    !pilotEligible({
-      pr,
-      files,
-      head,
-      main: policy,
-      refHead: current.object?.sha,
-      mergeBase: comparison.merge_base_commit?.sha,
-    })
+    prior !== undefined &&
+    (commit.sha !== head ||
+      commit.parents?.length !== 1 ||
+      commit.parents[0].sha !== prior)
   )
     return
-  const commit = await get('/git/commits/' + head)
-  const docs = (await get('/git/trees/' + commit.tree.sha)).tree?.find(
+  const docs = (await read('/git/trees/' + commit.tree.sha)).tree?.find(
     (entry) => entry.path === 'docs' && entry.type === 'tree',
   )
   if (!docs) return
-  const entry = (await get('/git/trees/' + docs.sha)).tree?.find(
+  const entry = (await read('/git/trees/' + docs.sha)).tree?.find(
     (item) => 'docs/' + item.path === file,
   )
   if (
@@ -91,7 +103,7 @@ async function inspect(head, policy) {
     entry.sha !== files[0].sha
   )
     return
-  const blob = await get('/git/blobs/' + entry.sha)
+  const blob = await read('/git/blobs/' + entry.sha)
   if (
     blob.encoding !== 'base64' ||
     !Number.isSafeInteger(blob.size) ||
@@ -112,6 +124,66 @@ async function inspect(head, policy) {
       { path: file, status: 'added', mode: '100644', blob: entry.sha, content },
     ],
   }
+}
+
+// PR metadata and its files can lag the successful Git write. Only known
+// pre-write values are retryable, and none are acceptable for dispatch.
+export async function awaitRepairedHead({
+  prior,
+  repaired,
+  policy,
+  read = get,
+  sleep = delay,
+}) {
+  if (
+    [prior, repaired, policy].some((value) => !sha.test(value ?? '')) ||
+    prior === repaired
+  )
+    throw Error('Invalid repaired head; no dispatch')
+
+  for (const wait of [0, 1000, 2000, 4000, 8000]) {
+    if (wait) await sleep(wait)
+    const evidence = await snapshot(read, repaired, policy)
+    const { pr, files, main, refHead } = evidence
+    const prHead = pr?.head?.sha
+    const fileBlob = files?.[0]?.sha
+    if (
+      main !== policy ||
+      ![prior, repaired].includes(prHead) ||
+      ![prior, repaired].includes(refHead) ||
+      ![originalBlob, formattedBlob].includes(fileBlob) ||
+      !pilotEligible({
+        ...evidence,
+        pr: { ...pr, head: { ...pr.head, sha: repaired } },
+        refHead: repaired,
+        head: repaired,
+      })
+    )
+      throw Error('Repair scope, policy or head changed; no dispatch')
+
+    if (
+      prHead !== repaired ||
+      refHead !== repaired ||
+      fileBlob !== formattedBlob
+    )
+      continue
+
+    const verified = await inspectBlob(read, evidence, repaired, policy, prior)
+    if (verified?.files[0].blob !== formattedBlob)
+      throw Error('Repaired commit or blob does not match; no dispatch')
+
+    // Recheck the refs after the immutable-object reads. Verify also checks
+    // GITHUB_SHA against the supplied repair SHA to cover a dispatch-time race.
+    const [mainRef, branchRef] = await Promise.all([
+      read('/git/ref/heads/main'),
+      read('/git/ref/heads/' + branch),
+    ])
+    if (mainRef.object?.sha !== policy || branchRef.object?.sha !== repaired)
+      throw Error('Policy or branch moved before dispatch; no dispatch')
+    return
+  }
+
+  throw Error('GitHub did not confirm the repaired head in time; no dispatch')
 }
 
 async function repair() {
@@ -185,9 +257,7 @@ async function publish() {
   const repaired = response.data?.createCommitOnBranch?.commit?.oid
   if (!sha.test(repaired ?? ''))
     throw Error('Repair commit rejected; no dispatch')
-  const verified = await inspect(repaired, policy)
-  if (verified?.files[0].blob !== gitBlobSHA(edit.content))
-    throw Error('Repaired head changed; no dispatch')
+  await awaitRepairedHead({ prior, repaired, policy })
   await api(root + '/actions/workflows/release.yml/dispatches', {
     method: 'POST',
     body: JSON.stringify({ ref: branch, inputs: { repair_head: repaired } }),
