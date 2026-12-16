@@ -443,7 +443,7 @@ async function exercise(browser, url, offline) {
   assert.ok(await page.isHidden('#workspace'))
   assert.doesNotMatch(
     await page.locator('#debug-log').textContent(),
-    /Validated structure|Import summary/,
+    /Validated structure|Import summary|Processed .* in \d+ ms/,
   )
   await page.waitForFunction(() => Boolean(window.releaseDebugResult))
   await page.evaluate(() => window.releaseDebugResult())
@@ -454,32 +454,27 @@ async function exercise(browser, url, offline) {
     assert.equal(new Date(stamp).toISOString(), stamp)
     return message
   })
-  assert.equal(
-    log.filter((message) => /^Absorbed 2 data rows in \d+ ms\.$/.test(message))
-      .length,
-    1,
-  )
-  assert.deepEqual(
-    log.filter((message) => !message.startsWith('Absorbed ')),
-    [
-      'Paste received. Input size: ' + html.length + ' UTF-16 code units.',
-      'Inspection requested.',
-      'Input is nonempty and within the size limit.',
-      'Processing row 1 (provisional) · 1 unique people · 1 unique person–role pairs · Last row name: <b>' +
-        marker +
-        '</b>.',
-      'Processing row 2 (provisional) · 2 unique people · 2 unique person–role pairs · Last row name: Another.',
-      'Table headers and row widths validated.',
-      'People, roles and team fields absorbed into the model.',
-      'Every source row accounted for exactly once.',
-      'Validated structure: 2 data rows · 6 columns.',
-      'Timeline displayed.',
-      'Import summary: 2 appointment rows · 2 unique people · 2 unique person–role pairs · 0 unlinked rows.',
-      'Units: Not supplied or ambiguous · Scoped teams: Not supplied or ambiguous.',
-      'Role Team Member: 1 unique people · 1 appointment rows.',
-      'Role Trustee: 1 unique people · 1 appointment rows.',
-    ],
-  )
+  const timing = /^Processed 2 data rows in \d+ ms\.$/
+  assert.match(log.at(-1), timing)
+  assert.equal(log.filter((message) => timing.test(message)).length, 1)
+  assert.deepEqual(log.slice(0, -1), [
+    'Paste received. Input size: ' + html.length + ' UTF-16 code units.',
+    'Inspection requested.',
+    'Input is nonempty and within the size limit.',
+    'Processing row 1 (provisional) · 1 unique people · 1 unique person–role pairs · Last row name: <b>' +
+      marker +
+      '</b>.',
+    'Processing row 2 (provisional) · 2 unique people · 2 unique person–role pairs · Last row name: Another.',
+    'Table headers and row widths validated.',
+    'People, roles and team fields absorbed into the model.',
+    'Every source row accounted for exactly once.',
+    'Validated structure: 2 data rows · 6 columns.',
+    'Timeline displayed.',
+    'Import summary: 2 appointment rows · 2 unique people · 2 unique person–role pairs · 0 unlinked rows.',
+    'Units: Not supplied or ambiguous · Scoped teams: Not supplied or ambiguous.',
+    'Role Team Member: 1 unique people · 1 appointment rows.',
+    'Role Trustee: 1 unique people · 1 appointment rows.',
+  ])
   assert.equal(await page.locator('#debug-log :is(b,img,script,a)').count(), 0)
   await checkPrivacy()
   await debug.click()
@@ -497,7 +492,7 @@ async function exercise(browser, url, offline) {
   )
   assert.doesNotMatch(
     await page.locator('#debug-log').textContent(),
-    new RegExp(marker + '|validated|Absorbed|model built|Timeline displayed'),
+    new RegExp(marker + '|validated|Processed|model built|Timeline displayed'),
   )
   assert.deepEqual(
     await lines
