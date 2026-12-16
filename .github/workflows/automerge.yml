@@ -1,25 +1,26 @@
 name: Renovate automerge
-"on":
-  pull_request_target:
-    branches: [main]
-    types: [labeled, ready_for_review, reopened]
+'on':
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Exact Renovate PR number to evaluate
+        required: true
+        type: string
   workflow_run:
     workflows: [Verify and publish]
     types: [completed]
 
 permissions: {}
 concurrency:
-  group: renovate-automerge-${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number || github.run_id }}
+  group: renovate-automerge-${{ inputs.pr_number || github.event.workflow_run.pull_requests[0].number || github.run_id }}
   cancel-in-progress: false
 
 jobs:
   merge:
     if: >-
       vars.ACTIONS_SPEND_BLOCKED == 'true' && vars.AUTOMERGE_ENABLED == 'true' &&
-      ((github.event_name == 'pull_request_target' &&
-        github.event.pull_request.user.login == 'renovate[bot]' &&
-        github.event.pull_request.head.repo.id == github.event.repository.id &&
-        contains(github.event.pull_request.labels.*.name, 'automerge')) ||
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
        (github.event_name == 'workflow_run' &&
         github.event.workflow_run.event == 'pull_request' &&
         github.event.workflow_run.conclusion == 'success' &&
@@ -40,11 +41,15 @@ jobs:
             const repo = context.repo;
             const repoId = context.payload.repository.id;
             const event = context.payload.workflow_run;
-            const prEvent = context.payload.pull_request;
             const workflow = '.github/workflows/release.yml';
             const attached = event?.pull_requests ?? [];
-            const number = prEvent?.number ?? (attached.length === 1 ? attached[0].number : null);
             const stop = reason => core.notice(reason);
+            if (context.ref !== 'refs/heads/main') return stop('Run only from main.');
+            const input = context.payload.inputs?.pr_number;
+            const number = context.eventName === 'workflow_dispatch' && /^[1-9][0-9]*$/.test(input ?? '')
+              ? Number(input)
+              : context.eventName === 'workflow_run' && event && attached.length === 1
+                ? attached[0].number : null;
             if (!Number.isSafeInteger(number) || number <= 0) return stop('No unique PR.');
             if (event && (event.event !== 'pull_request' || event.conclusion !== 'success' ||
                 event.path?.split('@')[0] !== workflow)) return stop('Unexpected CI event.');
@@ -61,7 +66,7 @@ jobs:
             const sha = first.head.sha;
             const base = await readBase();
             if (!eligible(first) || !/^[a-f0-9]{40}$/.test(sha) || first.base.sha !== base ||
-                (event && event.head_sha !== sha) || (prEvent && prEvent.head.sha !== sha)) {
+                (event && event.head_sha !== sha)) {
               return stop('PR changed or is not eligible.');
             }
             const { data: rules } = await github.request(
