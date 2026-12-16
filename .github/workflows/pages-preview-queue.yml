@@ -1,0 +1,46 @@
+name: Maintain PR preview review queue
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+    inputs:
+      cancel_obsolete:
+        description: Cancel proven obsolete requests instead of reporting only
+        type: boolean
+        default: false
+permissions: {}
+concurrency:
+  group: pages-preview-review-queue
+  cancel-in-progress: false
+jobs:
+  maintain:
+    if: >-
+      github.repository == 'paulte/scoutgovreformat' && github.ref == 'refs/heads/main' &&
+      github.event.repository.private == false && vars.ACTIONS_SPEND_BLOCKED == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          APPLY: ${{ github.event_name != 'workflow_dispatch' || inputs.cancel_obsolete }}
+        run: |
+          set -eu
+          if [ "$APPLY" = true ]; then
+            node scripts/prune-pages-preview-queue.mjs --apply
+          else
+            node scripts/prune-pages-preview-queue.mjs
+          fi
