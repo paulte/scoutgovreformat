@@ -216,7 +216,10 @@ test('report provenance bounds visible appointment references', () => {
     'Role start date + 30 days. Pasted appointment row 4.',
   )
   assert.equal(
-    explainEntry({ basis: 'Expiry evidence', sourceRows: [1, 2, 3, 4, 5, 6, 7] }),
+    explainEntry({
+      basis: 'Expiry evidence',
+      sourceRows: [1, 2, 3, 4, 5, 6, 7],
+    }),
     'Expiry evidence. Pasted appointment rows 1, 2, 3, 4, 5 and 2 more.',
   )
 })
