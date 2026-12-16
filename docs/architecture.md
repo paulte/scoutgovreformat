@@ -6,7 +6,7 @@ A user chooses Copy to Clipboard on scouts.org.uk and pastes the HTML table. `ap
 
 The host sees ordinary asset requests including IP addresses. The client never submits data. A compromised release, browser extensions, cloud clipboard, keyboard services and device backups are outside this boundary. Clear cannot erase system clipboard or browser history snapshots or guarantee memory erasure. For sensitive use distribute a reviewed offline copy and disconnect before opening it. Keep Cloudflare analytics, injected scripts and third-party integrations off.
 
-[Shared verification](decisions/0003-shared-verification.md) uses development-only Playwright and a temporary loopback server. The browser checks run on synthetic inputs, with a fresh context for each edition. Only site/ ships.
+[Shared verification](decisions/0003-shared-verification.md) uses development-only Playwright and a temporary loopback server. The browser checks run on synthetic inputs, with a fresh context for each edition. Only site/ ships. See the [testing strategy and journey evidence](../specs/041-testing-strategy.md) for what runs at each layer and what remains manual. [Coverage and CI badges](coverage-report.md) report separate, explicitly scoped signals.
 
 The worker is built into both editions; the blob URL contains only trusted application code, and the worker inherits the page's no-network policy. Pasted input travels only as a string inside the browser. Clear, replacement and page navigation terminate an in-flight worker; a ten-second timeout caps pathological parsing. See [untrusted clipboard handling](../specs/013-untrusted-clipboard.md).
 

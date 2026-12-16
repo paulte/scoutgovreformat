@@ -44,3 +44,14 @@ test('DEV-8 rejects a template that omits inline replies or treats skips as pass
     assert.throws(() => verifyTemplate(modified))
   }
 })
+
+test('TEST-1/5 asks for traceable evidence for changed user journeys', () => {
+  const template = read('../.github/pull_request_template.md')
+  const spec = read('../specs/041-testing-strategy.md')
+  assert.match(template, /Changed user journeys: link acceptance IDs to tests/)
+  assert.match(template, /happy path and relevant failure or recovery path/)
+  assert.match(template, /editions\/browsers/)
+  assert.match(template, /uncovered journey under its open debt ID/)
+  assert.match(spec, /### Current journey map/)
+  assert.match(read('../docs/architecture.md'), /041-testing-strategy\.md/)
+})

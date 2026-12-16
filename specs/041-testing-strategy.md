@@ -1,0 +1,40 @@
+# 041 • Testing strategy and journey evidence
+
+**Status:** Required Linux verification, protected candidate tests and reported core unit coverage are implemented. The coverage snapshot is attributable to a successful main run. Browser source coverage and native Safari evidence are open.
+
+## Principles
+
+Write the acceptance criteria before implementation. Use the smallest test that detects a meaningful failure; a numerical coverage target is evidence about executed code, not proof of correct behaviour, privacy, accessibility, browser support or deployment health. Keep all test input synthetic. Do not copy real members, names, credentials or pasted records into fixtures, CI logs, coverage reports or artifacts.
+
+| Test type                    | What we include                                                                                                                                          | Where it runs                                                              |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Static and policy            | Formatting, workflow lint, docs links, dependency pins, workflow permissions and protected merge/deploy contracts                                        | Local suite and required Linux CI                                          |
+| Unit and boundary            | Date/governance decisions, parser limits, identity and duplicate-role treatment, malformed inputs and output assertions                                  | Node in local suite and required Linux CI                                  |
+| Integration and contracts    | Parser → model → reporting with synthetic fixtures; exact staged bytes, headers and immutable artifact identity                                          | Local verification and CI candidate                                        |
+| End-to-end and accessibility | Full synthetic Chromium journeys in HTTP/offline editions; focused WebKit offline paste, focus and Clear                                                 | Required Linux CI and staged candidates; focused macOS smoke independently |
+| Privacy and resilience       | Fail closed on unsafe input; bounded imports, no storage or outbound data, and clear/replacement behaviour                                               | Shared suite and synthetic app journeys                                    |
+| Performance and capacity     | Clipboard limits and responsiveness checks using synthetic inputs; slow-device benchmark before raising limits                                           | Shared smoke; representative device checks when relevant                   |
+| Hosted production-like smoke | Exact approved Dev bytes and release ID on normal and cache-busted URLs, headers and synthetic paste                                                     | Credential-free post-deploy proof, not a merge status                      |
+| Native/manual and visual     | Real Safari clipboard, VoiceOver and device checks when claiming support. Small viewport/focus checks exist; broad screenshot baselines are not required | Focused manual evidence or scoped automated regressions                    |
+
+API/database/load testing for a backend does not apply to the current static app. Mutation testing, broad browser/version matrices and CSS/source coverage are optional diagnostics, not substitutes for journey assertions. Add a gate only once it protects an identified risk and has a reproducible fail case.
+
+## Acceptance and evidence
+
+- TEST-1 **Trace each changed journey to evidence.** Every user story that changes a journey gets a stable acceptance ID, the user-visible outcome, and a linked automated test for its happy path plus a relevant negative, recovery, privacy or accessibility case. Name the test with the ID or provide an exact ID-to-test link. Record edition/browser coverage. If a browser cannot reproduce the actual behavior, name the manual check and track the uncovered risk; do not imply it is automated. A purely internal change may cite the appropriate unit or contract check instead.
+- TEST-2 **Run the same shared checks.** Use `npm test` locally and in required CI. Test HTTP and disconnected builds with synthetic data; use exact staged artifacts when certifying a candidate. Playwright Chromium and focused WebKit are required on Linux; the scheduled/on-demand macOS smoke provides a second host without blocking merges or Dev releases. Do not count skips as passing or relax the coverage floor to get a green result.
+- TEST-3 **Measure at the right level.** Keep [core unit floors and scope](038-core-unit-coverage.md). Report measured lines, branches, functions and exact source in the job summary. If browser source coverage is added, collect Chromium page and worker execution separately for both editions, map bundles to first-party source and verify the denominator includes unexecuted intended modules. Exclude generated and vendor duplicates, explicitly name exclusions, and keep unit and browser metrics separate. WebKit reports passed journeys, not a Chromium-derived percentage. Do not set a browser threshold before a reviewed baseline.
+- TEST-4 **Show honest signals.** [The badge runbook](../docs/coverage-report.md) defines main CI status and commit-labelled measured core coverage. Link to evidence. Do not badge a workflow as deployed, an advisory job as required, or a coverage snapshot as current or whole-app.
+- TEST-5 **Make changes reviewable.** Use the [PR template](../.github/pull_request_template.md) to link acceptance IDs, tests and actual outcomes, including negative evidence and checks intentionally not run. For missing journeys, update the existing debt ID or add an actionable entry with trigger and closure evidence. Once proved, remove the closed entry. Review scope and rerun checks on the exact new head.
+
+### Current journey map
+
+| Journey                                                                 | Acceptance                 | Evidence and scope                                                                                                                                   |
+| ----------------------------------------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Paste a valid report and see its timeline                               | INSPECT-1, REF-4           | [Browser suite](../scripts/browser.mjs) and [timeline reference](../scripts/timeline-reference.mjs), HTTP and offline Chromium                       |
+| Reject malformed or oversize input, then recover                        | INSPECT-3, SAFE-2, CAP-1/2 | [Import cases](../test/scout-inspect.test.mjs), [capacity checks](../scripts/benchmark-clipboard.mjs), and [browser suite](../scripts/browser.mjs)   |
+| Use the keyboard to paste and clear                                     | A11Y-1–3                   | [Keyboard journey](../scripts/keyboard-journey.mjs), Chromium both editions; focused WebKit offline                                                  |
+| Sort/filter the timeline and clear or replace input without exposing it | REPORT-4, PRIV-1–3         | [Browser assertions](../scripts/browser.mjs) plus [filter cases](../test/timeline-filters.test.mjs), synthetic only                                  |
+| Review and consume an approved hosted build                             | DELIVERY-2, STABLE-DEV-3/5 | [Dev runbook](../docs/pages-release.md) and [hosted verifier](../scripts/check-pages-preview.mjs); use the exact passing deploy run as live evidence |
+
+See [Architecture](../docs/architecture.md), [shared verification](009-shared-verification.md), [verified delivery](015-verified-delivery.md), and [open debt](../docs/debt.md).
