@@ -54,7 +54,7 @@ export async function selectCandidate({ repo, main, runId }, get) {
   )
   assert(
     run.pull_requests?.length === 1,
-    'The verification run must identify exactly one PR.',
+    'The verification run does not identify exactly one PR. Keep the PR open through the hosted checks; if it was merged or closed, use a fresh open PR instead of rerunning this one.',
   )
   const association = run.pull_requests[0]
   const prNumber = association.number

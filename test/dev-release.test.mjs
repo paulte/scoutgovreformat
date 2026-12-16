@@ -141,3 +141,12 @@ test('DEV-PAGES-2 rejects fork, stale head/base, workflow edits, unverified atte
     await assert.rejects(() => selectCandidate(context, f.get))
   }
 })
+
+test('DEV-PAGES-3 missing PR metadata fails closed with recovery guidance', async () => {
+  const f = fixture()
+  f.run.pull_requests = []
+  await assert.rejects(
+    () => selectCandidate(context, f.get),
+    /Keep the PR open through the hosted checks/,
+  )
+})
