@@ -2,7 +2,9 @@
 
 ## Verified live
 
-Both GitHub rulesets are active, scoped to `main`, and have no bypass. [PR-only protection](https://github.com/paulte/scoutgovreformat/settings/rules/29623287) blocks direct updates, force pushes and deletion. [Strict CI](https://github.com/paulte/scoutgovreformat/settings/rules/29623609) requires the GitHub Actions `verify` job on an up-to-date branch. [The verification-only run](https://github.com/paulte/scoutgovreformat/actions/runs/49643362680) passed lint and tests without deploying. This closes D5. The checked-in policy also requires `verify-macos`; apply the change below after validation.
+Both GitHub rulesets are active, scoped to `main`, and have no bypass. [PR-only protection](https://github.com/paulte/scoutgovreformat/settings/rules/29623287) blocks direct updates, force pushes and deletion. [Strict CI](https://github.com/paulte/scoutgovreformat/settings/rules/29623609) requires the GitHub Actions `verify` job on an up-to-date branch. [The verification-only run](https://github.com/paulte/scoutgovreformat/actions/runs/49643362680) passed lint and tests without deploying. This closes D5. The checked-in policy also requires `verify-macos`.
+
+[Disposable PR #77](https://github.com/paulte/scoutgovreformat/pull/77) proved that both `verify` (Linux) and `verify-macos` passed on the same PR head in [the ordinary PR verification run](https://github.com/paulte/scoutgovreformat/actions/runs/49813374164). Close the disposable PR without merging. This proves both jobs run, not that both are required to merge. On 16 December 2026, the active Strict CI ruleset still listed only `verify`. Apply the macOS requirement and verify the merge block below before calling the rollout complete.
 
 ## Re-apply if needed
 
