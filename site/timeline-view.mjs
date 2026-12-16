@@ -6,7 +6,6 @@ function dueDate(row) {
 export const headings = [
   ['Governance type', (row) => row.kind],
   ['Requirement', (row) => row.requirement],
-  ['Source column', (row) => row.sourceColumn],
   ['Due Window', (row) => row.window.label, (row) => row.window.rank],
   ['Single Unit', (row) => row.unit],
   ['Name', (row) => row.name],
@@ -16,10 +15,31 @@ export const headings = [
     (row) => dueDate(row) + ' ' + row.distance,
     (row) => row.days,
   ],
-  ['Basis', explainEntry],
+  ['Explanation', explainEntry],
 ]
 const el = (id) => document.getElementById(id)
 const size = 50
+const quickLimit = 30
+const normal = (value) => String(value).trim().toLowerCase()
+
+export function quickChoices(rows, get) {
+  const choices = new Map()
+  for (const row of rows) {
+    const value = String(get(row)).trim()
+    const key = normal(value)
+    if (choices.has(key)) continue
+    choices.set(key, value)
+    if (choices.size === quickLimit) break
+  }
+  return [...choices.values()]
+}
+
+function makeOption(value, label) {
+  const option = document.createElement('option')
+  option.value = value
+  option.textContent = label
+  return option
+}
 const compare = (a, b) =>
   typeof a === 'number' ? a - b : a.localeCompare(b, 'en-GB')
 export function explainEntry({ basis, sourceRows }) {
@@ -34,13 +54,11 @@ export function explainEntry({ basis, sourceRows }) {
     '.'
   )
 }
-export function renderTimeline({ asOf, rows, review }, imported, fingerprint) {
+export function renderTimeline({ asOf, rows, review }, imported) {
   const provenance = el('report-provenance')
   provenance.textContent =
     'As of ' +
     asOf +
-    ' · Ruleset SHA-256 ' +
-    fingerprint.slice(0, 12) +
     ' · ' +
     imported +
     ' imported appointment rows · ' +
@@ -48,7 +66,6 @@ export function renderTimeline({ asOf, rows, review }, imported, fingerprint) {
     ' timeline entries · ' +
     review.length +
     ' needs-review entries'
-  provenance.title = 'Full ruleset SHA-256: ' + fingerprint
   const table = el('timeline')
   const head = table.createTHead().insertRow()
   const body = table.createTBody()
@@ -59,15 +76,22 @@ export function renderTimeline({ asOf, rows, review }, imported, fingerprint) {
     ascending = true,
     start = 0
   function render(prefix = '') {
-    const queries = filters.map((filter, i) => {
-      const query = filter.value.trim().toLowerCase()
-      headers[i].toggleAttribute('data-filter-active', Boolean(query))
-      return query
+    const queries = filters.map(({ dropdown, search, choices }, i) => {
+      const selection = dropdown.value
+      const query = selection === 'search' ? normal(search.value) : ''
+      const exact = selection.startsWith('choice-')
+      headers[i].toggleAttribute('data-filter-active', exact || Boolean(query))
+      return {
+        exact,
+        query: exact ? normal(choices[selection.slice(7)]) : query,
+      }
     })
     const matches = rows.filter((row) =>
-      headings.every(([, get], i) =>
-        String(get(row)).toLowerCase().includes(queries[i]),
-      ),
+      headings.every(([, get], i) => {
+        const { exact, query } = queries[i]
+        if (exact) return normal(get(row)) === query
+        return !query || normal(get(row)).includes(query)
+      }),
     )
     if (index >= 0) {
       const [, get, sort = get] = headings[index]
@@ -89,10 +113,10 @@ export function renderTimeline({ asOf, rows, review }, imported, fingerprint) {
           const distance = document.createElement('span')
           distance.textContent = row.distance
           td.append(date, distance)
-        } else if (label === 'Basis') {
+        } else if (label === 'Explanation') {
           const details = document.createElement('details')
           const summary = document.createElement('summary')
-          summary.textContent = 'Basis'
+          summary.textContent = 'Explanation'
           const evidence = document.createElement('span')
           evidence.textContent = explainEntry(row)
           details.append(summary, evidence)
@@ -114,7 +138,7 @@ export function renderTimeline({ asOf, rows, review }, imported, fingerprint) {
     el('prev').disabled = start === 0
     el('next').disabled = end >= matches.length
   }
-  for (const [[label], i] of headings.map((entry, i) => [entry, i])) {
+  for (const [[label, get], i] of headings.map((entry, i) => [entry, i])) {
     const th = document.createElement('th')
     th.scope = 'col'
     headers.push(th)
@@ -135,23 +159,47 @@ export function renderTimeline({ asOf, rows, review }, imported, fingerprint) {
       start = 0
       render()
     }
-    const filter = document.createElement('input')
-    filter.type = 'search'
-    filter.className = 'timeline-filter'
-    filter.placeholder = 'Filter…'
-    filter.autocomplete = 'off'
-    filter.spellcheck = false
-    filter.setAttribute('aria-label', 'Filter ' + label)
-    filter.oninput = () => {
+    const dropdown = document.createElement('select')
+    dropdown.className = 'timeline-filter'
+    dropdown.setAttribute('aria-label', 'Filter ' + label)
+    dropdown.autocomplete = 'off'
+    dropdown.append(makeOption('', 'Filter…'))
+    const choices = quickChoices(rows, get)
+    for (const [choice, n] of choices.map((entry, index) => [entry, index])) {
+      const words = choice.replace(/\s+/g, ' ')
+      const optionLabel = words.length > 64 ? words.slice(0, 63) + '…' : words
+      dropdown.append(makeOption('choice-' + n, optionLabel || '(Blank)'))
+    }
+    dropdown.append(makeOption('search', 'Search…'))
+    const search = document.createElement('input')
+    search.type = 'search'
+    search.className = 'timeline-filter timeline-search'
+    search.placeholder = 'Search…'
+    search.autocomplete = 'off'
+    search.spellcheck = false
+    search.setAttribute('aria-label', 'Search ' + label)
+    search.hidden = true
+    function filterChanged() {
       start = 0
       render()
     }
-    filters.push(filter)
-    th.append(button, filter)
+    dropdown.onchange = () => {
+      search.hidden = dropdown.value !== 'search'
+      if (search.hidden) search.value = ''
+      else search.focus()
+      filterChanged()
+    }
+    search.oninput = filterChanged
+    filters.push({ dropdown, search, choices })
+    th.append(button, dropdown, search)
     head.append(th)
   }
   el('reset-filters').onclick = () => {
-    for (const filter of filters) filter.value = ''
+    for (const { dropdown, search } of filters) {
+      dropdown.value = ''
+      search.value = ''
+      search.hidden = true
+    }
     start = 0
     render('Filters cleared. ')
   }

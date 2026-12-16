@@ -49,7 +49,6 @@ function resetData() {
   el('paste').value = ''
   el('error').textContent = el('name').textContent = ''
   el('report-provenance').textContent = ''
-  el('report-provenance').removeAttribute('title')
   el('timeline').replaceChildren()
   el('review-list').replaceChildren()
   el('review').hidden = true
@@ -193,7 +192,7 @@ function load(name, input, started = performance.now(), pasted = false) {
               ' without a number'
             : '') +
           '.'
-        renderTimeline(result.timeline, rows, SCOUT_RULES_FINGERPRINT)
+        renderTimeline(result.timeline, rows)
         el('workspace').hidden = false
         info('Timeline displayed.')
         if (progress && currentDebug()) {
