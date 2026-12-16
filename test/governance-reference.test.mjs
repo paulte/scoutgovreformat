@@ -15,6 +15,8 @@ test('REF-1: exact synthetic timeline, role provenance and review', () => {
   assert.deepEqual(
     rows.map((row) =>
       [
+        row.requirement,
+        row.sourceColumn,
         row.window.rank,
         row.window.label,
         row.unit,
@@ -24,7 +26,6 @@ test('REF-1: exact synthetic timeline, role provenance and review', () => {
         row.date,
         row.distance,
         row.kind,
-        row.requirement,
       ].map(String),
     ),
     expected,

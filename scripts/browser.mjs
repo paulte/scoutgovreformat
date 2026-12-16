@@ -227,9 +227,11 @@ async function exercise(browser, url, offline) {
       await page.locator('#name').textContent(),
       /validated: 2 rows and 6 columns\. 2 people identified/,
     )
-    assert.equal(await page.locator('tbody td').count(), 20)
+    assert.equal(await page.locator('tbody td').count(), 22)
     assert.equal(
-      await page.locator('tbody td').nth(3).textContent(),
+      await page
+        .getByRole('cell', { name: '<b>' + marker + '</b>', exact: true })
+        .textContent(),
       '<b>' + marker + '</b>',
     )
     assert.equal(
@@ -303,6 +305,8 @@ async function exercise(browser, url, offline) {
     /Role start date \+ \d+ days\. Pasted appointment row 1\./,
   )
   const headings = [
+    'Requirement',
+    'Source column',
     'Window Ordering',
     'Due Window',
     'Single Unit',
@@ -312,7 +316,6 @@ async function exercise(browser, url, offline) {
     'Due Date',
     'How far away',
     'Governance type',
-    'Requirement',
   ]
   assert.deepEqual(
     await page.locator('thead th button').allTextContents(),
@@ -323,10 +326,13 @@ async function exercise(browser, url, offline) {
       name: 'Filter ' + heading,
       exact: true,
     })
+    assert.equal(await filter.getAttribute('placeholder'), 'Filter…')
     await filter.fill('no-synthetic-match')
     assert.equal(await page.locator('tbody tr').count(), 0)
+    assert.equal(await page.locator('th[data-filter-active]').count(), 1)
     assert.equal(await provenance.textContent(), reportCounts)
     await filter.fill('')
+    assert.equal(await page.locator('th[data-filter-active]').count(), 0)
     const sort = page.getByRole('button', { name: heading, exact: true })
     await sort.focus()
     await sort.press('Enter')
@@ -340,6 +346,17 @@ async function exercise(browser, url, offline) {
       'descending',
     )
   }
+  await page
+    .getByRole('searchbox', { name: 'Filter Name', exact: true })
+    .fill('Zed')
+  await page
+    .getByRole('searchbox', { name: 'Filter Requirement', exact: true })
+    .fill('Declaration')
+  assert.equal(await page.locator('th[data-filter-active]').count(), 2)
+  assert.equal(await page.locator('#timeline tbody tr').count(), 1)
+  await page.getByRole('button', { name: 'Clear filters' }).click()
+  assert.equal(await page.locator('th[data-filter-active]').count(), 0)
+  assert.equal(await page.locator('#timeline tbody tr').count(), 2)
   await page.click('#clear')
   assert.equal(await provenance.textContent(), '')
   assert.equal(await provenance.getAttribute('title'), null)
@@ -447,7 +464,10 @@ async function exercise(browser, url, offline) {
   await checkPrivacy()
   await debug.click()
   await debugOff()
-  assert.equal(await page.locator('td').count(), 10)
+  assert.equal(
+    await page.locator('#timeline tbody td').count(),
+    headings.length,
+  )
   await debug.click()
   await paste('', marker)
   await page.locator('#error').waitFor({ state: 'visible' })
@@ -474,7 +494,10 @@ async function exercise(browser, url, offline) {
   await page
     .getByRole('searchbox', { name: 'Filter Name', exact: true })
     .fill(marker)
-  assert.equal(await page.locator('td').count(), 10)
+  assert.equal(
+    await page.locator('#timeline tbody td').count(),
+    headings.length,
+  )
   await checkPrivacy()
   // SCOUT-5: no pasted-data export control; the offline app link is separate.
   assert.equal(
@@ -489,7 +512,7 @@ async function exercise(browser, url, offline) {
   // SCOUT-1: literal HTML can arrive as plain text or be entered directly.
   await paste('', html)
   await page.locator('#workspace').waitFor({ state: 'visible' })
-  assert.equal(await page.locator('article td').count(), 20)
+  assert.equal(await page.locator('article td').count(), 22)
   await page.click('#clear')
   await cleared()
   await page.fill('#paste', html)

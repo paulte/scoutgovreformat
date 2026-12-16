@@ -106,6 +106,7 @@ test('REPORT-3/5 shared renewals survive cutoff and preserve roles and identity'
   )
   assert.equal(safety.length, 2)
   assert.equal(safety[0].basis, 'Safety Expiry from the pasted evidence')
+  assert.equal(safety[0].sourceColumn, 'Safety Expiry')
   assert.deepEqual(safety.find((r) => r.number === '007').sourceRows, [1, 2])
   assert.equal(safety.find((r) => r.number === '007').unit, 'Unit')
   assert.ok(!rows.some((r) => r.requirement === 'Declaration'))
@@ -222,4 +223,15 @@ test('report provenance bounds visible appointment references', () => {
     }),
     'Expiry evidence. Pasted appointment rows 1, 2, 3, 4, 5 and 2 more.',
   )
+})
+
+test('REPORT-4 keeps the rule description distinct from its source heading', () => {
+  const snapshot = buildSnapshot([
+    ['Number', 'Name', 'Role', 'Start Date', 'Profile'],
+    ['007', 'Example Volunteer', 'Leader', '01/12/2026', '❌'],
+  ])
+  const { rows } = buildTimeline(snapshot, '2026-12-16')
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].requirement, 'Volunteer Profile')
+  assert.equal(rows[0].sourceColumn, 'Profile')
 })

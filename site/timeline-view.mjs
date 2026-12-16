@@ -1,4 +1,6 @@
 export const headings = [
+  ['Requirement', (r) => r.requirement],
+  ['Source column', (r) => r.sourceColumn],
   ['Window Ordering', (r) => r.window.rank],
   ['Due Window', (r) => r.window.label],
   ['Single Unit', (r) => r.unit],
@@ -8,7 +10,6 @@ export const headings = [
   ['Due Date', (r) => r.date],
   ['How far away', (r) => r.distance],
   ['Governance type', (r) => r.kind],
-  ['Requirement', (r) => r.requirement],
 ]
 const el = (id) => document.getElementById(id)
 const size = 50
@@ -51,11 +52,14 @@ export function renderTimeline({ asOf, rows, review }, imported, fingerprint) {
     ascending = true,
     start = 0
   function render(prefix = '') {
+    const queries = filters.map((filter, i) => {
+      const query = filter.value.trim().toLowerCase()
+      headers[i].toggleAttribute('data-filter-active', Boolean(query))
+      return query
+    })
     const matches = rows.filter((row) =>
       headings.every(([, get], i) =>
-        String(get(row))
-          .toLowerCase()
-          .includes(filters[i].value.trim().toLowerCase()),
+        String(get(row)).toLowerCase().includes(queries[i]),
       ),
     )
     if (index >= 0) {
@@ -99,8 +103,10 @@ export function renderTimeline({ asOf, rows, review }, imported, fingerprint) {
     th.scope = 'col'
     headers.push(th)
     const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'timeline-sort'
     button.textContent = label
-    if (i === 0) th.setAttribute('aria-sort', 'ascending')
+    if (label === 'Window Ordering') th.setAttribute('aria-sort', 'ascending')
     const indicator = document.createElement('span')
     indicator.className = 'timeline-sort-indicator'
     indicator.setAttribute('aria-hidden', 'true')
@@ -115,6 +121,8 @@ export function renderTimeline({ asOf, rows, review }, imported, fingerprint) {
     }
     const filter = document.createElement('input')
     filter.type = 'search'
+    filter.className = 'timeline-filter'
+    filter.placeholder = 'Filter…'
     filter.autocomplete = 'off'
     filter.spellcheck = false
     filter.setAttribute('aria-label', 'Filter ' + label)

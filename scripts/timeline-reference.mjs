@@ -116,7 +116,7 @@ export async function checkTimelineReference(browser, url, offline) {
     await sort.click()
     await sort.click()
     assert.deepEqual(
-      (await cells()).map((row) => row[5]),
+      (await cells()).map((row) => row[columns.indexOf('Days until Due')]),
       ['183', '92', '0', '-1', '-1'],
     )
     await table
