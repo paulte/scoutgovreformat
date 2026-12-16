@@ -162,8 +162,11 @@ export async function checkKeyboardJourney(browser, url, offline) {
       assert.equal(await table.locator('th[aria-sort]').count(), 1)
       assert.equal(await sort.locator('[aria-hidden="true"]').count(), 1)
 
-      const filter = table.getByRole('searchbox', { name: 'Filter Name' })
-      await tabTo(filter)
+      const picker = table.getByRole('combobox', { name: 'Filter Name' })
+      await tabTo(picker)
+      await picker.selectOption('search')
+      const filter = table.getByRole('searchbox', { name: 'Search Name' })
+      await visibleFocus(filter)
       await page.keyboard.type('no synthetic match')
       const count = page.locator(
         '#count[aria-live="polite"][aria-atomic="true"]',
@@ -175,7 +178,8 @@ export async function checkKeyboardJourney(browser, url, offline) {
       await visibleFocus(reset)
       await count.filter({ hasText: 'Filters cleared. 1–1 of 1' }).waitFor()
       await dueWindow.waitFor()
-      assert.equal(await filter.inputValue(), '')
+      assert.equal(await picker.inputValue(), '')
+      assert.equal(await filter.count(), 0)
       assert.equal(
         await sort.locator('..').getAttribute('aria-sort'),
         'descending',

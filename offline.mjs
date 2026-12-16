@@ -26,11 +26,6 @@ const {
   entryPoints: ['site/app.mjs'],
   define: {
     SCOUT_WORKER_SOURCE: JSON.stringify(workerSource),
-    SCOUT_RULES_FINGERPRINT: JSON.stringify(
-      createHash('sha256')
-        .update(readFileSync('site/governance-rules.json'))
-        .digest('hex'),
-    ),
   },
 })
 // Preserve bundled library notices in both published and standalone copies.
