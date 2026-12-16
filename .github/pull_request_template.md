@@ -2,6 +2,9 @@
 
 ## Test results and browser evidence
 
+- Changed user journeys: link acceptance IDs to tests for the happy path and relevant failure or recovery path. Name editions/browsers, or say no user journey changed.
+- Link actual CI or manual evidence, and record any uncovered journey under its open debt ID. See [testing strategy](../specs/041-testing-strategy.md).
+
 ## Review evidence for the current commit
 
 - Head SHA and Sourcery review or check link:

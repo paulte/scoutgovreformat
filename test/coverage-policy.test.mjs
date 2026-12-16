@@ -39,6 +39,10 @@ test('COV-1/2 shared verification enforces the documented coverage policy', () =
     '--test-coverage-lines=95',
     '--test-coverage-branches=90',
     '--test-coverage-functions=95',
+    '--test-reporter=spec',
+    '--test-reporter-destination=stdout',
+    '--test-reporter=./scripts/coverage-report.mjs',
+    '--test-reporter-destination=stdout',
   ])
 })
 
@@ -74,11 +78,15 @@ test('COV-2 an unexecuted covered file blocks the unit command', (t) => {
         )
         .join('\n'),
     )
-    const result = spawnSync(process.execPath, args, {
-      cwd,
-      env,
-      encoding: 'utf8',
-    })
+    const result = spawnSync(
+      process.execPath,
+      args.filter((arg) => !arg.startsWith('--test-reporter')),
+      {
+        cwd,
+        env,
+        encoding: 'utf8',
+      },
+    )
     if (result.error) throw result.error
     return result
   }

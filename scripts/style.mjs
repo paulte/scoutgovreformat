@@ -29,6 +29,7 @@ function shell(path) {
 
 function policy(path) {
   if (
+    path === 'docs/badges/core-coverage.svg' ||
     /(?:^|\/)(?:dist|build|coverage|vendor|node_modules)\//.test(path) ||
     /(?:^|\/)fixtures\/.*\.html$/.test(path) ||
     /^(?:site\/(?:offline\.html|index\.html|app\.bundle\.mjs|_headers)|\.gitignore|\.nvmrc)$/.test(

@@ -150,3 +150,63 @@ test('DEV-PAGES-3 missing PR metadata fails closed with recovery guidance', asyn
     /Keep the PR open through the hosted checks/,
   )
 })
+
+test('PREVIEW-5 exact closed PR is an inspection no-op even if GitHub removed the association', async () => {
+  for (const dropAssociation of [false, true]) {
+    const f = fixture()
+    if (dropAssociation) f.run.pull_requests = []
+    f.pr.state = 'closed'
+    f.pr.base.sha = 'e'.repeat(40)
+    const calls = []
+    const get = async (path) => {
+      calls.push(path)
+      return f.get(path)
+    }
+    assert.deepEqual(
+      await selectCandidate({ ...context, allowClosedSkip: true }, get),
+      { closed: '13' },
+    )
+    assert.deepEqual(calls, [
+      '/actions/runs/81',
+      ...(dropAssociation ? ['/actions/runs/81/artifacts?per_page=100'] : []),
+      '/pulls/13',
+    ])
+    await assert.rejects(() => selectCandidate(context, f.get))
+  }
+})
+
+test('PREVIEW-5 artifact association never authorizes or excuses publication for an open or unproven PR', async () => {
+  for (const mutate of [
+    (f) => {
+      f.pr.state = 'open'
+    },
+    (f) => {
+      f.pr.head.sha = 'e'.repeat(40)
+    },
+    (f) => {
+      f.pr.head.repo = { full_name: 'fork/scoutgovreformat' }
+    },
+    (f) => {
+      f.artifacts.artifacts[0].digest = ''
+    },
+    (f) => {
+      f.artifacts.artifacts[0].name += '-other-attempt'
+    },
+    (f) => {
+      f.artifacts.total_count = 2
+    },
+    (f) => {
+      f.artifacts.artifacts.push({ ...f.artifacts.artifacts[0], id: 766 })
+      f.artifacts.total_count++
+    },
+  ]) {
+    const f = fixture()
+    f.run.pull_requests = []
+    f.pr.state = 'closed'
+    mutate(f)
+    await assert.rejects(
+      () => selectCandidate({ ...context, allowClosedSkip: true }, f.get),
+      /does not identify exactly one PR/,
+    )
+  }
+})
