@@ -16,6 +16,28 @@ export async function selectCandidate({ repo, main, runId }, get) {
       positive.test(runId ?? ''),
     'Invalid trusted repository, main commit or run ID.',
   )
+  const environment = await get('/environments/pages-dev')
+  assert(
+    environment.name === 'pages-dev' &&
+      environment.can_admins_bypass !== true &&
+      environment.protection_rules?.some(
+        (rule) =>
+          rule.type === 'required_reviewers' && rule.reviewers?.length > 0,
+      ) &&
+      environment.deployment_branch_policy?.protected_branches === false &&
+      environment.deployment_branch_policy?.custom_branch_policies === true,
+    'Configure the pages-dev environment with required reviewer approval and a custom main-only branch policy.',
+  )
+  const policy = await get(
+    '/environments/pages-dev/deployment-branch-policies?per_page=100',
+  )
+  assert(
+    policy.total_count === 1 &&
+      policy.branch_policies?.length === 1 &&
+      policy.branch_policies[0].name === 'main' &&
+      [undefined, 'branch'].includes(policy.branch_policies[0].type),
+    'Only the main branch may deploy to pages-dev.',
+  )
   const run = await get('/actions/runs/' + runId)
   assert(
     String(run.id) === String(runId) &&

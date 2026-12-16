@@ -8,6 +8,19 @@ const head = 'b'.repeat(40)
 const context = { repo, main, runId: '81' }
 
 function fixture() {
+  const environment = {
+    name: 'pages-dev',
+    can_admins_bypass: false,
+    protection_rules: [{ type: 'required_reviewers', reviewers: [{}] }],
+    deployment_branch_policy: {
+      protected_branches: false,
+      custom_branch_policies: true,
+    },
+  }
+  const policy = {
+    total_count: 1,
+    branch_policies: [{ name: 'main', type: 'branch' }],
+  }
   const repository = { full_name: repo }
   const branch = { ref: 'main', sha: main, repo: repository }
   const feature = { ref: 'example', sha: head, repo: repository }
@@ -45,6 +58,8 @@ function fixture() {
   }
   const get = async (path) => {
     const map = {
+      '/environments/pages-dev': environment,
+      '/environments/pages-dev/deployment-branch-policies?per_page=100': policy,
       '/actions/runs/81': run,
       '/pulls/13': pr,
       '/pulls/13/files?per_page=100': files,
@@ -54,7 +69,7 @@ function fixture() {
     assert.ok(Object.hasOwn(map, path), path)
     return map[path]
   }
-  return { run, pr, files, jobs, artifacts, get }
+  return { environment, policy, run, pr, files, jobs, artifacts, get }
 }
 
 test('DEV-PAGES-1 bound to exact successful run attempt, open PR and immutable candidate', async () => {
@@ -68,6 +83,16 @@ test('DEV-PAGES-1 bound to exact successful run attempt, open PR and immutable c
 
 test('DEV-PAGES-2 rejects fork, stale head/base, workflow edits, unverified attempt or substituted artifact', async () => {
   for (const mutate of [
+    (f) => {
+      f.environment.protection_rules = []
+    },
+    (f) => {
+      f.environment.can_admins_bypass = true
+    },
+    (f) => {
+      f.policy.branch_policies[0].name = '*'
+    },
+
     (f) => {
       f.run.head_repository = { full_name: 'fork/scoutgovreformat' }
     },
