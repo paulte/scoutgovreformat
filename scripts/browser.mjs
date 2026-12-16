@@ -408,6 +408,10 @@ async function exercise(browser, url, offline) {
   await inspect()
   await debugOff()
   await debug.click()
+  assert.equal(
+    await page.locator('#debug-panel > strong').innerText(),
+    'Inspection log',
+  )
   await page.evaluate(() => {
     const NativeWorker = window.Worker
     window.Worker = class extends NativeWorker {

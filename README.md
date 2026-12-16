@@ -26,7 +26,7 @@ For sensitive records, use the reviewed offline edition disconnected. Use only s
 
 ### Check the inspection steps
 
-Choose **Enable debug** before pasting. Pasting starts validation immediately, with Debug on or off. With Debug on, the screen log reports the paste size, sampled names and running totals, then how many rows were absorbed and how long that took. The bottom summary reports the full source. Unit and scoped-team counts describe what the source supplied, not compliance. Disable Debug before screen sharing. It writes no files or console output. Turning it off, clearing, navigating or replacing the paste erases earlier source details. See [spec 023](specs/023-inspection-debug.md).
+Choose **Enable debug** before pasting. Pasting starts validation immediately, with Debug on or off. With Debug on, the screen log reports the paste size, sampled names and running totals, then how many rows were absorbed and how long that took. The bottom summary reports the full source. Unit and scoped-team counts describe what the source supplied, not compliance. It writes no files or console output. Turning it off, clearing, navigating or replacing the paste erases earlier source details. See [spec 023](specs/023-inspection-debug.md).
 
 Debug starts off. The panel keeps the latest 50 lines in this tab. **Disable debug** erases the log while keeping the timeline. **Clear data** also removes the timeline and switches debug off. See [the diagnostics decision](docs/decisions/0006-private-debug.md).
 
