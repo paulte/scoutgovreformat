@@ -121,6 +121,67 @@ export async function checkKeyboardJourney(browser, url, offline) {
       !(await page.content()).includes(rejectedSource),
       'A11Y-2: rejected source appeared in page',
     )
+    if (offline) {
+      await syntheticPaste(sample)
+      const table = page.getByRole('table', { name: 'Timeline' })
+      const dueWindow = table.getByRole('cell', { name: 'Within the month' })
+      await dueWindow.waitFor()
+      assert.equal(
+        await table.locator('th[aria-sort="ascending"] button').textContent(),
+        'Window Ordering',
+        'TIMELINE-A11Y-1: initial sort',
+      )
+      async function tabTo(control) {
+        for (let tab = 0; tab < 32 && !(await focused(control)); tab++)
+          await page.keyboard.press(tabKey)
+        await visibleFocus(control)
+      }
+      await page.setViewportSize({ width: 390, height: 780 })
+      const scroll = page.getByLabel('Timeline scroll area', { exact: true })
+      await tabTo(scroll)
+      await page.keyboard.press('ArrowRight')
+      await page.waitForFunction(
+        () =>
+          document.querySelector('[aria-label="Timeline scroll area"]')
+            .scrollLeft > 0,
+      )
+      await visibleFocus(scroll)
+      const sort = table.getByRole('button', { name: 'Name', exact: true })
+      await tabTo(sort)
+      await page.keyboard.press('Enter')
+      assert.equal(
+        await sort.locator('..').getAttribute('aria-sort'),
+        'ascending',
+      )
+      await page.keyboard.press('Space')
+      await visibleFocus(sort)
+      assert.equal(
+        await sort.locator('..').getAttribute('aria-sort'),
+        'descending',
+      )
+      assert.equal(await table.locator('th[aria-sort]').count(), 1)
+      assert.equal(await sort.locator('[aria-hidden="true"]').count(), 1)
+
+      const filter = table.getByRole('searchbox', { name: 'Filter Name' })
+      await tabTo(filter)
+      await page.keyboard.type('no synthetic match')
+      const count = page.locator(
+        '#count[aria-live="polite"][aria-atomic="true"]',
+      )
+      await count.filter({ hasText: '0–0 of 0 timeline entries' }).waitFor()
+      const reset = page.getByRole('button', { name: 'Clear filters' })
+      await tabTo(reset)
+      await page.keyboard.press('Enter')
+      await visibleFocus(reset)
+      await count.filter({ hasText: 'Filters cleared. 1–1 of 1' }).waitFor()
+      await dueWindow.waitFor()
+      assert.equal(await filter.inputValue(), '')
+      assert.equal(
+        await sort.locator('..').getAttribute('aria-sort'),
+        'descending',
+      )
+      console.log('TIMELINE-A11Y-1/2/3 passed:', browser.browserType().name())
+    }
     console.log(
       'A11Y-1/2 passed:',
       browser.browserType().name(),
