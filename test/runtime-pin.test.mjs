@@ -20,7 +20,7 @@ test('TOOLCHAIN-2: wrong, floating and missing runtime versions fail closed', ()
   }
 })
 
-test('TOOLCHAIN-3: CI consumes the pin and the same clean entry point on Linux and macOS', () => {
+test('TOOLCHAIN-3: CI consumes the pin and the same clean entry point in the required Linux gate', () => {
   const workflow = readFileSync(
     new URL('../.github/workflows/release.yml', import.meta.url),
     'utf8',
@@ -40,7 +40,7 @@ test('TOOLCHAIN-3: CI consumes the pin and the same clean entry point on Linux a
     ...preview.matchAll(/^  ([\w-]+):\n([\s\S]*?)(?=^  [\w-]+:|(?![\s\S]))/gm),
   ]
   for (const [source, names] of [
-    [jobs, ['verify', 'verify-macos', 'candidate']],
+    [jobs, ['verify', 'candidate', 'stable-dev-candidate']],
     [previewJobs, ['inspect', 'publish-pr', 'prove-preview']],
   ]) {
     for (const name of names) {
@@ -54,7 +54,7 @@ test('TOOLCHAIN-3: CI consumes the pin and the same clean entry point on Linux a
   assert.doesNotMatch(workflow, /^\s*node-version:/m)
   assert.equal(
     [...workflow.matchAll(/run: sh scripts\/verify-clean\.sh/g)].length,
-    2,
+    1,
   )
   assert.match(
     clean,

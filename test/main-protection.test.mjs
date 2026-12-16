@@ -27,17 +27,14 @@ test('MAIN-1 PR-only rules apply solely to main, with no bypass', () => {
   assert.equal(params.required_approving_review_count, 0)
 })
 
-test('MAIN-2 require current GitHub Actions Linux and macOS checks', () => {
+test('MAIN-2 require current GitHub Actions dual-browser verification', () => {
   assert.deepEqual(ci.rules, [
     {
       type: 'required_status_checks',
       parameters: {
         strict_required_status_checks_policy: true,
         do_not_enforce_on_create: false,
-        required_status_checks: [
-          { context: 'verify', integration_id: 15368 },
-          { context: 'verify-macos', integration_id: 15368 },
-        ],
+        required_status_checks: [{ context: 'verify', integration_id: 15368 }],
       },
     },
   ])

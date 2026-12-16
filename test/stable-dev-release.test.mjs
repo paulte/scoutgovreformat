@@ -16,7 +16,7 @@ const envPath = '/environments/pages-dev'
 const runPath = '/actions/runs/42'
 const jobsPath = runPath + '/attempts/3/jobs?per_page=100'
 const artPath = runPath + '/artifacts?per_page=100'
-const jobs = ['verify', 'verify-macos', 'stable-dev-candidate'].map((name) => ({
+const jobs = ['verify', 'stable-dev-candidate'].map((name) => ({
   name,
   conclusion: 'success',
 }))
@@ -85,11 +85,11 @@ test('STABLE-DEV-1 only a successful ordinary verification push of the current m
   }
   for (const conclusion of ['failure', 'skipped', 'cancelled', null]) {
     const failed = jobs.map((job) =>
-      job.name === 'verify-macos' ? { ...job, conclusion } : job,
+      job.name === 'verify' ? { ...job, conclusion } : job,
     )
     await assert.rejects(
       () => selectStableCandidate(input, mock(jobsPath, { jobs: failed })),
-      /successful verify-macos/,
+      /successful verify/,
     )
   }
 })
@@ -196,10 +196,7 @@ test('STABLE-DEV-4 pipeline keeps credentials and destinations separated', () =>
   const [inspect, remaining] = workflow.split(/^  publish-main:/m)
   const [publish, proof] = remaining.split(/^  prove-stable-dev:/m)
   assert.match(inspect, /workflow_run\.event == 'push'/)
-  assert.match(
-    verify,
-    /stable-dev-candidate:[\s\S]+needs: \[verify, verify-macos\]/,
-  )
+  assert.match(verify, /stable-dev-candidate:[\s\S]+needs: verify/)
   assert.match(pr, /--branch "pr\$PR"/)
   assert.match(publish, /environment: pages-dev/)
   assert.match(publish, /group: pages-stable-dev/)

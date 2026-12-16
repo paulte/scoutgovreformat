@@ -31,6 +31,8 @@ echo "$digest  $tmp/lint.tgz" | shasum -a 256 -c -
 mkdir -p node_modules/.bin
 tar -xzf "$tmp/lint.tgz" -C node_modules/.bin actionlint
 playwright install --only-shell chromium
-if [ "$(uname -s)" = Darwin ]; then
+if [ "$(uname -s)" = Linux ] && [ "${GITHUB_ACTIONS:-}" = true ]; then
+  playwright install --with-deps webkit
+else
   playwright install webkit
 fi

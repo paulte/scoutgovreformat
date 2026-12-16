@@ -62,7 +62,7 @@ npm ci --ignore-scripts
 npm run setup
 ```
 
-Setup downloads verified actionlint and Playwright Chromium. On minimal Linux systems install browser libraries with `npx playwright install-deps chromium` if needed.
+Setup downloads verified actionlint and pinned Playwright Chromium and WebKit. On minimal local Linux systems, install browser libraries with `./node_modules/.bin/playwright install-deps chromium webkit` if needed.
 
 After each change, save your files and run the full suite.
 
@@ -75,12 +75,12 @@ The suite starts its own temporary server on a free port. You can leave a manual
 ```text
 VERIFY-3 passed local HTTP
 VERIFY-3 passed disconnected HTML
+A11Y-3 passed: WebKit disconnected clipboard and keyboard
 ```
 
-Two jobs in [Verify and publish](.github/workflows/release.yml) run the same clean verification command on PRs:
+The required **`verify`** job in [Verify and publish](.github/workflows/release.yml) runs both browser engines on Linux. Chromium covers the full HTTP and disconnected flows; WebKit covers the disconnected clipboard and keyboard journey. The same shared suite gates PRs and Dev candidate staging.
 
-- **`verify` (Linux):** Required to merge. Tests the shared suite, including the staged app in Chromium over local HTTP and as disconnected HTML.
-- **`verify-macos` (macOS):** Companion check, not a merge requirement or publish job. Runs the shared suite on a second operating system and adds the disconnected clipboard journey in Playwright WebKit. This catches macOS setup differences and issues specific to a second browser engine; it does not test Safari itself.
+[macOS WebKit smoke](.github/workflows/macos-smoke.yml) runs the focused journey daily at 06:23 UTC and on demand from `main`. It can queue or fail without holding merges or Dev releases. It tests a second OS, not native Safari. Enable [GitHub Actions failure notifications](https://docs.github.com/en/subscriptions-and-notifications/how-tos/managing-github-actions-notifications) for the account responsible for the schedule; GitHub normally notifies the actor who last changed the cron (or re-enabled it). No external alerting service is used.
 
 The command rejects runtime drift before installing from the lockfile. It then runs `npm run setup` and `npm test`, which check dependencies, workflows, docs, the offline build, syntax, Node behavior and both browser flows. See [decision 0003](docs/decisions/0003-shared-verification.md).
 

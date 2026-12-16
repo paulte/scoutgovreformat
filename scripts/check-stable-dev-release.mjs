@@ -50,7 +50,7 @@ export async function selectStableCandidate({ repo, main, runId }, get) {
       run.run_attempt +
       '/jobs?per_page=100',
   )
-  for (const name of ['verify', 'verify-macos', 'stable-dev-candidate']) {
+  for (const name of ['verify', 'stable-dev-candidate']) {
     const matches = jobs.jobs?.filter((job) => job.name === name)
     assert(
       jobs.total_count < 100 &&

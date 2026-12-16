@@ -42,37 +42,6 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: sh scripts/verify-clean.sh
-  verify-macos:
-    if: >-
-      github.event.repository.private == false &&
-      (github.event_name == 'pull_request' ||
-       (github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PAGES_STABLE_DEV_ENABLED == 'true') ||
-       (github.event_name == 'workflow_dispatch' && inputs.repair_head != ''))
-    runs-on: macos-26
-    timeout-minutes: 12
-    steps:
-      - name: Require exact formatting pilot head
-        if: github.event_name == 'workflow_dispatch' && inputs.repair_head != ''
-        env:
-          EXPECTED_HEAD: ${{ inputs.repair_head }}
-        run: |
-          set -eu
-          test "$GITHUB_REPOSITORY" = 'paulte/scoutgovreformat'
-          test "$GITHUB_REF" = 'refs/heads/test/scout-format-webhook-proof'
-          test "$GITHUB_SHA" = "$EXPECTED_HEAD"
-      - name: Require verification to be enabled
-        if: vars.ACTIONS_SPEND_BLOCKED != 'true'
-        run: |
-          echo 'Verification is not enabled; refusing to report a passing check.' >&2
-          exit 1
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version-file: .nvmrc
-          package-manager-cache: false
-      - run: sh scripts/verify-clean.sh
   candidate:
     if: >-
       github.event_name == 'pull_request' && github.event.repository.private == false &&
@@ -113,7 +82,7 @@ jobs:
       github.repository == 'paulte/scoutgovreformat' && github.event_name == 'push' &&
       github.ref == 'refs/heads/main' && github.event.repository.private == false &&
       vars.PAGES_STABLE_DEV_ENABLED == 'true'
-    needs: [verify, verify-macos]
+    needs: verify
     runs-on: ubuntu-26.04
     timeout-minutes: 12
     steps:

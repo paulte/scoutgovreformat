@@ -19,10 +19,6 @@
           {
             "context": "verify",
             "integration_id": 15368
-          },
-          {
-            "context": "verify-macos",
-            "integration_id": 15368
           }
         ]
       }
