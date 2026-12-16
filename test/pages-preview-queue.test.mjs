@@ -16,6 +16,7 @@ function fixtures({
   state = 'open',
   current = head,
   branch = base,
+  liveMain = base,
   age = 2,
   association = true,
   proof = true,
@@ -35,6 +36,7 @@ function fixtures({
     created_at: new Date(now - age * 60 * 60 * 1000).toISOString(),
   }
   const refs = {
+    '/branches/main': { commit: { sha: liveMain } },
     '/actions/workflows/pages-dev.yml/runs?status=waiting&per_page=100': {
       total_count: 1,
       workflow_runs: [run],
@@ -107,6 +109,7 @@ test('treats closed, new head and changed base requests as obsolete', async () =
     [{ state: 'closed', association: false }, 'closed PR'],
     [{ current: other }, 'superseded head'],
     [{ branch: other }, 'superseded base'],
+    [{ liveMain: other }, 'superseded base'],
   ]) {
     const { io, cancelled } = fixtures(setup)
     const result = await reviewQueue({ repo, now, apply: true }, io)

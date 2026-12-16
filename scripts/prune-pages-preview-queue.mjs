@@ -39,6 +39,10 @@ export async function reviewQueue(
   )
     throw Error('Waiting preview inventory missing or incomplete.')
 
+  const main = await io.get('/branches/main')
+  if (!sha.test(main.commit?.sha ?? ''))
+    throw Error('Current main SHA missing.')
+
   const report = []
   for (const run of listed.workflow_runs) {
     const linked = sourceId(run, repo)
@@ -103,11 +107,13 @@ export async function reviewQueue(
           prRef.base?.sha !== live.head_sha))
     )
       continue
+    const staleBase =
+      main.commit.sha !== live.head_sha || pr.base.sha !== live.head_sha
     let reason
     if (pr.state === 'closed') reason = 'closed PR'
     else if (pr.state === 'open' && pr.head.sha !== source.head_sha)
       reason = 'superseded head'
-    else if (pr.state === 'open' && pr.base.sha !== live.head_sha)
+    else if (pr.state === 'open' && staleBase)
       reason = 'superseded base'
     else if (
       pr.state === 'open' &&
@@ -151,11 +157,16 @@ if (
     const own = process.env.GITHUB_RUN_ID
     if (!id.test(own ?? '')) throw Error('Missing preview workflow run ID.')
     const run = await request('/actions/runs/' + own)
+    const main = await request('/branches/main')
     if (
       String(run.id) !== own ||
       run.path !== previewPath ||
       run.event !== 'workflow_run' ||
       run.repository?.full_name !== repo ||
+      run.head_branch !== 'main' ||
+      run.head_repository?.full_name !== repo ||
+      !sha.test(main.commit?.sha ?? '') ||
+      main.commit.sha !== run.head_sha ||
       approvalExpired(run.created_at)
     )
       throw Error('Preview review window expired or run identity is not valid.')
