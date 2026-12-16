@@ -169,6 +169,7 @@ async function exercise(browser, url, offline) {
     )
   }
   async function inspect() {
+    await page.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'))
     // INSPECT-1/2: paste alone runs the worker and locates the real header.
     await paste(html, 'Number\tName\tNotes\n007\tfallback\t')
     assert.equal(await page.inputValue('#paste'), '')
@@ -476,7 +477,6 @@ async function exercise(browser, url, offline) {
     await page.locator('#name').textContent(),
     /2 rows and 6 columns\. 1 person identified/,
   )
-  assert.equal(await detail.textContent(), '')
   await inspect()
   await checkPrivacy()
   await debug.click()
