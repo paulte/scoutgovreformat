@@ -161,7 +161,10 @@ async function exercise(browser, url, offline) {
     .allTextContents()
   assert.match(pasteSteps[0], /Run the Tampermonkey scripts/)
   assert.match(pasteSteps[2], /Select your unit and click Run Report/)
-  assert.match(pasteSteps[3], /When the report finishes, click Copy to Clipboard/)
+  assert.match(
+    pasteSteps[3],
+    /When the report finishes, click Copy to Clipboard/,
+  )
   assert.match(
     await page.locator('#paste-instructions').innerText(),
     /shows your timeline automatically/,

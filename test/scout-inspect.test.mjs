@@ -43,13 +43,10 @@ test('INSPECT-2/3 accepts a leading banner without a thead and retains the first
 })
 
 test('INSPECT-2/3 explains missing columns, duplicate headers, empty results and row widths', () => {
-  assert.throws(
-    () => parseScoutTable(grouped.replace('>Number<', '>Wrong<')),
-    {
-      message:
-        'Your pasted report is missing required information. Missing column(s): Number. On scouts.org.uk, check that all seven options listed above are selected. Click Run Report again, then copy and paste the whole table.',
-    },
-  )
+  assert.throws(() => parseScoutTable(grouped.replace('>Number<', '>Wrong<')), {
+    message:
+      'Your pasted report is missing required information. Missing column(s): Number. On scouts.org.uk, check that all seven options listed above are selected. Click Run Report again, then copy and paste the whole table.',
+  })
   assert.throws(
     () =>
       parseScoutTable(
