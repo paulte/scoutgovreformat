@@ -71,13 +71,27 @@ export async function checkTimelineReference(browser, url, offline) {
     const rows = table.locator('tbody tr')
     const cells = () =>
       rows.evaluateAll((items) =>
-        items.map((row) => [...row.cells].map((cell) => cell.textContent)),
+        items.map((row) =>
+          [...row.cells].map((cell) =>
+            [...cell.childNodes]
+              .filter((node) => node.nodeType === Node.TEXT_NODE)
+              .map((node) => node.textContent)
+              .join(''),
+          ),
+        ),
       )
     assert.deepEqual(
       await table.locator('thead button').allTextContents(),
       columns,
     )
     assert.deepEqual(await cells(), expected)
+    const basis = rows.locator('td > details')
+    assert.equal(await basis.count(), expected.length)
+    assert.equal(await rows.locator('td > details[open]').count(), 0)
+    assert.deepEqual(
+      await basis.locator(':scope > summary').allTextContents(),
+      expected.map(() => 'Basis'),
+    )
     assert.deepEqual(
       await rows.evaluateAll((items) =>
         items.map((row) => row.dataset.urgency),
