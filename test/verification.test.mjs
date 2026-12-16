@@ -168,3 +168,23 @@ test('VERIFY-1 Renovate can find the actionlint pin and setup verifies the archi
   assert.ok(setup.indexOf('shasum -a 256 -c -') >= 0)
   assert.ok(setup.indexOf('shasum -a 256 -c -') < setup.indexOf('tar -xzf'))
 })
+
+test('PREVIEW-5 a no-op cannot download an artifact or queue Pages approval', () => {
+  const preview = readFileSync(
+    new URL('../.github/workflows/pages-dev.yml', import.meta.url),
+    'utf8',
+  )
+  const [inspect, publish] = preview.split(/^  publish-pr:/m)
+  assert.match(inspect, /node scripts\/check-dev-release\.mjs --inspect/)
+  assert.match(
+    inspect,
+    /uses: actions\/download-artifact[^\n]*\n\s+if: steps\.identity\.outputs\.artifact != ''/,
+  )
+  assert.match(
+    inspect,
+    /name: Prove the exact downloaded files[^\n]*\n\s+if: steps\.identity\.outputs\.artifact != ''/,
+  )
+  assert.match(publish, /if: >-\n\s+needs\.inspect\.outputs\.artifact != '' &&/)
+  assert.match(publish, /needs: inspect[\s\S]+environment: pages-dev/)
+  assert.match(publish, /node scripts\/check-dev-release\.mjs --recheck/)
+})
