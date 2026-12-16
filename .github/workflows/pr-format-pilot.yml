@@ -1,0 +1,78 @@
+name: Repair formatting pilot
+on:
+  workflow_run:
+    workflows: [Verify and publish]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      head:
+        description: Exact head SHA of disposable PR 70
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: scout-format-pilot-70
+  cancel-in-progress: false
+jobs:
+  plan:
+    if: >-
+      github.repository == 'paulte/scoutgovreformat' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.repository.private == false &&
+      vars.ACTIONS_SPEND_BLOCKED == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+        (github.event.workflow_run.event == 'pull_request' &&
+         github.event.workflow_run.conclusion == 'failure' &&
+         github.event.workflow_run.head_repository.id == github.event.repository.id &&
+         github.event.workflow_run.head_branch == 'test/scout-format-webhook-proof' &&
+         github.event.workflow_run.pull_requests[0].number == 70))
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      repair: ${{ steps.plan.outputs.repair }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Read exact pilot blob
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_HEAD: ${{ inputs.head || github.event.workflow_run.head_sha }}
+          POLICY_SHA: ${{ github.sha }}
+        run: node scripts/pr-repair-pilot.mjs read > "$RUNNER_TEMP/scout-format-input.json"
+      - name: Plan formatting without write permissions
+        id: plan
+        run: node scripts/pr-repair-pilot.mjs plan "$RUNNER_TEMP/scout-format-input.json" >> "$GITHUB_OUTPUT"
+  publish:
+    if: needs.plan.outputs.repair != ''
+    needs: plan
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Commit one formatting fix and dispatch verification
+        env:
+          GH_TOKEN: ${{ github.token }}
+          POLICY_SHA: ${{ github.sha }}
+          REPAIR: ${{ needs.plan.outputs.repair }}
+        run: node scripts/pr-repair-pilot.mjs publish
