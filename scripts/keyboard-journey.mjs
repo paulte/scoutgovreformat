@@ -11,7 +11,7 @@ export async function checkKeyboardJourney(browser, url, offline) {
     page.setDefaultTimeout(10000)
     await page.goto(url)
     await page.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'))
-    const paste = page.getByRole('textbox', { name: 'Paste your Scouts table' })
+    const paste = page.getByRole('textbox', { name: 'Paste your data here' })
     const clear = page.getByRole('button', { name: 'Clear data' })
     const status = page.getByRole('status')
     const error = page.getByRole('alert')

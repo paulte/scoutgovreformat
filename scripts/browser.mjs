@@ -126,6 +126,49 @@ async function exercise(browser, url, offline) {
     if (msg.type() === 'error') errors.push(msg.text())
   })
   await page.goto(url)
+  assert.equal(
+    await page.getByRole('heading', { level: 1 }).innerText(),
+    'Governing scout membership information',
+  )
+  assert.equal(
+    await page.locator('h1 + p').innerText(),
+    "This page reformats the data from David's Scout Membership System Tweaks tampermonkey script to give you a complete timeline view",
+  )
+  const pasteField = page.getByRole('textbox', { name: 'Paste your data here' })
+  assert.equal(await pasteField.getAttribute('id'), 'paste')
+  assert.match(
+    await pasteField.getAttribute('aria-describedby'),
+    /\bpaste-privacy\b/,
+  )
+  assert.equal(
+    await page.locator('#paste-privacy:visible').innerText(),
+    'Privacy: Your pasted data stays in this browser tab. This app does not send it anywhere.',
+  )
+  const reportOptions = await page
+    .locator('li:has(~ #paste-instructions) ol li')
+    .allTextContents()
+  assert.deepEqual(reportOptions, [
+    'Read Detailed learning',
+    'Read disclosure information',
+    'Use calendar for expired',
+    'Show expiry dates',
+    'Show DBS status',
+    'Use colour',
+    'Show days to expiry',
+  ])
+  const pasteSteps = await page
+    .locator('li:has(~ #paste-instructions)')
+    .allTextContents()
+  assert.match(pasteSteps[0], /Run the Tampermonkey scripts/)
+  assert.match(pasteSteps[2], /Select your unit and click Run Report/)
+  assert.match(
+    pasteSteps[3],
+    /When the report finishes, click Copy to Clipboard/,
+  )
+  assert.match(
+    await page.locator('#paste-instructions').innerText(),
+    /shows your timeline automatically/,
+  )
   const allowed = offline
     ? [url]
     : [
@@ -463,7 +506,11 @@ async function exercise(browser, url, offline) {
     [html.replace('<td></td>', '<td colspan="2"></td>'), /does not match/],
     [
       '<table><tr><td>x</td></tr></table>',
-      /Could not identify the Scouts column headers/,
+      /Missing column\(s\):.*On scouts\.org\.uk, check that all seven options listed above are selected/,
+    ],
+    [
+      html.replace('>Number<', '>Other<'),
+      /Missing column\(s\): Number\. On scouts\.org\.uk, check that all seven options listed above are selected/,
     ],
     ['x'.repeat(12 * 1024 * 1024 + 1), /too large/],
     [

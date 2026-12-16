@@ -4,6 +4,8 @@
 
 ## User need and scope
 
+Use “Governing scout membership information” as the page heading in both the local preview and the offline edition. Directly below it, credit David's Scout Membership System Tweaks Tampermonkey script and explain that the page reformats its data into a timeline. Place the privacy notice directly by the paste field so people see it before pasting.
+
 After a volunteer pastes a Scouts clipboard table, show the governance timeline automatically once input, role links, configured rules and derived dates have been validated. A failed or replaced import must never leave stale results. No Inspect or Try sample data button, bundled demonstration records, raw table preview, Visible columns controls or Data structure panel. Retain the optional, in-memory Debug log and underlying source provenance. This is a reporting aid, not a decision to suspend a volunteer. Permits and alternate-pass requirements are out of scope.
 
 ## Rules and evaluation
