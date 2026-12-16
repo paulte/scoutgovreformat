@@ -1,9 +1,13 @@
-import {maxParseMs} from './input-limits.mjs'
+import { maxParseMs } from './input-limits.mjs'
 
-export function beginInspection(input, deliver) {
+export function beginInspection(input, deliver, progress) {
   // Replaced at build time with the trusted worker bundle, never pasted data.
-  const url = URL.createObjectURL(new Blob([SCOUT_WORKER_SOURCE],{type:'text/javascript'}))
-  let worker, timer, active = true
+  const url = URL.createObjectURL(
+    new Blob([SCOUT_WORKER_SOURCE], { type: 'text/javascript' }),
+  )
+  let worker,
+    timer,
+    active = true
   function cancel() {
     if (!active) return
     active = false
@@ -18,13 +22,24 @@ export function beginInspection(input, deliver) {
   }
   try {
     worker = new Worker(url)
-    worker.onmessage = ({data}) => finish(data)
-    worker.onerror = event => {
-      event.preventDefault()
-      finish({error:'The secure inspector could not start in this browser.'})
+    worker.onmessage = ({ data }) => {
+      if (!active) return
+      if (data.progress) progress?.(data.progress)
+      else finish(data)
     }
-    timer = setTimeout(() => finish({error:'Inspection took too long. Copy a smaller selection and try again.'}),maxParseMs)
-    worker.postMessage(input)
+    worker.onerror = (event) => {
+      event.preventDefault()
+      finish({ error: 'The secure inspector could not start in this browser.' })
+    }
+    timer = setTimeout(
+      () =>
+        finish({
+          error:
+            'Inspection took too long. Copy a smaller selection and try again.',
+        }),
+      maxParseMs,
+    )
+    worker.postMessage({ input, debug: Boolean(progress) })
     return cancel
   } catch (error) {
     cancel()

@@ -10,4 +10,4 @@ Before public release, use a unique synthetic marker. Inspect network requests a
 
 See [spec 013](013-untrusted-clipboard.md) for parser limits and hostile-input checks.
 
-- PRIV-4 Keep inspection diagnostics off by default. Only fixed, timestamped events may appear in the temporary [debug panel](023-inspection-debug.md). Clear and navigation disable it and erase the log.
+- PRIV-4 Keep inspection diagnostics off by default. Only the fixed events, counts, and limited on-screen labels in [spec 023](023-inspection-debug.md) may appear in the temporary debug log. Clear and navigation disable it and erase the log; turning it off, replacing the input or rejecting it erases earlier source details.
