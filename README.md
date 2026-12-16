@@ -129,7 +129,7 @@ Use the [GitHub Actions release runbook](docs/pages-release.md) for the approved
 
 ### Formatting and pre-commit
 
-Run `npm run format:fix` to apply Prettier's formatting to eligible tracked files and review the diff. Stage new authored files first. Run `npm run hooks:install` once per checkout to enable the repository hook; it preserves an existing custom hook setup. Dot runs the same fix command before committing.
+Authors can run `make prepare-pr` to install the pinned tools, fix formatting and verify the prepared files before publishing. Run `npm run format:fix` to apply Prettier's formatting to eligible tracked files and review the diff. Stage new authored files first. Run `npm run hooks:install` once per checkout to enable the repository hook; it preserves an existing custom hook setup. Dot runs the same fix command before committing.
 
 The hook applies safe formatting fixes to fully staged authored worktree paths only. If it changes a file it stops the commit so you can review and re-stage the changed paths. It never stages your edits. Avoid concurrent saves while the formatter writes local fixes. Partially staged files need separating or stashing first. The required `npm test` independently checks formatting without writing, and still runs the slower build and browser checks. See [the formatting spec](specs/028-opinionated-source-formatting.md) for what stays byte-exact.
 
