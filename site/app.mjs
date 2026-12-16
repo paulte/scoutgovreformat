@@ -165,15 +165,6 @@ function load(name, input, started = performance.now(), pasted = false) {
         info('Table headers and row widths validated.')
         info('People, roles and team fields absorbed into the model.')
         info('Every source row accounted for exactly once.')
-        if (progress && currentDebug()) {
-          info(
-            'Absorbed ' +
-              rows +
-              ' data rows in ' +
-              Math.round(performance.now() - started) +
-              ' ms.',
-          )
-        }
         info(
           'Validated structure: ' +
             rows +
@@ -205,7 +196,17 @@ function load(name, input, started = performance.now(), pasted = false) {
         renderTimeline(result.timeline, rows, SCOUT_RULES_FINGERPRINT)
         el('workspace').hidden = false
         info('Timeline displayed.')
-        if (result.summary && currentDebug()) showSummary(result.summary)
+        if (progress && currentDebug()) {
+          if (result.summary) showSummary(result.summary)
+          const elapsed = Math.round(performance.now() - started)
+          info(
+            'Processed ' +
+              rows +
+              (rows === 1 ? ' data row in ' : ' data rows in ') +
+              elapsed +
+              ' ms.',
+          )
+        }
       },
       progress,
     )
