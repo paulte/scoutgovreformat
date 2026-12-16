@@ -1,6 +1,6 @@
 # 031 • Enforce formatting and lint after push
 
-**Status:** The GitHub-only pilot is merged to `main` ([PR #72](https://github.com/paulte/scoutgovreformat/pull/72)) and awaiting live proof. D9 stays open.
+**Status:** The GitHub-only pilot is merged to `main` ([PR #72](https://github.com/paulte/scoutgovreformat/pull/72)) and has proved a single formatting repair followed by successful exact-head dispatch on both platforms. Those jobs are not accepted as required PR checks. D9 stays open.
 
 Required GitHub Actions checks enforce formatting and lint after commit and push, even when the author has no local hook. For an eligible formatting-only defect, a separate trusted workflow may push an exact, reviewed-policy repair to the PR branch and request fresh verification. It never treats a working-tree fix, previous green check or skipped job as success. The pilot may write only the synthetic Markdown file on PR #70. It uses GitHub's job-scoped token, not a PAT, registered app, stored secret or Dot schedule. It cannot merge, deploy or change rules. Outside the pilot the required checks still run without writing.
 
@@ -15,5 +15,7 @@ Example: a fully identified change to `site/example.mjs` is formatted as data by
 | REPAIR-5 | A stale or missing verification never becomes green; reruns are bound to the repaired SHA. The pilot cannot deploy and normal rollout must preserve the separate protected Cloudflare preview path.                                          |
 
 For REPAIR-4/5, only the previous head and known unformatted blob are retryable signals after a successful repair commit. Recheck at 1, 2, 4 and 8 second intervals; abort on any other head, blob or policy/scope mismatch. Dispatch once only after the PR, refs, comparison and file agree on the repaired commit and the immutable object has the expected sole parent and exact formatted bytes. Check the refs again before dispatch; Verify must still reject any SHA mismatch in its own jobs. Retrying the handoff does not repeat the write.
+
+GitHub does not evaluate `workflow_dispatch` jobs for required PR checks, even on the latest head. A standard PR run from the repair job’s `GITHUB_TOKEN` commit requires approval. Therefore a green dispatch is diagnostic evidence only and does not meet REPAIR-4. Keep current branch requirements and normal PR verification in place; do not replace or imitate the required check. See the [live result and fallback](../docs/safe-pr-repair.md#live-result-and-fallback).
 
 Assumptions: GitHub remains the source of PR metadata and Git blobs; the trigger cannot authorize arbitrary event payloads. The trusted formatter on protected main must be independently reviewed and use locked dependencies, explicit options and no PR-supplied plugins or configuration. A formatting fix is not a general-purpose lint rewrite. Add only individually reviewed safe fix rules with tests; unsupported lint and malformed inputs fail visibly. See [the operator procedure](../docs/safe-pr-repair.md) and [D9](../docs/debt.md).
