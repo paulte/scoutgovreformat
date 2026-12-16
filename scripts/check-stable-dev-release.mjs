@@ -20,13 +20,80 @@ export async function assertCurrentMain(main, get) {
   )
 }
 
-export async function selectStableCandidate({ repo, main, runId }, get) {
+export function stableDevEnvironment(flag = '') {
+  if (flag === 'true') return 'pages-stable-dev'
+  if (flag === '' || flag === 'false') return 'pages-dev'
+  throw Error('PAGES_STABLE_DEV_AUTO must be true, false or unset.')
+}
+
+export async function checkAutomaticStableEnvironment(get) {
+  const path = '/environments/pages-stable-dev'
+  const environment = await get(path)
+  assert(
+    environment.name === 'pages-stable-dev' &&
+      environment.deployment_branch_policy?.protected_branches === false &&
+      environment.deployment_branch_policy?.custom_branch_policies === true &&
+      Array.isArray(environment.protection_rules) &&
+      environment.protection_rules.every(
+        (rule) => rule?.type === 'branch_policy',
+      ),
+    'Configure the separate pages-stable-dev environment with a custom main-only branch policy and no approval or wait timer.',
+  )
+  const policy = await get(path + '/deployment-branch-policies?per_page=100')
+  assert(
+    policy.total_count === 1 &&
+      policy.branch_policies?.length === 1 &&
+      policy.branch_policies[0]?.name === 'main' &&
+      policy.branch_policies[0]?.type === 'branch',
+    'Only the main branch may deploy to pages-stable-dev.',
+  )
+}
+
+async function checkAutomaticMainRules(get) {
+  const rules = await get('/rules/branches/main')
+  assert(
+    Array.isArray(rules) &&
+      ['pull_request', 'deletion', 'non_fast_forward'].every((type) =>
+        rules.some((rule) => rule?.type === type),
+      ) &&
+      rules.some(
+        (rule) =>
+          rule?.type === 'required_status_checks' &&
+          rule.parameters?.strict_required_status_checks_policy === true &&
+          Array.isArray(rule.parameters?.required_status_checks) &&
+          rule.parameters.required_status_checks.some(
+            (check) =>
+              check?.context === 'verify' && check.integration_id === 15368,
+          ),
+      ),
+    'Automatic stable Dev requires protected main and strict GitHub Actions verify.',
+  )
+}
+
+export function assertStableCandidateUnchanged(result, expected) {
+  assert(
+    result.artifact === expected.artifact &&
+      result.source === expected.source &&
+      result.attempt === expected.attempt &&
+      result.environment === expected.environment,
+    'The verified main artifact, commit or deployment mode changed before publishing.',
+  )
+}
+
+export async function selectStableCandidate(
+  { repo, main, runId, automatic },
+  get,
+) {
   assert(
     repo === repository && sha.test(main ?? '') && positive.test(runId ?? ''),
     'Invalid trusted repository, main commit or run ID.',
   )
   await assertCurrentMain(main, get)
-  await checkDevEnvironment(get)
+  const environment = stableDevEnvironment(automatic)
+  if (environment === 'pages-stable-dev') {
+    await checkAutomaticStableEnvironment(get)
+    await checkAutomaticMainRules(get)
+  } else await checkDevEnvironment(get)
   const run = await get('/actions/runs/' + runId)
   assert(
     String(run.id) === runId &&
@@ -80,6 +147,7 @@ export async function selectStableCandidate({ repo, main, runId }, get) {
     artifact: String(matches[0].id),
     source: main,
     attempt: String(run.run_attempt),
+    environment,
   }
 }
 
@@ -93,6 +161,7 @@ if (
       GITHUB_SHA: main,
       SOURCE_RUN_ID: runId,
       GH_TOKEN: token,
+      PAGES_STABLE_DEV_AUTO: automatic,
     } = process.env
     assert(
       repo === repository && token,
@@ -115,18 +184,21 @@ if (
     if (process.argv[2] === '--current') {
       assert(
         main === process.env.SOURCE_SHA,
-        'The approved main commit changed.',
+        'The verified main commit changed.',
       )
       await assertCurrentMain(main, get)
     } else {
-      const result = await selectStableCandidate({ repo, main, runId }, get)
+      const result = await selectStableCandidate(
+        { repo, main, runId, automatic },
+        get,
+      )
       if (process.argv[2] === '--recheck') {
-        assert(
-          result.artifact === process.env.EXPECTED_ARTIFACT &&
-            result.source === process.env.SOURCE_SHA &&
-            result.attempt === process.env.SOURCE_ATTEMPT,
-          'The approved main artifact or commit changed before publishing.',
-        )
+        assertStableCandidateUnchanged(result, {
+          artifact: process.env.EXPECTED_ARTIFACT,
+          source: process.env.SOURCE_SHA,
+          attempt: process.env.SOURCE_ATTEMPT,
+          environment: process.env.EXPECTED_ENVIRONMENT,
+        })
       } else {
         appendFileSync(
           process.env.GITHUB_OUTPUT,
@@ -136,6 +208,8 @@ if (
             result.source +
             '\nattempt=' +
             result.attempt +
+            '\nenvironment=' +
+            result.environment +
             '\n',
         )
       }
