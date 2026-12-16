@@ -130,3 +130,32 @@ test('INSPECT-2 keeps a column heading carried down by rowspan', () => {
     ['Example Volunteer', 'Team Member', '007', '01/12/2026'],
   ])
 })
+
+test('INSPECT-2/3 accepts a copy annotation and plain caption beside the rows', () => {
+  const html = `<table>
+    <tr><td>Name</td><td>Role</td><td>Number</td><td>Start Date</td></tr>
+    Report generated in December
+    <!-- End of report heading -->
+    <tr><td>Example Volunteer</td><td>Member</td><td>007</td><td>01/12/2026</td></tr>
+    </table>`
+  assert.deepEqual(parseScoutTable(html), [
+    ['Name', 'Role', 'Number', 'Start Date'],
+    ['Example Volunteer', 'Member', '007', '01/12/2026'],
+  ])
+})
+
+test('INSPECT-3 rejects a header cell that continues beyond the header', () => {
+  const html = `<table>
+    <thead><tr><th rowspan="2">Name</th><th>Role</th><th>Number</th><th>Start Date</th></tr></thead>
+    <tbody><tr><td>Example Volunteer</td><td>Member</td><td>007</td><td>01/12/2026</td></tr></tbody>
+    </table>`
+  assert.throws(() => parseScoutTable(html), {
+    message: 'A header span extends beyond the header section.',
+  })
+})
+
+test('INSPECT-3 refuses non-text paste input with a recoverable message', () => {
+  assert.throws(() => parseScoutTable(null), {
+    message: 'Paste the Scouts table as text.',
+  })
+})
