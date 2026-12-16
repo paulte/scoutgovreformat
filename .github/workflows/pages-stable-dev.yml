@@ -114,24 +114,24 @@ jobs:
           node scripts/check-stable-dev-release.mjs --recheck
           node scripts/release-artifact.mjs --verify "$SOURCE_SHA" "$MANIFEST_SHA"
           node scripts/stable-dev-marker.mjs --staged
-      - name: Deploy main to the separate Dev project root
+      - name: Deploy the reviewed stable build
+        if: needs.inspect.outputs.environment == 'pages-dev'
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets[needs.inspect.outputs.environment == 'pages-stable-dev' && 'CLOUDFLARE_STABLE_DEV_API_TOKEN' || 'CLOUDFLARE_DEV_API_TOKEN'] }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets[needs.inspect.outputs.environment == 'pages-stable-dev' && 'CLOUDFLARE_STABLE_DEV_ACCOUNT_ID' || 'CLOUDFLARE_DEV_ACCOUNT_ID'] }}
-          PROJECT: scoutgovernance-dev
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEV_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_DEV_ACCOUNT_ID }}
           GH_TOKEN: ${{ github.token }}
           SOURCE_SHA: ${{ needs.inspect.outputs.source }}
           WRANGLER_SEND_METRICS: 'false'
-        run: |
-          set -eu
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "Deployment environment credentials are missing." >&2
-            exit 1
-          fi
-          hostname=$(node scripts/check-pages-target.mjs)
-          test "$hostname" = scoutgovernance-dev.pages.dev
-          node scripts/check-stable-dev-release.mjs --current
-          ./tools/pages-publish/node_modules/.bin/wrangler pages deploy dist/release --project-name "$PROJECT" --branch main
+        run: sh scripts/publish-stable-dev.sh
+      - name: Deploy the automatic stable build
+        if: needs.inspect.outputs.environment == 'pages-stable-dev'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_STABLE_DEV_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_STABLE_DEV_ACCOUNT_ID }}
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ needs.inspect.outputs.source }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: sh scripts/publish-stable-dev.sh
   prove-stable-dev:
     needs: [inspect, publish-main]
     runs-on: ubuntu-26.04

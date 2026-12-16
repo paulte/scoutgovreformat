@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import {
@@ -242,11 +243,11 @@ test('STABLE-DEV-4 pipeline keeps credentials and destinations separated', () =>
     publish,
     /EXPECTED_ENVIRONMENT: \$\{\{ needs\.inspect\.outputs\.environment \}\}/,
   )
-  assert.match(publish, /secrets\[.*'CLOUDFLARE_STABLE_DEV_API_TOKEN'/)
   assert.match(publish, /group: pages-stable-dev/)
   assert.match(publish, /cancel-in-progress: false/)
-  assert.match(publish, /--branch main/)
-  assert.match(publish, /test "\$hostname" = scoutgovernance-dev\.pages\.dev/)
+  const uploader = readFileSync('scripts/publish-stable-dev.sh', 'utf8')
+  assert.match(uploader, /--branch main/)
+  assert.match(uploader, /test "\$hostname" = scoutgovernance-dev\.pages\.dev/)
   assert.match(publish, /artifact-ids:/)
   assert.match(publish, /--verify "\$SOURCE_SHA" "\$MANIFEST_SHA"/)
   assert.match(proof, /check-pages-preview\.mjs --stable-dev/)
@@ -347,4 +348,52 @@ test('STABLE-DEV-6 opt-in changes only the stable environment and fails closed i
     () => assertStableCandidateUnchanged(selected, original),
     /deployment mode changed/,
   )
+})
+
+test('STABLE-DEV-6 both publishing steps bind only their named environment secrets', () => {
+  const workflow = readFileSync(
+    '.github/workflows/pages-stable-dev.yml',
+    'utf8',
+  )
+  assert.doesNotMatch(workflow, /secrets\s*\[|toJSON\s*\(\s*secrets/i)
+  const [beforeUpload, reviewed, automatic] = workflow.split(
+    /^      - name: Deploy the (?:reviewed|automatic) stable build$/m,
+  )
+  assert.ok(reviewed && automatic, 'expected one step for each mode')
+  const [autoStep, proof] = automatic.split(/^  prove-stable-dev:/m)
+  assert.doesNotMatch(beforeUpload + proof, /secrets\./)
+  for (const [step, environment, secretPrefix] of [
+    [reviewed, 'pages-dev', 'CLOUDFLARE_DEV_'],
+    [autoStep, 'pages-stable-dev', 'CLOUDFLARE_STABLE_DEV_'],
+  ]) {
+    assert.ok(
+      step.includes(
+        "if: needs.inspect.outputs.environment == '" + environment + "'",
+      ),
+    )
+    assert.deepEqual(
+      [...step.matchAll(/secrets\.([A-Z0-9_]+)/g)].map((match) => match[1]),
+      [secretPrefix + 'API_TOKEN', secretPrefix + 'ACCOUNT_ID'],
+    )
+    assert.match(step, /run: sh scripts\/publish-stable-dev\.sh/)
+  }
+})
+
+test('STABLE-DEV-6 uploader stops locally when either credential is absent', () => {
+  for (const credentials of [
+    { CLOUDFLARE_ACCOUNT_ID: 'synthetic-dev-account' },
+    { CLOUDFLARE_API_TOKEN: 'synthetic-dev-token' },
+  ]) {
+    const result = spawnSync('sh', ['scripts/publish-stable-dev.sh'], {
+      env: { PATH: process.env.PATH, ...credentials },
+      encoding: 'utf8',
+    })
+    assert.ifError(result.error)
+    assert.equal(result.status, 1)
+    assert.equal(result.stdout, '')
+    assert.equal(
+      result.stderr.trim(),
+      'Deployment environment credentials are missing.',
+    )
+  }
 })
