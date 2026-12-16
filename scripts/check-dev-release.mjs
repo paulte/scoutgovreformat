@@ -34,14 +34,51 @@ export async function checkDevEnvironment(get) {
   )
 }
 
-export async function selectCandidate({ repo, main, runId }, get) {
+const missingAssociation =
+  'The verification run does not identify exactly one PR. Keep the PR open through the hosted checks; if it was merged or closed, use a fresh open PR instead of rerunning this one.'
+
+function immutable(artifact) {
+  return (
+    artifact.expired === false &&
+    Number.isSafeInteger(artifact.id) &&
+    artifact.id > 0 &&
+    /^sha256:[0-9a-f]{64}$/.test(artifact.digest ?? '')
+  )
+}
+
+async function closedArtifactNumber(run, get) {
+  const page = await get('/actions/runs/' + run.id + '/artifacts?per_page=100')
+  if (
+    !Array.isArray(page.artifacts) ||
+    !Number.isSafeInteger(page.total_count) ||
+    page.total_count !== page.artifacts.length ||
+    page.total_count >= 100
+  )
+    return null
+  const exactName = new RegExp(
+    '^pages-pr-([1-9][0-9]*)-' + run.head_sha + '-' + run.run_attempt + '$',
+  )
+  const matches = page.artifacts
+    .map((artifact) => ({
+      artifact,
+      number: artifact?.name?.match(exactName)?.[1],
+    }))
+    .filter(({ number }) => number)
+  if (matches.length !== 1 || !immutable(matches[0].artifact)) return null
+  const number = Number(matches[0].number)
+  return Number.isSafeInteger(number) ? number : null
+}
+
+export async function selectCandidate(
+  { repo, main, runId, allowClosedSkip = false },
+  get,
+) {
   assert(
     repoName.test(repo ?? '') &&
       sha.test(main ?? '') &&
       positive.test(runId ?? ''),
     'Invalid trusted repository, main commit or run ID.',
   )
-  await checkDevEnvironment(get)
   const run = await get('/actions/runs/' + runId)
   assert(
     String(run.id) === String(runId) &&
@@ -56,31 +93,54 @@ export async function selectCandidate({ repo, main, runId }, get) {
       run.run_attempt > 0,
     'Expected the completed successful, same-repository PR verification run.',
   )
+  const references = run.pull_requests
+  // GitHub removes the PR association after some closures. Artifact identity
+  // is a fallback ONLY for declining work, never for authorizing a preview.
+  if (allowClosedSkip && Array.isArray(references) && references.length === 0) {
+    const number = await closedArtifactNumber(run, get)
+    assert(number !== null, missingAssociation)
+    const closed = await get('/pulls/' + number)
+    assert(
+      closed.number === number &&
+        closed.state === 'closed' &&
+        closed.head?.repo?.full_name === repo &&
+        closed.base?.repo?.full_name === repo &&
+        closed.base.ref === 'main' &&
+        closed.head.sha === run.head_sha,
+      missingAssociation,
+    )
+    return { closed: String(number) }
+  }
   assert(
-    run.pull_requests?.length === 1,
-    'The verification run does not identify exactly one PR. Keep the PR open through the hosted checks; if it was merged or closed, use a fresh open PR instead of rerunning this one.',
+    Array.isArray(references) && references.length === 1,
+    missingAssociation,
   )
-  const association = run.pull_requests[0]
-  const prNumber = association.number
+  const association = references[0]
+  const prNumber = association?.number
   assert(
     Number.isSafeInteger(prNumber) &&
       prNumber > 0 &&
       association.head?.sha === run.head_sha &&
-      association.base?.ref === 'main' &&
-      association.base?.sha === main,
-    'The PR run references a stale head or base.',
+      association.base?.ref === 'main',
+    'The PR run references an invalid head or base.',
   )
   const pr = await get('/pulls/' + prNumber)
-  assert(
+  const exactPR =
     pr.number === prNumber &&
+    pr.head?.repo?.full_name === repo &&
+    pr.base?.repo?.full_name === repo &&
+    pr.base.ref === 'main' &&
+    pr.head.sha === run.head_sha
+  if (allowClosedSkip && exactPR && pr.state === 'closed')
+    return { closed: String(prNumber) }
+  assert(
+    exactPR &&
       pr.state === 'open' &&
-      pr.head?.repo?.full_name === repo &&
-      pr.base?.repo?.full_name === repo &&
-      pr.base.ref === 'main' &&
-      pr.base.sha === main &&
-      pr.head.sha === run.head_sha,
+      association.base.sha === main &&
+      pr.base.sha === main,
     'Require an open same-repository PR on the current main and verified head.',
   )
+  await checkDevEnvironment(get)
   const files = await get('/pulls/' + prNumber + '/files?per_page=100')
   assert(
     Array.isArray(files) &&
@@ -122,10 +182,7 @@ export async function selectCandidate({ repo, main, runId }, get) {
   assert(
     artifacts.total_count < 100 &&
       matches?.length === 1 &&
-      matches[0].expired === false &&
-      Number.isSafeInteger(matches[0].id) &&
-      matches[0].id > 0 &&
-      /^sha256:[0-9a-f]{64}$/.test(matches[0].digest ?? ''),
+      immutable(matches[0]),
     'Expected one immutable, unexpired candidate artifact from this run attempt.',
   )
   return {
@@ -147,8 +204,13 @@ if (
       GH_TOKEN: token,
     } = process.env
     assert(token, 'Read-only GitHub token missing.')
+    const mode = process.argv[2]
+    assert(
+      mode === '--inspect' || mode === '--recheck',
+      'Unknown preview verifier mode.',
+    )
     const result = await selectCandidate(
-      { repo, main, runId },
+      { repo, main, runId, allowClosedSkip: mode === '--inspect' },
       async (path) => {
         const response = await fetch(
           'https://api.github.com/repos/' + repo + path,
@@ -164,13 +226,15 @@ if (
         return response.json()
       },
     )
-    if (process.argv[2] === '--recheck') {
+    if (mode === '--recheck') {
       assert(
         result.artifact === process.env.EXPECTED_ARTIFACT &&
           result.pr === process.env.EXPECTED_PR &&
           result.source === process.env.SOURCE_SHA,
         'The approved artifact or PR identity changed before publishing.',
       )
+    } else if (result.closed) {
+      console.log('No preview needed: PR #' + result.closed + ' is closed.')
     } else {
       appendFileSync(
         process.env.GITHUB_OUTPUT,
