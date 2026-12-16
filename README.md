@@ -16,7 +16,7 @@ Use **Next role for this person** to compare observations linked by membership n
 
 ### Check the inspection steps
 
-Choose **Enable debug** before pasting, or enable it and select **Try sample data**. The inspection log shows UTC timestamps for actions and confirmed results. For example, `2026-12-15T10:30:00.123Z INFO Every source row accounted for exactly once.` means each row was linked to its membership number or explicitly left unlinked. This does not verify training or eligibility.
+Choose **Enable debug** before pasting or using **Try sample data**. A paste reports its size; choose **Inspect pasted data** to start validating and importing. The same on-screen log shows sampled names and running totals during import, then verified row/column counts and a source summary at the bottom. Unit, team, group and district counts describe what the source supplied, not compliance. Disable Debug before screen sharing. It writes no files or console output. Turning it off, clearing, navigating or replacing the paste erases earlier source details. See [spec 023](specs/023-inspection-debug.md).
 
 Debug starts off. The panel keeps the latest 50 lines in this tab. **Disable debug** erases the log while keeping the preview. **Clear data** also removes the preview and switches debug off. See [the diagnostics decision](docs/decisions/0006-private-debug.md).
 
