@@ -1,5 +1,5 @@
 name: Publish reviewed PR preview
-run-name: PR preview ${{ github.event.workflow_run.pull_requests[0].number }} source ${{ github.event.workflow_run.id }}
+run-name: PR preview source ${{ github.event.workflow_run.id }}
 on:
   workflow_run:
     workflows: [Verify and publish]

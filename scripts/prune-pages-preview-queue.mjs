@@ -2,7 +2,7 @@ import { pathToFileURL } from 'node:url'
 
 const sha = /^[a-f0-9]{40}$/
 const id = /^[1-9][0-9]*$/
-const label = /^PR preview ([1-9][0-9]*) source ([1-9][0-9]*)$/
+const label = /^PR preview source ([1-9][0-9]*)$/
 const previewPath = '.github/workflows/pages-dev.yml'
 const verifyPath = '.github/workflows/release.yml'
 
@@ -17,7 +17,7 @@ function sourceId(run, repo) {
     run.head_repository?.full_name !== repo
   )
     return null
-  return run.display_title?.match(label)?.slice(1).join(':') ?? null
+  return run.display_title?.match(label)?.[1] ?? null
 }
 
 export function approvalExpired(createdAt, now = Date.now()) {
@@ -45,7 +45,7 @@ export async function reviewQueue(
     if (!linked) continue
     const live = await io.get('/actions/runs/' + run.id)
     if (sourceId(live, repo) !== linked) continue
-    const [number, sourceRun] = linked.split(':')
+    const sourceRun = linked
     const source = await io.get('/actions/runs/' + sourceRun)
     const prRef = source.pull_requests?.[0]
     if (
@@ -63,6 +63,30 @@ export async function reviewQueue(
     )
       continue
 
+    // GitHub can drop the PR association after closure. Recover it only
+    // from a unique exact-attempt artifact on the original verification run.
+    const artifacts = await io.get(
+      '/actions/runs/' + sourceRun + '/artifacts?per_page=100',
+    )
+    const artifactName = new RegExp(
+      '^pages-pr-([1-9][0-9]*)-' +
+        source.head_sha +
+        '-' +
+        source.run_attempt +
+        '$',
+    )
+    if (
+      !Number.isSafeInteger(artifacts.total_count) ||
+      artifacts.total_count > 100 ||
+      !Array.isArray(artifacts.artifacts)
+    )
+      continue
+    const matches = artifacts.artifacts
+      .map((artifact) => artifact.name?.match(artifactName)?.[1])
+      .filter(Boolean)
+    if (matches.length !== 1) continue
+    const number = matches[0]
+
     const pr = await io.get('/pulls/' + number)
     if (
       String(pr.number) !== number ||
@@ -70,21 +94,7 @@ export async function reviewQueue(
       pr.head?.repo?.full_name !== repo ||
       pr.base.ref !== 'main' ||
       !sha.test(pr.head.sha ?? '') ||
-      !sha.test(pr.base.sha ?? '')
-    )
-      continue
-    // GitHub can drop a run's PR association after the PR closes.
-    // An exact artifact name on the trusted verification run corroborates
-    // the immutable title, even when that association is no longer available.
-    const artifacts = await io.get(
-      '/actions/runs/' + sourceRun + '/artifacts?per_page=100',
-    )
-    const artifactName =
-      'pages-pr-' + number + '-' + source.head_sha + '-' + source.run_attempt
-    if (
-      !Number.isSafeInteger(artifacts.total_count) ||
-      artifacts.total_count > 100 ||
-      artifacts.artifacts?.filter((a) => a.name === artifactName).length !== 1 ||
+      !sha.test(pr.base.sha ?? '') ||
       (pr.state === 'open' &&
         (source.pull_requests?.length !== 1 ||
           prRef?.number !== pr.number ||
@@ -133,7 +143,8 @@ if (
       },
       redirect: 'error',
     })
-    if (!result.ok) throw Error('GitHub ' + method + ' returned ' + result.status)
+    if (!result.ok)
+      throw Error('GitHub ' + method + ' returned ' + result.status)
     return method === 'GET' ? result.json() : undefined
   }
   if (process.argv[2] === '--require-fresh') {

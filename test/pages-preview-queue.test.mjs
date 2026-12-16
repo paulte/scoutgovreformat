@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { approvalExpired, reviewQueue } from '../scripts/prune-pages-preview-queue.mjs'
+import {
+  approvalExpired,
+  reviewQueue,
+} from '../scripts/prune-pages-preview-queue.mjs'
 
 const repo = 'paulte/scoutgovreformat'
 const same = { full_name: repo }
@@ -17,7 +20,7 @@ function fixtures({
   association = true,
   proof = true,
   lateStatus = 'waiting',
-  title = 'PR preview 79 source 100',
+  title = 'PR preview source 100',
 } = {}) {
   const run = {
     id: 200,
@@ -47,7 +50,13 @@ function fixtures({
       head_sha: head,
       run_attempt: 1,
       pull_requests: association
-        ? [{ number: 79, head: { sha: head }, base: { ref: 'main', sha: base } }]
+        ? [
+            {
+              number: 79,
+              head: { sha: head },
+              base: { ref: 'main', sha: base },
+            },
+          ]
         : [],
     },
     '/actions/runs/100/artifacts?per_page=100': {
