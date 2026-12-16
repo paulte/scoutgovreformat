@@ -9,13 +9,7 @@ const assert = (ok, message) => {
   if (!ok) throw Error(message)
 }
 
-export async function selectCandidate({ repo, main, runId }, get) {
-  assert(
-    repoName.test(repo ?? '') &&
-      sha.test(main ?? '') &&
-      positive.test(runId ?? ''),
-    'Invalid trusted repository, main commit or run ID.',
-  )
+export async function checkDevEnvironment(get) {
   const environment = await get('/environments/pages-dev')
   assert(
     environment.name === 'pages-dev' &&
@@ -38,6 +32,16 @@ export async function selectCandidate({ repo, main, runId }, get) {
       [undefined, 'branch'].includes(policy.branch_policies[0].type),
     'Only the main branch may deploy to pages-dev.',
   )
+}
+
+export async function selectCandidate({ repo, main, runId }, get) {
+  assert(
+    repoName.test(repo ?? '') &&
+      sha.test(main ?? '') &&
+      positive.test(runId ?? ''),
+    'Invalid trusted repository, main commit or run ID.',
+  )
+  await checkDevEnvironment(get)
   const run = await get('/actions/runs/' + runId)
   assert(
     String(run.id) === String(runId) &&

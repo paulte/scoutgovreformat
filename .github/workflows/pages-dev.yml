@@ -1,4 +1,5 @@
 name: Publish reviewed PR preview
+run-name: PR preview source ${{ github.event.workflow_run.id }}
 on:
   workflow_run:
     workflows: [Verify and publish]
@@ -104,6 +105,7 @@ jobs:
           MANIFEST_SHA: ${{ needs.inspect.outputs.manifest }}
         run: |
           set -eu
+          node scripts/prune-pages-preview-queue.mjs --require-fresh
           node scripts/check-dev-release.mjs --recheck
           node scripts/release-artifact.mjs --verify "$SOURCE_SHA" "$MANIFEST_SHA"
       - name: Deploy to the approved PR alias, never production
