@@ -17,6 +17,7 @@ import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { pathToFileURL } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
+import { stableReleaseId, stampStableIndex } from './stable-dev-marker.mjs'
 
 export const files = Object.freeze([
   '_headers',
@@ -76,7 +77,7 @@ export function verifyArtifact(root, expectedCommit, expectedManifestDigest) {
   return actual
 }
 
-function buildSnapshot(archive, dependencies, parent, label) {
+function buildSnapshot(archive, dependencies, parent, label, stableId) {
   const source = join(parent, label + '-source'),
     out = join(parent, label + '-output')
   mkdirSync(source)
@@ -89,6 +90,13 @@ function buildSnapshot(archive, dependencies, parent, label) {
       throw Error('A required static source is not a regular file: ' + name)
     cpSync(path, join(out, name), { errorOnExist: true, force: false })
   }
+  if (stableId) {
+    const index = join(out, 'index.html')
+    writeFileSync(
+      index,
+      stampStableIndex(readFileSync(index, 'utf8'), stableId),
+    )
+  }
   execFileSync(process.execPath, ['offline.mjs', '--output-dir', out], {
     cwd: source,
     stdio: 'inherit',
@@ -97,7 +105,7 @@ function buildSnapshot(archive, dependencies, parent, label) {
   return out
 }
 
-export function stageRelease(directory = process.cwd()) {
+export function stageRelease(directory = process.cwd(), stableSource) {
   const root = resolve(directory),
     destination = join(root, 'dist')
   const git = (...args) =>
@@ -113,13 +121,27 @@ export function stageRelease(directory = process.cwd()) {
     .trim()
   if (!commitFormat.test(sourceCommit))
     throw Error('Could not determine the source commit.')
+  const stableId =
+    stableSource && stableReleaseId(sourceCommit, ...stableSource)
   const dependencies = realpathSync(join(root, 'node_modules'))
   const temporary = mkdtempSync(join(tmpdir(), 'scout-stage-'))
   try {
     const archive = join(temporary, 'source.tar')
     git('archive', '--format=tar', '--output=' + archive, sourceCommit)
-    const first = buildSnapshot(archive, dependencies, temporary, 'first')
-    const second = buildSnapshot(archive, dependencies, temporary, 'second')
+    const first = buildSnapshot(
+      archive,
+      dependencies,
+      temporary,
+      'first',
+      stableId,
+    )
+    const second = buildSnapshot(
+      archive,
+      dependencies,
+      temporary,
+      'second',
+      stableId,
+    )
     const manifest = manifestFor(first, sourceCommit)
     if (!isDeepStrictEqual(manifest, manifestFor(second, sourceCommit)))
       throw Error('Independent builds differ. No artifact was staged.')
@@ -155,11 +177,13 @@ if (
     let manifest
     if (!args.length) {
       manifest = stageRelease()
+    } else if (args.length === 3 && args[0] === '--stable-dev') {
+      manifest = stageRelease(process.cwd(), args.slice(1))
     } else if (args.length === 3 && args[0] === '--verify') {
       manifest = verifyArtifact(resolve('dist'), args[1], args[2])
     } else {
       throw Error(
-        'Usage: node scripts/release-artifact.mjs [--verify <full-source-commit> <trusted-manifest-sha256>]',
+        'Usage: node scripts/release-artifact.mjs [--stable-dev <source-run> <attempt> | --verify <full-source-commit> <trusted-manifest-sha256>]',
       )
     }
     console.log(

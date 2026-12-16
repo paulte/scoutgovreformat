@@ -128,13 +128,15 @@ jobs:
       - name: Stage and test the exact verified main commit without Cloudflare credentials
         env:
           SOURCE_SHA: ${{ github.sha }}
+          SOURCE_RUN_ID: ${{ github.run_id }}
+          SOURCE_ATTEMPT: ${{ github.run_attempt }}
         run: |
           set -eu
           test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
           node --input-type=module -e "import { checkRuntime } from './scripts/check-runtime.mjs'; checkRuntime()"
           npm ci --ignore-scripts
           npm run setup
-          node scripts/release-artifact.mjs
+          node scripts/release-artifact.mjs --stable-dev "$SOURCE_RUN_ID" "$SOURCE_ATTEMPT"
           manifest=$(sha256sum dist/release-manifest.json | cut -d ' ' -f 1)
           node scripts/release-artifact.mjs --verify "$SOURCE_SHA" "$manifest"
           node scripts/browser.mjs --stage dist/release

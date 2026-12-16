@@ -76,7 +76,11 @@ export async function selectStableCandidate({ repo, main, runId }, get) {
       /^sha256:[0-9a-f]{64}$/.test(matches[0].digest ?? ''),
     'Expected one immutable, unexpired main artifact from this run attempt.',
   )
-  return { artifact: String(matches[0].id), source: main }
+  return {
+    artifact: String(matches[0].id),
+    source: main,
+    attempt: String(run.run_attempt),
+  }
 }
 
 if (
@@ -119,13 +123,20 @@ if (
       if (process.argv[2] === '--recheck') {
         assert(
           result.artifact === process.env.EXPECTED_ARTIFACT &&
-            result.source === process.env.SOURCE_SHA,
+            result.source === process.env.SOURCE_SHA &&
+            result.attempt === process.env.SOURCE_ATTEMPT,
           'The approved main artifact or commit changed before publishing.',
         )
       } else {
         appendFileSync(
           process.env.GITHUB_OUTPUT,
-          'artifact=' + result.artifact + '\nsource=' + result.source + '\n',
+          'artifact=' +
+            result.artifact +
+            '\nsource=' +
+            result.source +
+            '\nattempt=' +
+            result.attempt +
+            '\n',
         )
       }
     }
