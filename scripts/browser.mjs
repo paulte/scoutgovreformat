@@ -134,6 +134,13 @@ async function exercise(browser, url, offline) {
     await page.locator('h1 + p').innerText(),
     "This page reformats the data from David's Scout Membership System Tweaks tampermonkey script to give you a complete timeline view",
   )
+  const pasteSteps = await page
+    .locator('li:has(~ #paste-instructions)')
+    .allTextContents()
+  assert.match(
+    pasteSteps.join(' '),
+    /Run the Tampermonkey scripts[\s\S]*Read Detailed learning[\s\S]*Copy to Clipboard/,
+  )
   const allowed = offline
     ? [url]
     : [

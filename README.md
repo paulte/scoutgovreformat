@@ -4,9 +4,11 @@
 
 Open **Governing scout membership information** to turn the table from David's Scout Membership System Tweaks Tampermonkey script into a timeline.
 
-1. On **scouts.org.uk**, open the table you want and choose **Copy to Clipboard**.
-2. Paste into **Paste your Scouts table**. The app validates the source and automatically shows the governance timeline.
-3. Sort with a column heading or filter that column using its search field. Use **Clear filters** to show all entries without changing the sort. If the timeline is wider than your screen, Tab to its scroll area and use the arrow keys. Check **Needs review** for missing or conflicting evidence before acting. Nothing is exported or saved. The [report provenance](specs/036-report-provenance.md) shows the calculation date, ruleset fingerprint and report counts; expand **Basis** on a requirement to see how its due date was derived.
+1. Run the Tampermonkey scripts on **scouts.org.uk**.
+2. Select **Read Detailed learning** in the additional options.
+3. Open the table you want and choose **Copy to Clipboard**.
+4. Paste into **Paste your Scouts table**. The app validates the source and automatically shows the governance timeline.
+5. Sort with a column heading or filter that column using its search field. Use **Clear filters** to show all entries without changing the sort. If the timeline is wider than your screen, Tab to its scroll area and use the arrow keys. Check **Needs review** for missing or conflicting evidence before acting. Nothing is exported or saved. The [report provenance](specs/036-report-provenance.md) shows the calculation date, ruleset fingerprint and report counts; expand **Basis** on a requirement to see how its due date was derived.
 
 For sensitive records, use the reviewed offline edition disconnected. Use only synthetic data in tests, issues and support. See [clipboard import](specs/011-scouts-clipboard.md) and the [reporting spec](specs/033-governance-reporting.md). To update governance rules, edit `site/governance-rules.json` and run the reporting tests and a local build. Never add actual membership records to the repository.
 
