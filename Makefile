@@ -1,11 +1,12 @@
 PORT ?= 8181
-.PHONY: help setup verify test format build dev clean
+.PHONY: help setup verify test format prepare-pr build dev clean
 
 help:
 	@echo 'make setup   Install locked dependencies and test browsers'
 	@echo 'make verify  Run clean setup and the full Actions suite'
 	@echo 'make test    Run the shared suite after setup'
 	@echo 'make format  Apply repository formatting fixes'
+	@echo 'make prepare-pr  Install locked tools, format, and check before publishing'
 	@echo 'make build   Rebuild the HTTP and offline editions'
 	@echo 'make dev     Build and serve locally (PORT=8181)'
 	@echo 'make clean   Remove generated preview files'
@@ -32,6 +33,11 @@ test:
 
 format:
 	$(call pinned,npm run format:fix)
+
+prepare-pr:
+	$(call pinned,npm ci --ignore-scripts)
+	$(call pinned,npm run format:fix)
+	$(call pinned,npm run format:check)
 
 build:
 	$(call pinned,node offline.mjs)
