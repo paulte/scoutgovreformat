@@ -18,7 +18,6 @@
 <label for="paste">Paste your Scouts table</label>
 <textarea id="paste" aria-describedby="paste-instructions" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Paste here" rows="5"></textarea>
 <button id="clear">Clear data</button>
-<button id="sample">Try sample data</button>
 <span id="name" role="status"></span>
 </section>
 <p role="alert" id="error"></p>
@@ -27,25 +26,11 @@
 <p>Debug can show names and role labels on this screen. Turn it off before screen sharing.</p>
 <ol id="debug-log" role="log" aria-label="Inspection events" tabindex="0"></ol>
 </section>
-<section hidden id="workspace">
-<details id="structure">
-<summary>Data structure</summary>
-<p>Inspect original rows, including columns hidden in the preview. Search and trimming apply only to the preview. Row numbers start after the headings.</p>
-<div>
-<label>Source row <input id="source-row" type="number" required min="1" value="1" autocomplete="off"></label>
-<span id="row-total"></span>
-<button id="show-row">Show row</button>
-<button id="same-person">Next role for this person</button>
-<button id="next-problem">Next row with issues</button>
-</div>
-<div id="observation"></div>
-</details>
-<div><input id="query" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off" aria-label="Search all columns" placeholder="Search all columns" type="search">
-<label><input id="trim" type="checkbox"> Trim whitespace</label>
-</div>
-<details><summary>Visible columns</summary><div id="columns"></div></details>
-<article><table></table></article>
-<footer><span id="count" aria-live="polite"></span><button id="prev">Previous</button><button id="next">Next</button></footer>
+<section hidden id="workspace" class="governance-timeline" aria-labelledby="timeline-title">
+<h2 id="timeline-title">Timeline</h2>
+<article class="timeline-scroll"><table id="timeline" class="timeline-table" aria-labelledby="timeline-title"></table></article>
+<footer class="timeline-toolbar"><span id="count" aria-live="polite"></span><button id="prev">Previous</button><button id="next">Next</button></footer>
+<section id="review" hidden aria-labelledby="review-title"><h3 id="review-title">Needs review</h3><ul id="review-list"></ul><button id="review-prev">Previous issues</button><button id="review-next">Next issues</button></section>
 </section>
 </main>
 </html>

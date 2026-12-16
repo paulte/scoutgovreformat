@@ -1,3 +1,4 @@
+import { buildTimeline } from './governance-timeline.mjs'
 import { InputError, parseScoutTable } from './scout-table.mjs'
 import { buildSnapshot } from './scout-model.mjs'
 import { createImportSummary, displayLabel } from './import-summary.mjs'
@@ -29,7 +30,18 @@ self.onmessage = ({ data }) => {
           }
         : undefined,
     )
-    self.postMessage({ snapshot, summary: summary?.result() })
+    stage = 'report'
+    const timeline = buildTimeline(snapshot, data.asOf)
+    self.postMessage({
+      validated: {
+        rows: snapshot.source.rows.length,
+        columns: snapshot.source.columns.length,
+        people: snapshot.people.size,
+        unlinked: snapshot.unlinked.length,
+      },
+      timeline,
+      summary: summary?.result(),
+    })
   } catch (error) {
     self.postMessage({
       stage,

@@ -3,22 +3,16 @@
 ## Import from Scouts
 
 1. On **scouts.org.uk**, open the table you want and choose **Copy to Clipboard**.
-2. Paste into **Paste your Scouts table**, and inspection starts automatically. The app checks for the real column headers and consistent rows before showing a preview.
-3. Search the rows and choose which columns to show. Search includes hidden columns. This view does not export records.
+2. Paste into **Paste your Scouts table**. The app validates the source and automatically shows the governance timeline.
+3. Sort with a column heading or filter that column using its search field. Check **Needs review** for missing or conflicting evidence before acting. Nothing is exported or saved.
 
-Use **Try sample data** to practise with fictional rows. Use only synthetic examples in issues and support. For sensitive records, use the reviewed offline edition disconnected. See [clipboard import](specs/011-scouts-clipboard.md) and [Inspect validation](specs/012-inspect-pasted-data.md).
-
-### Inspect people, roles and evidence
-
-Once the paste is validated, open **Data structure**. Select a source row and choose **Show row**. The first data row is 1. This view includes original values from hidden columns and rows outside the preview filter. Keep it closed when sharing your screen.
-
-Use **Next role for this person** to compare observations linked by membership number. Rows without a number stay unlinked. **Next row with issues** cycles through flagged rows. Compare conflicting evidence with its source before drawing conclusions. A blank value differs from a column the report never supplied. The inspector makes no eligibility decisions. See [spec 027](specs/027-model-inspector.md).
+For sensitive records, use the reviewed offline edition disconnected. Use only synthetic data in tests, issues and support. See [clipboard import](specs/011-scouts-clipboard.md) and the [reporting spec](specs/033-governance-reporting.md). To update governance rules, edit `site/governance-rules.json` and run the reporting tests and a local build. Never add actual membership records to the repository.
 
 ### Check the inspection steps
 
-Choose **Enable debug** before pasting or using **Try sample data**. Pasting starts validation immediately, with Debug on or off. With Debug on, the screen log reports the paste size, sampled names and running totals, then how many rows were absorbed and how long that took. The bottom summary reports the full source. Unit and scoped-team counts describe what the source supplied, not compliance. Disable Debug before screen sharing. It writes no files or console output. Turning it off, clearing, navigating or replacing the paste erases earlier source details. See [spec 023](specs/023-inspection-debug.md).
+Choose **Enable debug** before pasting. Pasting starts validation immediately, with Debug on or off. With Debug on, the screen log reports the paste size, sampled names and running totals, then how many rows were absorbed and how long that took. The bottom summary reports the full source. Unit and scoped-team counts describe what the source supplied, not compliance. Disable Debug before screen sharing. It writes no files or console output. Turning it off, clearing, navigating or replacing the paste erases earlier source details. See [spec 023](specs/023-inspection-debug.md).
 
-Debug starts off. The panel keeps the latest 50 lines in this tab. **Disable debug** erases the log while keeping the preview. **Clear data** also removes the preview and switches debug off. See [the diagnostics decision](docs/decisions/0006-private-debug.md).
+Debug starts off. The panel keeps the latest 50 lines in this tab. **Disable debug** erases the log while keeping the timeline. **Clear data** also removes the timeline and switches debug off. See [the diagnostics decision](docs/decisions/0006-private-debug.md).
 
 ## Local use
 
@@ -76,7 +70,7 @@ node offline.mjs
 python3 -m http.server 8181 --bind 127.0.0.1 --directory site
 ```
 
-Open [the local preview](http://127.0.0.1:8181/). Select **Try sample data**, search for `Bristol` and check that two rows remain. Select **Clear data** and check that the table disappears. After saving JavaScript changes in `site/`, run `node offline.mjs` again and refresh the browser. Press **Ctrl+C** in the server terminal to stop it.
+Open [the local preview](http://127.0.0.1:8181/). Paste a synthetic Scouts HTML table and check that the timeline appears without another click. Select **Clear data** and check that the table disappears. After saving JavaScript changes in `site/`, run `node offline.mjs` again and refresh the browser. Press **Ctrl+C** in the server terminal to stop it.
 
 **Address already in use** means another process has bound port 8181. If you already started this preview, reuse it. Otherwise leave the other process running and choose another port.
 

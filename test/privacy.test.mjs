@@ -16,7 +16,8 @@ test('PRIV-1 browser code avoids network, persistence and logging APIs', () => {
   for (const file of [
     'app.mjs',
     'import-summary.mjs',
-    'model-inspector.mjs',
+    'timeline-view.mjs',
+    'governance-timeline.mjs',
     'scout-table.mjs',
     'scout-worker.mjs',
     'worker-client.mjs',
@@ -58,7 +59,8 @@ test('PRIV-1 Scouts import parses as data without DOM HTML insertion', () => {
   for (const file of [
     'app.mjs',
     'import-summary.mjs',
-    'model-inspector.mjs',
+    'timeline-view.mjs',
+    'governance-timeline.mjs',
     'scout-table.mjs',
     'scout-worker.mjs',
     'worker-client.mjs',
@@ -68,7 +70,10 @@ test('PRIV-1 Scouts import parses as data without DOM HTML insertion', () => {
       /\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML|DOMParser/,
     )
   }
-  assert.match(read('app.mjs'), /cell\.textContent = value/)
+  assert.match(
+    read('timeline-view.mjs'),
+    /td\.textContent = String\(get\(row\)\)/,
+  )
 })
 
 test('PRIV-2 the HTTP and disconnected editions run the exact same built script', () => {
@@ -94,7 +99,7 @@ test('SAFE-4 only pinned build output becomes executable worker source', () => {
   assert.match(client, /new Blob\(\[SCOUT_WORKER_SOURCE\]/)
   assert.match(
     client,
-    /worker\.postMessage\(\{\s*input,\s*debug:\s*Boolean\(progress\)\s*\}\)/,
+    /worker\.postMessage\(\{\s*input,\s*asOf,\s*debug:\s*Boolean\(progress\)\s*\}\)/,
   )
   assert.match(client, /worker\?\.terminate\(\)/)
   assert.match(read('scout-worker.mjs'), /error instanceof InputError/)
