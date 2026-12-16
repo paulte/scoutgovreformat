@@ -4,7 +4,7 @@
 
 ## User need
 
-Review a pasted governance timeline without using a mouse or relying on colour. Keep the existing ten columns, typed sort, filters, pagination and local-only data boundary in [spec 033](033-governance-reporting.md).
+Review a pasted governance timeline without using a mouse or relying on colour. Keep the report columns, typed sort, filters, pagination and local-only data boundary in [spec 033](033-governance-reporting.md).
 
 ## Acceptance
 

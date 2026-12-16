@@ -227,9 +227,11 @@ async function exercise(browser, url, offline) {
       await page.locator('#name').textContent(),
       /validated: 2 rows and 6 columns\. 2 people identified/,
     )
-    assert.equal(await page.locator('tbody td').count(), 20)
+    assert.equal(await page.locator('tbody td').count(), 22)
     assert.equal(
-      await page.locator('tbody td').nth(3).textContent(),
+      await page
+        .getByRole('cell', { name: '<b>' + marker + '</b>', exact: true })
+        .textContent(),
       '<b>' + marker + '</b>',
     )
     assert.equal(
@@ -303,6 +305,8 @@ async function exercise(browser, url, offline) {
     /Role start date \+ \d+ days\. Pasted appointment row 1\./,
   )
   const headings = [
+    'Requirement',
+    'Source column',
     'Window Ordering',
     'Due Window',
     'Single Unit',
@@ -312,7 +316,6 @@ async function exercise(browser, url, offline) {
     'Due Date',
     'How far away',
     'Governance type',
-    'Requirement',
   ]
   assert.deepEqual(
     await page.locator('thead th button').allTextContents(),
@@ -503,7 +506,7 @@ async function exercise(browser, url, offline) {
   // SCOUT-1: literal HTML can arrive as plain text or be entered directly.
   await paste('', html)
   await page.locator('#workspace').waitFor({ state: 'visible' })
-  assert.equal(await page.locator('article td').count(), 20)
+  assert.equal(await page.locator('article td').count(), 22)
   await page.click('#clear')
   await cleared()
   await page.fill('#paste', html)

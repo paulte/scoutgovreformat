@@ -1,4 +1,6 @@
 export const headings = [
+  ['Requirement', (r) => r.requirement],
+  ['Source column', (r) => r.sourceColumn],
   ['Window Ordering', (r) => r.window.rank],
   ['Due Window', (r) => r.window.label],
   ['Single Unit', (r) => r.unit],
@@ -8,7 +10,6 @@ export const headings = [
   ['Due Date', (r) => r.date],
   ['How far away', (r) => r.distance],
   ['Governance type', (r) => r.kind],
-  ['Requirement', (r) => r.requirement],
 ]
 const el = (id) => document.getElementById(id)
 const size = 50
@@ -105,7 +106,7 @@ export function renderTimeline({ asOf, rows, review }, imported, fingerprint) {
     button.type = 'button'
     button.className = 'timeline-sort'
     button.textContent = label
-    if (i === 0) th.setAttribute('aria-sort', 'ascending')
+    if (label === 'Window Ordering') th.setAttribute('aria-sort', 'ascending')
     const indicator = document.createElement('span')
     indicator.className = 'timeline-sort-indicator'
     indicator.setAttribute('aria-hidden', 'true')

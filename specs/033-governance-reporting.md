@@ -20,7 +20,9 @@ Calculate with explicit calendar-only as-of and source dates. Initial deadlines 
 
 ## Timeline
 
-Show exactly these columns, in order: Window Ordering, Due Window, Single Unit, Name, Email, Days until Due, Due Date, How far away, Governance type, Requirement.
+Show exactly these columns, in order: Requirement, Source column, Window Ordering, Due Window, Single Unit, Name, Email, Days until Due, Due Date, How far away, Governance type.
+
+**Requirement** uses the human-readable rule ID from the bundled JSON (e.g. Volunteer Profile). **Source column** names the configured completion heading for an initial check (e.g. Profile) or the configured expiry heading for a renewal (e.g. Safety Expiry). These are labels, not pasted cell values. Moving them to the front does not change default ordering.
 
 Default sort is window ordering, signed whole days until due, then name (all ascending), with stable identity and source tie-breaks. Every sticky header has a full-width, keyboard-operable sort control with a direction indicator and an always-visible **Filter…** search field beneath it. Filters combine across columns; mark fields with a nonblank search and clear their markers on reset. Compare actual integers and calendar dates, not formatted labels. Reset filters and sorting on Clear or new paste.
 

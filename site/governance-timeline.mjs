@@ -131,6 +131,7 @@ export function buildTimeline(snapshot, asOf, input = rules) {
         output.set(key, {
           ...base,
           requirement: r.id,
+          sourceColumn: kind === 'Renewal' ? r.expiry : r.column,
           kind,
           date,
           days,

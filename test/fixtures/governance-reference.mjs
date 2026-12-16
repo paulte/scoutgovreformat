@@ -55,7 +55,7 @@ export const input = [
     "Helper",
     "01/12/2025",
     {
-      Declaration: "❌",
+      Profile: "❌",
     },
   ),
   source(
@@ -168,6 +168,8 @@ export const clipboardHtml =
   "</tbody></table>";
 
 export const columns = [
+  "Requirement",
+  "Source column",
   "Window Ordering",
   "Due Window",
   "Single Unit",
@@ -177,10 +179,11 @@ export const columns = [
   "Due Date",
   "How far away",
   "Governance type",
-  "Requirement",
 ];
 export const expected = [
   [
+    "Declaration",
+    "Declaration",
     "0",
     "Overdue",
     "Alder",
@@ -190,9 +193,10 @@ export const expected = [
     "2025-12-31",
     "1 day ago",
     "Initial",
-    "Declaration",
   ],
   [
+    "Volunteer Profile",
+    "Profile",
     "0",
     "Overdue",
     "Birch",
@@ -202,9 +206,10 @@ export const expected = [
     "2025-12-31",
     "1 day ago",
     "Initial",
-    "Declaration",
   ],
   [
+    "Declaration",
+    "Declaration",
     "1",
     "Within the month",
     "Rowan",
@@ -214,9 +219,10 @@ export const expected = [
     "2026-01-01",
     "Today",
     "Initial",
-    "Declaration",
   ],
   [
+    "Safety",
+    "Safety Expiry",
     "2",
     "Within the quarter",
     "Rowan",
@@ -226,9 +232,10 @@ export const expected = [
     "2026-04-03",
     "92 days away",
     "Renewal",
-    "Safety",
   ],
   [
+    "DBS renewal",
+    "DBS Expiry",
     "3",
     "Within half a year",
     "Rowan",
@@ -238,7 +245,6 @@ export const expected = [
     "2026-07-03",
     "183 days away",
     "Renewal",
-    "DBS renewal",
   ],
 ];
 export const colors = ["red", "red", "orange", "orange", "green"];
