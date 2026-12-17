@@ -249,6 +249,40 @@ test('only the exact eligible app artifact can continue across proven docs revis
   )
 })
 
+test('validated continuation does not allow mismatched trigger metadata or later mixed main', async () => {
+  const docsHead = other
+  const mixedHead = 'd'.repeat(40)
+  const proof = (source, current) => source === main && current === docsHead
+  const candidate = {
+    ...input,
+    main: docsHead,
+    source: main,
+    sourceAttempt: '3',
+  }
+  const current = (head) => ({ object: { type: 'commit', sha: head } })
+  const wrongSource = async (path) => {
+    if (path === refPath) return { ...fixture[refPath], ...current(docsHead) }
+    return mock(runPath, { head_sha: docsHead })(path)
+  }
+  await assert.rejects(
+    () => selectStableCandidate(candidate, wrongSource, proof),
+    /successful verification push/,
+  )
+  let reads = 0
+  const advancesDuringInspection = async (path) =>
+    path === refPath
+      ? {
+          ...fixture[refPath],
+          ...current(++reads === 1 ? docsHead : mixedHead),
+        }
+      : mock()(path)
+  await assert.rejects(
+    () => selectStableCandidate(candidate, advancesDuringInspection, proof),
+    /no longer current main/,
+  )
+  assert.equal(reads, 2)
+})
+
 test('STABLE-DEV-3 stable proof allows only the dev project root and rejects wrong bytes', async () => {
   const url = 'https://scoutgovernance-dev.pages.dev/'
   const stage = {
