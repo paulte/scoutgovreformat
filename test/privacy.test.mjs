@@ -2,8 +2,18 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Script } from 'node:vm'
+import { parse } from 'parse5'
 import '../build.mjs'
 const read = (name) => readFileSync('site/' + name, 'utf8')
+
+function* elements(node) {
+  if (node.tagName) yield node
+  for (const child of node.childNodes ?? []) yield* elements(child)
+  if (node.content) yield* elements(node.content)
+}
+
+const attributes = ({ attrs }) =>
+  Object.fromEntries(attrs.map(({ name, value }) => [name, value]))
 
 test('PRIV-1 browser code avoids network, persistence and logging APIs', () => {
   for (const file of ['index.html', '_headers']) {
@@ -59,12 +69,15 @@ test('PRIV-1 Scouts import parses as data without DOM HTML insertion', () => {
 })
 
 test('PRIV-2 the hosted page loads only the built app and stylesheet', () => {
-  const html = read('index.html')
+  const tags = [...elements(parse(read('index.html')))]
   assert.deepEqual(
-    [...html.matchAll(/<script[^>]*>/g)].map(([tag]) => tag),
-    ['<script type="module" src="./app.bundle.mjs">'],
+    tags.filter(({ tagName }) => tagName === 'script').map(attributes),
+    [{ type: 'module', src: './app.bundle.mjs' }],
   )
-  assert.match(html, /<link rel="stylesheet" href="\.\/style\.css">/)
+  assert.deepEqual(
+    tags.filter(({ tagName }) => tagName === 'link').map(attributes),
+    [{ rel: 'stylesheet', href: './style.css' }],
+  )
   new Script(read('app.bundle.mjs'))
 })
 
