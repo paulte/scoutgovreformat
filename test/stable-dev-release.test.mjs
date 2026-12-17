@@ -167,6 +167,55 @@ test('STABLE-DEV-2 rejects invalid artifacts and stale main commits', async () =
   await assert.doesNotReject(() => assertCurrentMain(main, mock()))
 })
 
+test('D4 reproduces a docs-only push overtaking a verified app candidate', async () => {
+  const selected = await selectStableCandidate(input, mock())
+  assert.equal(selected.artifact, '93')
+
+  const afterDocsMerge = async (path) =>
+    path === refPath
+      ? { ...fixture[refPath], object: { type: 'commit', sha: other } }
+      : mock()(path)
+  await assert.rejects(
+    () => assertCurrentMain(selected.source, afterDocsMerge),
+    /no longer current main/,
+  )
+
+  const docsRunPath = '/actions/runs/43'
+  const docsGet = async (path) => {
+    if (path === docsRunPath)
+      return { ...fixture[runPath], id: 43, head_sha: other }
+    if (path === docsRunPath + '/attempts/3/jobs?per_page=100')
+      return {
+        total_count: 2,
+        jobs: [
+          {
+            ...jobs[0],
+            steps: [
+              {
+                name: 'Markdown-only change (documentation checks)',
+                conclusion: 'success',
+              },
+            ],
+          },
+          { ...jobs[1], conclusion: 'skipped' },
+        ],
+      }
+    assert.doesNotMatch(
+      path,
+      /artifacts/,
+      'docs-only must not select an artifact',
+    )
+    return afterDocsMerge(path)
+  }
+  assert.equal(
+    await selectStableCandidate(
+      { ...input, main: other, runId: '43', allowDocsOnlySkip: true },
+      docsGet,
+    ),
+    null,
+  )
+})
+
 test('STABLE-DEV-3 stable proof allows only the dev project root and rejects wrong bytes', async () => {
   const url = 'https://scoutgovernance-dev.pages.dev/'
   const stage = {
