@@ -129,6 +129,34 @@ test('STABLE-DEV-1 only a successful ordinary verification push of the current m
   }
 })
 
+test('only inspect can accept an exact docs-only run without an artifact', async () => {
+  const evidence = mock(jobsPath, {
+    jobs: [
+      {
+        ...jobs[0],
+        steps: [
+          {
+            name: 'Markdown-only change (documentation checks)',
+            conclusion: 'success',
+          },
+        ],
+      },
+      { ...jobs[1], conclusion: 'skipped' },
+    ],
+  })
+  assert.equal(
+    await selectStableCandidate(
+      { ...input, allowDocsOnlySkip: true },
+      evidence,
+    ),
+    null,
+  )
+  await assert.rejects(
+    () => selectStableCandidate(input, evidence),
+    /successful stable-dev-candidate/,
+  )
+})
+
 test('STABLE-DEV-2 denies missing approvals, wrong policies and changed or stale exact candidates', async () => {
   await assert.rejects(
     () => selectStableCandidate(input, mock(envPath, { protection_rules: [] })),
