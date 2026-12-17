@@ -1,6 +1,6 @@
 # Safe PR repair
 
-The planner and required Verify checks are read-only. Author preflight is optional for contributors; CI is the enforcement point after push. The GitHub-only pilot is limited to PR #70, branch `test/scout-format-webhook-proof` and `docs/format-webhook-pilot.md`. A pending D9 is not a rollout signal.
+The planner and required Verify checks are read-only. Author preflight is optional for contributors; CI is the enforcement point after push. The original GitHub-only pilot was limited to PR #70. The App-backed follow-up remains off by default and permits only one configured disposable PR on `test/scout-format-app-proof`, editing the same exact synthetic `docs/format-webhook-pilot.md` bytes. A pending D9 is not a rollout signal.
 
 1. On a PR opened/synchronize wake, use only repo/number/event-head as the lookup hint. Read the current PR and current protected main from GitHub. Verify that both belong to this repository and the head branch resolves to the expected commit. Skip closed, draft, fork, non-owner and stale events. Run no PR checkout, scripts, hooks or config.
 2. List the PR files with pagination; stop at the planner budget. Get regular file modes and blob IDs from the exact head Git tree, not a moving path. Fetch eligible blob contents at these IDs with strict UTF-8 decoding; do not place the content or diff in a user message, chat transcript, or public comment. Pass the planner a JSON document containing GitHub's REST `pr` record, `eventHead`, `mainHead`, and the complete `files` list. File objects use `path`, optional `previousPath`, REST `status`, Git-tree `mode`, `blob` and exact UTF-8 `content` for candidate blobs. Missing or truncated metadata is not a clean result.
@@ -10,7 +10,7 @@ The planner and required Verify checks are read-only. Author preflight is option
 
 The planner deliberately omits published/generated files, fixtures, CI and setup policy, and workflow YAML. It only plans ordinary files in the documented source, test and docs areas. Control changes require the PR author's independent review. This is not a generic rewrite of every repository file, nor a substitute for [required verification](main-protection.md). Stop activation or disable its trigger to roll back; never weaken CI.
 
-## GitHub-only pilot
+## Original GitHub-only pilot
 
 [PR #72](https://github.com/paulte/scoutgovreformat/pull/72) installed the pilot on `main`. This is not evidence that unattended repair works or that it can be enabled elsewhere.
 
@@ -29,3 +29,9 @@ After [the handoff fix](https://github.com/paulte/scoutgovreformat/pull/75), a s
 - **If credential policy changes:** GitHub documents a least-privilege app token or a PAT as alternatives for eligible unprompted PR events. These add credential issuance, cross-repository scoping and rotation or user-token risk; neither is approved here. A merge queue is not available on the current personal repository ([availability](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue)) and would be a separate governance change, not proof of bot repair.
 
 Keep D9 open until eligible required checks are accepted without approval and the no-op repeat, race refusal, dependency path and protected preview are proved. Do not broaden activation, relax the gate, or merge #70. Disable the pilot workflow if further diagnostic writes are unwanted.
+
+## App-backed proof (off by default)
+
+Use a dedicated GitHub App installed on this repository only, with Contents write and Pull requests read. Do not give the App a ruleset bypass or Actions write. Put its client ID in `FORMAT_APP_CLIENT_ID` and private key in `FORMAT_APP_PRIVATE_KEY` in the `format-app-pilot` environment, restricted to `main` without per-run review. Never put the key in Git or chat. Before enabling, create a disposable owner PR from current `main` on `test/scout-format-app-proof` with only the original synthetic Markdown blob from the old pilot. Set `FORMAT_APP_PILOT_PR` to its exact number and `FORMAT_APP_PILOT_ENABLED` to `true`. If PR association is absent, dispatch the _repair_ workflow on `main` with the exact pilot head; never dispatch Verify as proof.
+
+Success means one compare-and-set App commit, an ordinary `pull_request` Verify run on that exact corrected head without an approval prompt, and required `verify` satisfied in the PR merge box. The candidate must remain skipped. Confirm a clean repeat adds no commit, a stale request cannot overwrite newer work, and unrelated and Renovate PRs keep the normal checks. Do not merge the disposable PR. Disable the flag, close the proof PR and remove unused pilot credentials after evidence is recorded. Code and Markdown lint fixes and vetted prose-spelling replacements may share the path only after this proof and separately reviewed policy expansion.

@@ -228,7 +228,7 @@ test('repair handoff times out or rejects the wrong immutable parent', async () 
   assert.deepEqual(wrongParent.sleeps, [])
 })
 
-test('write job is separate and dispatch runs dual-browser verification but cannot create a Dev candidate', async () => {
+test('App writer is opted in, narrowly permissioned and relies on ordinary PR verification', async () => {
   const read = (path) => readFile(new URL(path, import.meta.url), 'utf8')
   const [workflow, verify, script] = await Promise.all([
     read('../.github/workflows/pr-format-pilot.yml'),
@@ -240,6 +240,11 @@ test('write job is separate and dispatch runs dual-browser verification but cann
   assert.doesNotMatch(plan, /contents: write|actions: write/)
   assert.match(publish, /needs: plan/)
   assert.doesNotMatch(publish, /npm ci|download-artifact|pull_request_target/)
+  assert.match(plan, /FORMAT_APP_PILOT_ENABLED/)
+  assert.match(publish, /permission-contents: write/)
+  assert.match(publish, /permission-pull-requests: read/)
+  assert.doesNotMatch(publish, /actions: write|^      contents: write/m)
+  assert.doesNotMatch(script, /dispatches/)
   assert.match(script, /expectedHeadOid: prior/)
   assert.equal(
     verify.match(/test "\$GITHUB_SHA" = "\$EXPECTED_HEAD"/g)?.length,
