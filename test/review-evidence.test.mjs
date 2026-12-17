@@ -10,7 +10,10 @@ function verifyTemplate(source) {
     ?.split('\n## ')[0]
   assert.ok(evidence, 'Missing current-head review evidence section')
   for (const field of [
-    'Head SHA and Sourcery review or check link',
+    'Head SHA and applicable review or check links',
+    'CodeQL, dependency or other security checks, Sourcery',
+    'owner, next step and closure test',
+    'escalate unresolved security findings privately',
     'link each reply posted on this PR',
     'completed review had no findings',
     'Mark genuine unresolved items separately',
@@ -27,6 +30,19 @@ test('DEV-8 asks PR authors for current-head checks and actual review replies', 
   verifyTemplate(read('../.github/pull_request_template.md'))
   const agents = read('../AGENTS.md')
   assert.match(agents, /PR template’s review evidence/)
+  assert.match(agents, /attempt a safe, in-scope fix for every valid finding/)
+  assert.match(agents, /Do not suppress, dismiss or bypass a security finding/)
+  assert.match(agents, /architecture if a component or trust boundary changes/)
+  assert.match(agents, /issue or open tech debt entry/)
+  assert.match(agents, /security reporting policy/)
+  assert.match(
+    read('../specs/003-development-workflow.md'),
+    /DEV-8.*CodeQL.*Sourcery/,
+  )
+  assert.match(
+    read('../.github/pull_request_template.md'),
+    /Principles, architecture and decision changes/,
+  )
   assert.match(agents, /links to replies actually posted in the PR/)
   assert.match(agents, /A chat summary is not evidence/)
   assert.match(agents, /skipped or unavailable, report that status, not passed/)
@@ -36,6 +52,11 @@ test('DEV-8 rejects a template that omits inline replies or treats skips as pass
   const template = read('../.github/pull_request_template.md')
   for (const modified of [
     template.replace('link each reply posted on this PR', 'summarise replies'),
+    template.replace(
+      'CodeQL, dependency or other security checks, Sourcery',
+      'Sourcery only',
+    ),
+    template.replace('owner, next step and closure test', 'next step'),
     template.replace(
       "Don't report that review as passed",
       'Report that review as passed',
