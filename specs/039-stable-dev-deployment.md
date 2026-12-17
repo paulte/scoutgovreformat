@@ -20,13 +20,13 @@ Eligible verified pushes to `main` publish automatically to the sole GitHub Dev 
 
 ## D4 proposal: continue verified app work across documentation merges
 
-Not implemented. A verified app push can lose its place when a Markdown-only merge advances the branch between artifact creation and upload. The app's publisher rejects the old source SHA and the docs push creates no candidate. The scheduling regression test records both outcomes; it does not change either gate.
+The publisher exception is not implemented. A verified app push can lose its place when a Markdown-only merge advances the branch between artifact creation and upload. The app's publisher rejects the old source SHA and the docs push creates no candidate. The scheduling regression test records both outcomes; it does not change either gate.
 
 1. Keep the workflow trigger on an already verified app push. A Markdown-only push must not create, queue, or promote an app artifact. Bind the immutable artifact to the original source commit, run, attempt and manifest, not to the new documentation commit. Never rebuild for this exception.
 2. Under the existing upload lock, prove every first-parent transition from that source to current protected `main` is Markdown-only using the existing full local Git classifier. Check a bounded chain and fail closed for incomplete ancestry, unknown results, mixed changes, or an intervening app change even if a later revert leaves identical net bytes. Fetch or inspect Git objects without executing any code from them. Recheck at upload with the existing trusted environment, branch policies and artifact checks.
 3. Keep proof bound to the original app SHA and artifact. Once the exact candidate is present at the canonical Dev URL, an identical retry should verify rather than write again. Keep the upload serialization and refuse older run attempts that could replace a newer verified deployment. Verify ordinary and cache-busted reads after a write as today.
 4. Before shipping, exercise app A then docs B, two consecutive docs merges, mixed C, app then revert, incomplete history, repeat, and competing app publishers. Test the window between the final main check and upload as well; GitHub and Cloudflare do not provide an atomic cross-service compare-and-publish. The upload lock still orders publishers. Do not claim a strict no-stale guarantee across the final cross-service window.
-5. An app run cancelled before its immutable artifact exists cannot be recovered by continuing it. Record the missing candidate and decide a separate trusted recovery path; don't repurpose the docs workflow to build and publish.
+5. Give each main push its own verification concurrency group by commit SHA, so a docs merge cannot cancel an older app candidate before its artifact exists. Keep cancel-on-update and ref grouping for PRs. Multiple main app pushes may complete verification; the publisher still rejects an older app source. Failures, timeouts and explicitly cancelled runs cannot be recovered by continuing a nonexistent artifact. Do not repurpose the docs workflow to build and publish.
 
 ## Test evidence and rollback
 
