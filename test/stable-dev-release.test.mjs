@@ -7,6 +7,10 @@ import {
   assertStableCandidateUnchanged,
   selectStableCandidate,
 } from '../scripts/check-stable-dev-release.mjs'
+import {
+  stableUploadNeeded,
+  stampStableIndex,
+} from '../scripts/stable-dev-marker.mjs'
 import { checkPreviewAssets } from '../scripts/check-pages-preview.mjs'
 
 const repo = 'paulte/scoutgovreformat'
@@ -165,6 +169,118 @@ test('STABLE-DEV-2 rejects invalid artifacts and stale main commits', async () =
     /no longer current main/,
   )
   await assert.doesNotReject(() => assertCurrentMain(main, mock()))
+})
+
+test('D4 reproduces a docs-only push overtaking a verified app candidate', async () => {
+  const selected = await selectStableCandidate(input, mock())
+  assert.equal(selected.artifact, '93')
+
+  const afterDocsMerge = async (path) =>
+    path === refPath
+      ? { ...fixture[refPath], object: { type: 'commit', sha: other } }
+      : mock()(path)
+  await assert.rejects(
+    () => assertCurrentMain(selected.source, afterDocsMerge),
+    /no longer current main/,
+  )
+
+  const docsRunPath = '/actions/runs/43'
+  const docsGet = async (path) => {
+    if (path === docsRunPath)
+      return { ...fixture[runPath], id: 43, head_sha: other }
+    if (path === docsRunPath + '/attempts/3/jobs?per_page=100')
+      return {
+        total_count: 2,
+        jobs: [
+          {
+            ...jobs[0],
+            steps: [
+              {
+                name: 'Markdown-only change (documentation checks)',
+                conclusion: 'success',
+              },
+            ],
+          },
+          { ...jobs[1], conclusion: 'skipped' },
+        ],
+      }
+    assert.doesNotMatch(
+      path,
+      /artifacts/,
+      'docs-only must not select an artifact',
+    )
+    return afterDocsMerge(path)
+  }
+  assert.equal(
+    await selectStableCandidate(
+      { ...input, main: other, runId: '43', allowDocsOnlySkip: true },
+      docsGet,
+    ),
+    null,
+  )
+})
+
+test('only the exact eligible app artifact can continue across proven docs revisions', async () => {
+  const liveDocs = mock(refPath, { object: { type: 'commit', sha: other } })
+  const proof = (source, current) => source === main && current === other
+  const candidate = { ...input, main: other, source: main, sourceAttempt: '3' }
+  assert.deepEqual(await selectStableCandidate(candidate, liveDocs, proof), {
+    source: main,
+    artifact: '93',
+    attempt: '3',
+  })
+  await assert.rejects(
+    () => selectStableCandidate(candidate, liveDocs),
+    /trusted workflow revision/,
+  )
+  await assert.rejects(
+    () =>
+      selectStableCandidate(
+        { ...candidate, sourceAttempt: '2' },
+        liveDocs,
+        proof,
+      ),
+    /successful verification push/,
+  )
+  await assert.doesNotReject(() => assertCurrentMain(main, liveDocs, proof))
+  await assert.rejects(
+    () => assertCurrentMain(main, liveDocs, () => false),
+    /no longer current main/,
+  )
+})
+
+test('validated continuation does not allow mismatched trigger metadata or later mixed main', async () => {
+  const docsHead = other
+  const mixedHead = 'd'.repeat(40)
+  const proof = (source, current) => source === main && current === docsHead
+  const candidate = {
+    ...input,
+    main: docsHead,
+    source: main,
+    sourceAttempt: '3',
+  }
+  const current = (head) => ({ object: { type: 'commit', sha: head } })
+  const wrongSource = async (path) => {
+    if (path === refPath) return { ...fixture[refPath], ...current(docsHead) }
+    return mock(runPath, { head_sha: docsHead })(path)
+  }
+  await assert.rejects(
+    () => selectStableCandidate(candidate, wrongSource, proof),
+    /successful verification push/,
+  )
+  let reads = 0
+  const advancesDuringInspection = async (path) =>
+    path === refPath
+      ? {
+          ...fixture[refPath],
+          ...current(++reads === 1 ? docsHead : mixedHead),
+        }
+      : mock()(path)
+  await assert.rejects(
+    () => selectStableCandidate(candidate, advancesDuringInspection, proof),
+    /no longer current main/,
+  )
+  assert.equal(reads, 2)
 })
 
 test('STABLE-DEV-3 stable proof allows only the dev project root and rejects wrong bytes', async () => {
@@ -352,4 +468,32 @@ test('STABLE-DEV-6 candidate summary does not claim live deployment', () => {
   assert.doesNotMatch(inspect, /Verified stable Dev|secrets\./)
   const proof = publish.split(/^  prove-stable-dev:/m)[1]
   assert.match(proof, /Verified stable Dev/)
+})
+
+test('stable publication skips an exact replay and refuses a newer source attempt', async () => {
+  const address = 'https://scoutgovernance-dev.pages.dev/'
+  const id = main + '.42.3'
+  const staged = stampStableIndex('<meta charset="utf-8">', id)
+  const read = (body) => async (url) => ({
+    status: 200,
+    redirected: false,
+    url: url.href,
+    text: async () => body,
+    arrayBuffer: async () => Buffer.from(body),
+  })
+  assert.equal(
+    await stableUploadNeeded(address, staged, id, read(staged)),
+    false,
+  )
+  const newer = stampStableIndex('<meta charset="utf-8">', main + '.42.4')
+  await assert.rejects(
+    () => stableUploadNeeded(address, staged, id, read(newer)),
+    /newer deployment/,
+  )
+  const prior = stampStableIndex('<meta charset="utf-8">', other + '.41.1')
+  assert.equal(await stableUploadNeeded(address, staged, id, read(prior)), true)
+  await assert.rejects(
+    () => stableUploadNeeded(address, staged, id, read('<html>')),
+    /valid hosted/,
+  )
 })
