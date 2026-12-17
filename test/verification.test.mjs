@@ -87,12 +87,31 @@ test('DELIVERY-1/3 only a verified main push can deploy to the sole Dev environm
     const block = job(publisher, name)
     assert.match(block, /workflow_run\.event == 'push'/)
     assert.match(block, /github\.ref == 'refs\/heads\/main'/)
-    assert.match(block, /workflow_run\.head_sha == github\.sha/)
+    assert.match(block, /workflow_run\.head_branch == 'main'/)
+    assert.match(block, /workflow_run\.conclusion == 'success'/)
     assert.match(
       block,
       /workflow_run\.head_repository\.full_name == github\.repository/,
     )
   }
+  // The workflow must carry the immutable trigger identity into the selector.
+  // The selector's behavior across main changes is exercised by
+  // stable-dev-release.test.mjs and docs-only-continuation.test.mjs.
+  const inspect = job(publisher, 'inspect')
+  const publish = job(publisher, 'publish-main')
+  const proof = job(publisher, 'prove-stable-dev')
+  assert.match(
+    inspect,
+    /SOURCE_SHA: \$\{\{ github\.event\.workflow_run\.head_sha \}\}/,
+  )
+  assert.match(
+    inspect,
+    /SOURCE_ATTEMPT: \$\{\{ github\.event\.workflow_run\.run_attempt \}\}/,
+  )
+  assert.match(inspect, /check-stable-dev-release\.mjs --inspect/)
+  assert.match(publish, /needs\.inspect\.outputs\.artifact != ''/)
+  assert.match(publish, /check-stable-dev-release\.mjs --recheck/)
+  assert.match(proof, /check-stable-dev-release\.mjs --current/)
   for (const name of ['inspect', 'publish-main', 'prove-stable-dev']) {
     const block = job(publisher, name)
     assert.match(block, /ref: \$\{\{ github\.sha \}\}/)
