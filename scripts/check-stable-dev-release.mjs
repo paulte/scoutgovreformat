@@ -81,7 +81,7 @@ export function assertStableCandidateUnchanged(result, expected) {
 }
 
 export async function selectStableCandidate(
-  { repo, main, runId, automatic },
+  { repo, main, runId, automatic, allowDocsOnlySkip = false },
   get,
 ) {
   assert(
@@ -117,6 +117,25 @@ export async function selectStableCandidate(
       run.run_attempt +
       '/jobs?per_page=100',
   )
+  const verify = jobs.jobs?.filter((job) => job.name === 'verify')
+  const candidate = jobs.jobs?.filter(
+    (job) => job.name === 'stable-dev-candidate',
+  )
+  if (
+    allowDocsOnlySkip &&
+    jobs.total_count < 100 &&
+    verify?.length === 1 &&
+    verify[0].conclusion === 'success' &&
+    verify[0].steps?.some(
+      (step) =>
+        step.name === 'Markdown-only change (documentation checks)' &&
+        step.conclusion === 'success',
+    ) &&
+    candidate?.length === 1 &&
+    candidate[0].conclusion === 'skipped'
+  ) {
+    return null
+  }
   for (const name of ['verify', 'stable-dev-candidate']) {
     const matches = jobs.jobs?.filter((job) => job.name === name)
     assert(
@@ -189,10 +208,18 @@ if (
       await assertCurrentMain(main, get)
     } else {
       const result = await selectStableCandidate(
-        { repo, main, runId, automatic },
+        {
+          repo,
+          main,
+          runId,
+          automatic,
+          allowDocsOnlySkip: process.argv[2] === '--inspect',
+        },
         get,
       )
-      if (process.argv[2] === '--recheck') {
+      if (!result) {
+        console.log('Markdown-only push: no Stable Dev deployment is needed.')
+      } else if (process.argv[2] === '--recheck') {
         assertStableCandidateUnchanged(result, {
           artifact: process.env.EXPECTED_ARTIFACT,
           source: process.env.SOURCE_SHA,

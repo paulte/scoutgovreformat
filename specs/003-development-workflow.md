@@ -18,3 +18,18 @@ Accepted as a working agreement. Main branch protection was verified and D5 was 
 Proof of enforcement: use a throwaway same-repository PR with a deliberate formatting issue. Verify the workflow fails without changing the branch, then apply and review the local fix, push it to the PR branch, and verify the corrected SHA. An unfixable lint or test error must still block merging. Verify GitHub's effective rules on `main` before calling it protected. Keep personal records and credentials out of public source, and use only free standard-runner verification.
 
 See [spec 015](015-verified-delivery.md) for the target release artifact, hosted privacy checks, reproducible setup and privileged-workflow tests. Its pending criteria do not relax these existing rules.
+
+### Markdown-only changes
+
+For a complete nonempty Git change containing only ordinary `.md` files
+outside `.github/`, the required Linux `verify` check runs only the documentation
+validator. The full verification suite, preview candidate, and Stable Dev
+candidate do not run. A push with no candidate does not request a deployment.
+Mixed changes, unknown diffs, workflow files, symlinks, and manual verification
+use the full suite. A cross-extension rename counts as a deletion plus addition.
+
+GitHub-managed CodeQL default setup is separate from this workflow. To filter
+its triggers, migrate to advanced setup with JavaScript/TypeScript and Actions
+coverage, verify uploads and a mixed-change pilot, and only then rely on the
+new trigger policy. Do not disable the working scanner without a replacement
+ready to take over.
