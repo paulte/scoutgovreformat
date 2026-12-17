@@ -23,9 +23,13 @@ function checkRequiredJob(source) {
   assert.deepEqual(verify.match(/^    if:.*$/gm), [
     '    if: github.event.repository.private == false',
   ])
-  assert.equal(
-    verify.trimEnd().split('\n').at(-1),
-    '      - run: sh scripts/verify-clean.sh',
+  assert.match(
+    verify,
+    /if: steps\.scope\.outputs\.docs_only != 'true'\n        run: sh scripts\/verify-clean\.sh/,
+  )
+  assert.match(
+    verify,
+    /if: steps\.scope\.outputs\.docs_only == 'true'\n        run: node scripts\/check-docs\.mjs/,
   )
   assert.match(
     verify,
