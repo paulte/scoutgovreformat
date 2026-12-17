@@ -39,8 +39,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
           PAGES_STABLE_DEV_AUTO: ${{ vars.PAGES_STABLE_DEV_AUTO }}
-        run: node scripts/check-stable-dev-release.mjs
+        run: node scripts/check-stable-dev-release.mjs --inspect
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: steps.identity.outputs.artifact != ''
         with:
           artifact-ids: ${{ steps.identity.outputs.artifact }}
           run-id: ${{ github.event.workflow_run.id }}
@@ -48,6 +49,7 @@ jobs:
           path: dist
           digest-mismatch: error
       - name: Prove the exact downloaded files without deployment credentials
+        if: steps.identity.outputs.artifact != ''
         id: prove
         env:
           SOURCE_SHA: ${{ steps.identity.outputs.source }}
@@ -71,6 +73,7 @@ jobs:
           printf 'Candidate only: the shared Dev URL has not yet been verified by this run.\n' >> "$GITHUB_STEP_SUMMARY"
   publish-main:
     if: >-
+      needs.inspect.outputs.artifact != '' &&
       vars.PAGES_STABLE_DEV_ENABLED == 'true' && github.event.repository.private == false &&
       github.repository == 'paulte/scoutgovreformat' && github.ref == 'refs/heads/main' &&
       github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' &&

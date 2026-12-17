@@ -19,6 +19,8 @@ jobs:
     if: github.event.repository.private == false
     runs-on: ubuntu-26.04
     timeout-minutes: 12
+    outputs:
+      docs-only: ${{ steps.scope.outputs.docs_only }}
     steps:
       - name: Require exact formatting pilot head
         if: github.event_name == 'workflow_dispatch' && inputs.repair_head != ''
@@ -37,13 +39,25 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Classify the complete change
+        id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: printf 'docs_only=%s\n' "$(bash scripts/docs-only-diff.sh "$GITHUB_EVENT_NAME" "$BASE" "$HEAD")" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
-      - run: sh scripts/verify-clean.sh
+      - name: Markdown-only change (documentation checks)
+        if: steps.scope.outputs.docs_only == 'true'
+        run: node scripts/check-docs.mjs
+      - if: steps.scope.outputs.docs_only != 'true'
+        run: sh scripts/verify-clean.sh
   candidate:
     if: >-
+      needs.verify.outputs.docs-only != 'true' &&
       github.event_name == 'pull_request' && github.event.repository.private == false &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.head.ref != 'test/scout-format-webhook-proof' &&
@@ -79,6 +93,7 @@ jobs:
           retention-days: 3
   stable-dev-candidate:
     if: >-
+      needs.verify.outputs.docs-only != 'true' &&
       github.repository == 'paulte/scoutgovreformat' && github.event_name == 'push' &&
       github.ref == 'refs/heads/main' && github.event.repository.private == false &&
       vars.PAGES_STABLE_DEV_ENABLED == 'true'
