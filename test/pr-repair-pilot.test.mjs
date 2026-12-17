@@ -228,7 +228,7 @@ test('repair handoff times out or rejects the wrong immutable parent', async () 
   assert.deepEqual(wrongParent.sleeps, [])
 })
 
-test('write job is separate and dispatch runs dual-browser verification but never preview', async () => {
+test('write job is separate and dispatch runs dual-browser verification but cannot create a Dev candidate', async () => {
   const read = (path) => readFile(new URL(path, import.meta.url), 'utf8')
   const [workflow, verify, script] = await Promise.all([
     read('../.github/workflows/pr-format-pilot.yml'),
@@ -245,6 +245,9 @@ test('write job is separate and dispatch runs dual-browser verification but neve
     verify.match(/test "\$GITHUB_SHA" = "\$EXPECTED_HEAD"/g)?.length,
     1,
   )
-  assert.match(verify, /head\.ref != 'test\/scout-format-webhook-proof'/)
+  const stable = verify.split(/^  stable-dev-candidate:/m)[1]
+  assert.ok(stable)
+  assert.match(stable, /github\.event_name == 'push'/)
+  assert.doesNotMatch(stable, /workflow_dispatch|pull_request/)
   assert.match(verify, /workflow_dispatch' && inputs\.repair_head != ''/)
 })
