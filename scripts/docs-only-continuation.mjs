@@ -38,15 +38,49 @@ export function docsOnlyContinuation(source, current, git) {
 }
 
 export function proveDocsOnlyContinuation(source, current, cwd) {
+  const env = {
+    PATH: process.env.PATH,
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_NO_REPLACE_OBJECTS: '1',
+    GIT_TERMINAL_PROMPT: '0',
+  }
+  if (!commitSha.test(source ?? '') || !commitSha.test(current ?? ''))
+    return false
+  if (source !== current) {
+    const runGit = (args) =>
+      execFileSync('git', args, { cwd, env, timeout: 10_000, stdio: 'ignore' })
+    try {
+      runGit(['cat-file', '-e', current + '^{commit}'])
+    } catch {
+      try {
+        runGit([
+          '-c',
+          'credential.helper=',
+          'fetch',
+          '--no-tags',
+          '--no-recurse-submodules',
+          '--no-write-fetch-head',
+          'https://github.com/paulte/scoutgovreformat.git',
+          'refs/heads/main',
+        ])
+        runGit(['cat-file', '-e', current + '^{commit}'])
+      } catch {
+        return false
+      }
+    }
+  }
   return docsOnlyContinuation(source, current, ([command, ...args]) =>
     command === 'classify'
       ? execFileSync('bash', ['scripts/docs-only-diff.sh', 'push', ...args], {
           cwd,
+          env,
           encoding: 'utf8',
           timeout: 10_000,
         })
       : execFileSync('git', ['--no-replace-objects', command, ...args], {
           cwd,
+          env,
           encoding: 'utf8',
           timeout: 10_000,
         }),

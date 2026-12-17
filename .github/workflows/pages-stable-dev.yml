@@ -10,7 +10,6 @@ jobs:
       vars.PAGES_STABLE_DEV_ENABLED == 'true' && github.event.repository.private == false &&
       github.repository == 'paulte/scoutgovreformat' && github.ref == 'refs/heads/main' &&
       github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' &&
-      github.event.workflow_run.head_sha == github.sha &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_repository.full_name == github.repository
     permissions:
@@ -28,6 +27,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
@@ -37,6 +37,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+          SOURCE_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
         run: node scripts/check-stable-dev-release.mjs --inspect
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         if: steps.identity.outputs.artifact != ''
@@ -74,7 +76,6 @@ jobs:
       vars.PAGES_STABLE_DEV_ENABLED == 'true' && github.event.repository.private == false &&
       github.repository == 'paulte/scoutgovreformat' && github.ref == 'refs/heads/main' &&
       github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' &&
-      github.event.workflow_run.head_sha == github.sha &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_repository.full_name == github.repository
     needs: inspect
@@ -92,6 +93,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
@@ -123,6 +125,9 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_STABLE_DEV_ACCOUNT_ID }}
           GH_TOKEN: ${{ github.token }}
           SOURCE_SHA: ${{ needs.inspect.outputs.source }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+          SOURCE_ATTEMPT: ${{ needs.inspect.outputs.attempt }}
+          EXPECTED_ARTIFACT: ${{ needs.inspect.outputs.artifact }}
           WRANGLER_SEND_METRICS: 'false'
         run: sh scripts/publish-stable-dev.sh
   prove-stable-dev:
@@ -137,6 +142,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
@@ -156,6 +162,7 @@ jobs:
           MANIFEST_SHA: ${{ needs.inspect.outputs.manifest }}
           SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
           SOURCE_ATTEMPT: ${{ needs.inspect.outputs.attempt }}
+          EXPECTED_ARTIFACT: ${{ needs.inspect.outputs.artifact }}
           PAGES_URL: https://scoutgovernance-dev.pages.dev/
           GH_TOKEN: ${{ github.token }}
         run: |

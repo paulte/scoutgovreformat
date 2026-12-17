@@ -70,12 +70,57 @@ export async function proveStableMarker(
   }
 }
 
+export async function stableUploadNeeded(address, staged, id, request = fetch) {
+  if (address !== stableRoot) throw Error('Expected the exact stable Dev root.')
+  const url = new URL(address)
+  url.searchParams.set('probe', randomUUID())
+  const response = await request(url, {
+    redirect: 'error',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(15000),
+  })
+  if (
+    response.status !== 200 ||
+    response.redirected ||
+    response.url !== url.href
+  )
+    throw Error('Cannot establish the current hosted Stable Dev release.')
+  const body = await response.text()
+  const markers = [
+    ...body.matchAll(
+      /<meta name="scout-governance-release" content="([0-9a-f]{40}\.[1-9][0-9]*\.[1-9][0-9]*)">/g,
+    ),
+  ]
+  if (markers.length !== 1 || body.split(markerName).length !== 2)
+    throw Error('Expected one valid hosted Stable Dev marker before upload.')
+  const hosted = markers[0][1]
+  if (hosted === id) {
+    await proveStableMarker(address, staged, id, request)
+    return false
+  }
+  const [sha, run, attempt] = id.split('.')
+  const [hostSha, hostRun, hostAttempt] = hosted.split('.')
+  if (
+    hostSha === sha &&
+    (BigInt(hostRun) > BigInt(run) ||
+      (hostRun === run && BigInt(hostAttempt) > BigInt(attempt)))
+  )
+    throw Error('Refusing to overwrite a newer deployment of this source.')
+  return true
+}
+
 if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  if (process.argv[2] !== '--staged') throw Error('Expected --staged.')
   const { SOURCE_SHA, SOURCE_RUN_ID, SOURCE_ATTEMPT } = process.env
   const id = stableReleaseId(SOURCE_SHA, SOURCE_RUN_ID, SOURCE_ATTEMPT)
-  verifyStableIndex(readFileSync('dist/release/index.html', 'utf8'), id)
+  const staged = readFileSync('dist/release/index.html')
+  verifyStableIndex(staged.toString('utf8'), id)
+  if (process.argv[2] === '--upload-needed') {
+    console.log(
+      (await stableUploadNeeded(stableRoot, staged, id)) ? 'yes' : 'no',
+    )
+  } else if (process.argv[2] !== '--staged')
+    throw Error('Expected --staged or --upload-needed.')
 }

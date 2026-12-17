@@ -1,5 +1,6 @@
 import { appendFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
+import { proveDocsOnlyContinuation } from './docs-only-continuation.mjs'
 
 const repository = 'paulte/scoutgovreformat'
 const sha = /^[0-9a-f]{40}$/
@@ -8,13 +9,14 @@ const assert = (ok, message) => {
   if (!ok) throw Error(message)
 }
 
-export async function assertCurrentMain(main, get) {
+export async function assertCurrentMain(main, get, prove = () => false) {
   assert(sha.test(main ?? ''), 'Expected a full verified main commit SHA.')
   const branch = await get('/git/ref/heads/main')
   assert(
     branch.ref === 'refs/heads/main' &&
       branch.object?.type === 'commit' &&
-      branch.object.sha === main,
+      sha.test(branch.object.sha ?? '') &&
+      (branch.object.sha === main || prove(main, branch.object.sha)),
     'The verified commit is no longer current main; do not publish a stale revision.',
   )
 }
@@ -73,14 +75,26 @@ export function assertStableCandidateUnchanged(result, expected) {
 }
 
 export async function selectStableCandidate(
-  { repo, main, runId, allowDocsOnlySkip = false },
+  {
+    repo,
+    main,
+    source = main,
+    runId,
+    sourceAttempt,
+    allowDocsOnlySkip = false,
+  },
   get,
+  prove = () => false,
 ) {
   assert(
     repo === repository && sha.test(main ?? '') && positive.test(runId ?? ''),
     'Invalid trusted repository, main commit or run ID.',
   )
-  await assertCurrentMain(main, get)
+  assert(
+    sha.test(source ?? '') && (source === main || prove(source, main)),
+    'Expected the trusted workflow revision to match the source or a Markdown-only continuation.',
+  )
+  await assertCurrentMain(source, get, prove)
   await checkAutomaticStableEnvironment(get)
   await checkAutomaticMainRules(get)
   const run = await get('/actions/runs/' + runId)
@@ -94,7 +108,9 @@ export async function selectStableCandidate(
       run.repository.private === false &&
       run.head_repository?.full_name === repo &&
       run.head_branch === 'main' &&
-      run.head_sha === main &&
+      run.head_sha === source &&
+      (sourceAttempt === undefined ||
+        String(run.run_attempt) === sourceAttempt) &&
       Number.isSafeInteger(run.run_attempt) &&
       run.run_attempt > 0,
     'Expected a completed successful verification push for this exact main commit.',
@@ -138,7 +154,7 @@ export async function selectStableCandidate(
   const artifacts = await get(
     '/actions/runs/' + runId + '/artifacts?per_page=100',
   )
-  const expected = 'pages-main-' + main + '-' + run.run_attempt
+  const expected = 'pages-main-' + source + '-' + run.run_attempt
   const matches = artifacts.artifacts?.filter(
     (artifact) => artifact.name === expected,
   )
@@ -151,9 +167,10 @@ export async function selectStableCandidate(
       /^sha256:[0-9a-f]{64}$/.test(matches[0].digest ?? ''),
     'Expected one immutable, unexpired main artifact from this run attempt.',
   )
+  await assertCurrentMain(source, get, prove)
   return {
     artifact: String(matches[0].id),
-    source: main,
+    source,
     attempt: String(run.run_attempt),
   }
 }
@@ -187,25 +204,27 @@ if (
       assert(response.ok, 'Cannot read trusted GitHub verification metadata.')
       return response.json()
     }
-    if (process.argv[2] === '--current') {
-      assert(
-        main === process.env.SOURCE_SHA,
-        'The verified main commit changed.',
-      )
-      await assertCurrentMain(main, get)
-    } else {
+    assert(
+      sha.test(process.env.SOURCE_SHA ?? '') &&
+        positive.test(process.env.SOURCE_ATTEMPT ?? ''),
+      'Expected an exact source event SHA and attempt.',
+    )
+    {
       const result = await selectStableCandidate(
         {
           repo,
           main,
           runId,
+          source: process.env.SOURCE_SHA,
+          sourceAttempt: process.env.SOURCE_ATTEMPT,
           allowDocsOnlySkip: process.argv[2] === '--inspect',
         },
         get,
+        proveDocsOnlyContinuation,
       )
       if (!result) {
         console.log('Markdown-only push: no Stable Dev deployment is needed.')
-      } else if (process.argv[2] === '--recheck') {
+      } else if (['--recheck', '--current'].includes(process.argv[2])) {
         assertStableCandidateUnchanged(result, {
           artifact: process.env.EXPECTED_ARTIFACT,
           source: process.env.SOURCE_SHA,
