@@ -4,8 +4,9 @@ import { pathToFileURL } from 'node:url'
 import { gitBlobSHA, planPRRepair } from './pr-repair-plan.mjs'
 
 export const repo = 'paulte/scoutgovreformat'
-export const branch = 'test/scout-format-webhook-proof'
+export const branch = 'test/scout-format-app-proof'
 export const file = 'docs/format-webhook-pilot.md'
+const pilotNumber = Number(process.env.PILOT_PR ?? '70')
 const sha = /^[a-f0-9]{40}$/
 // This pilot authorizes exactly one synthetic before/after pair, not arbitrary patches.
 const originalBlob = '5e634a2396a38c864a040e7ea0908d65b9be8d65'
@@ -15,7 +16,9 @@ export function pilotEligible({ pr, files, head, main, refHead, mergeBase }) {
   return (
     sha.test(head ?? '') &&
     sha.test(main ?? '') &&
-    pr?.number === 70 &&
+    Number.isSafeInteger(pilotNumber) &&
+    pilotNumber > 0 &&
+    pr?.number === pilotNumber &&
     pr.state === 'open' &&
     pr.draft === false &&
     pr.user?.login === 'paulte' &&
@@ -59,8 +62,8 @@ const get = async (path) => JSON.parse(await api(root + path))
 
 async function snapshot(read, head, policy) {
   const [pr, files, main, current, comparison] = await Promise.all([
-    read('/pulls/70'),
-    read('/pulls/70/files?per_page=2'),
+    read(`/pulls/${pilotNumber}`),
+    read(`/pulls/${pilotNumber}/files?per_page=2`),
     read('/git/ref/heads/main'),
     read('/git/ref/heads/' + branch),
     read('/compare/' + policy + '...' + head + '?per_page=1'),
@@ -215,7 +218,7 @@ async function publish() {
   if (
     !input ||
     proposed.status !== 'repair' ||
-    proposed.pullRequest !== 70 ||
+    proposed.pullRequest !== pilotNumber ||
     proposed.branch !== branch ||
     proposed.expectedMain !== policy ||
     proposed.edits.length !== 1 ||
@@ -258,11 +261,11 @@ async function publish() {
   if (!sha.test(repaired ?? ''))
     throw Error('Repair commit rejected; no dispatch')
   await awaitRepairedHead({ prior, repaired, policy })
-  await api(root + '/actions/workflows/release.yml/dispatches', {
-    method: 'POST',
-    body: JSON.stringify({ ref: branch, inputs: { repair_head: repaired } }),
-  })
-  process.stdout.write('Dispatched Verify for ' + repaired + '\n')
+  process.stdout.write(
+    'Committed formatting fix; awaiting ordinary PR Verify for ' +
+      repaired +
+      '\n',
+  )
 }
 
 if (
@@ -272,6 +275,11 @@ if (
   try {
     if (process.env.GITHUB_REPOSITORY !== repo)
       throw Error('Unexpected repository')
+    if (
+      !/^[1-9][0-9]*$/.test(process.env.PILOT_PR ?? '') ||
+      !Number.isSafeInteger(pilotNumber)
+    )
+      throw Error('Missing or invalid pilot PR number')
     const command = { read: repair, plan, publish }[process.argv[2]]
     if (
       !command ||
