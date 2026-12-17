@@ -33,3 +33,12 @@ D9 scope: Use a separate post-push repair path to commit deterministic fixes bac
 Repair does not change [Markdown-only verification and deployment routing](../specs/003-development-workflow.md#markdown-only-changes).
 
 D9 pilot evidence: The second [PR #70](https://github.com/paulte/scoutgovreformat/pull/70) proof produced the [expected repair commit](https://github.com/paulte/scoutgovreformat/commit/f6ad3b26a07d247ef431c461e35f26e8d92eaa6f), then [both OS checks passed by dispatch](https://github.com/paulte/scoutgovreformat/actions/runs/49811603942), with no preview. The [PR-triggered run required approval](https://github.com/paulte/scoutgovreformat/actions/runs/49811605640); the required GitHub Actions `verify` check remained Expected in the merge box. A dispatch run alone is not proof of an approval-free merge. See [the runbook](safe-pr-repair.md#live-result-and-fallback) for the documented platform limitation.
+
+## Last issued IDs
+
+- Technical debt: `D11`
+- Outstanding questions: `Q3`
+
+These are the highest IDs issued in each series, including closed entries. Allocate the next number from the relevant counter and update the counter in the same PR as the new row. Never lower a counter or reuse an ID when closing an entry. Remove closed rows from the active tables; keep existing references in commits, PRs and decisions unchanged.
+
+Before merging a PR that allocates IDs, compare its allocations with the current `main` counters and other open PRs. If two PRs chose the same ID, use the next available number in the later PR and update its pending references before merge. Do not rewrite existing history or renumber existing entries.
