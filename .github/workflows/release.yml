@@ -55,42 +55,6 @@ jobs:
         run: node scripts/check-docs.mjs
       - if: steps.scope.outputs.docs_only != 'true'
         run: sh scripts/verify-clean.sh
-  candidate:
-    if: >-
-      needs.verify.outputs.docs-only != 'true' &&
-      github.event_name == 'pull_request' && github.event.repository.private == false &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref != 'test/scout-format-webhook-proof' &&
-      github.event.pull_request.base.ref == 'main' && vars.PAGES_DEV_ENABLED == 'true'
-    needs: verify
-    runs-on: ubuntu-26.04
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version-file: .nvmrc
-          package-manager-cache: false
-      - name: Stage and test the exact PR head without Cloudflare credentials
-        run: |
-          set -eu
-          sh scripts/verify-clean.sh
-          node scripts/release-artifact.mjs
-          manifest=$(sha256sum dist/release-manifest.json | cut -d ' ' -f 1)
-          node scripts/release-artifact.mjs --verify "$(git rev-parse HEAD)" "$manifest"
-          node scripts/browser.mjs --stage dist/release
-          node scripts/release-artifact.mjs --verify "$(git rev-parse HEAD)" "$manifest"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: pages-pr-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}-${{ github.run_attempt }}
-          path: |
-            dist/release
-            dist/release-manifest.json
-          if-no-files-found: error
-          retention-days: 3
   stable-dev-candidate:
     if: >-
       needs.verify.outputs.docs-only != 'true' &&

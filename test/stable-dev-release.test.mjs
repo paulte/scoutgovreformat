@@ -14,7 +14,6 @@ const main = 'a'.repeat(40)
 const other = 'b'.repeat(40)
 const input = { repo, main, runId: '42' }
 const refPath = '/git/ref/heads/main'
-const envPath = '/environments/pages-dev'
 const autoPath = '/environments/pages-stable-dev'
 const policySuffix = '/deployment-branch-policies?per_page=100'
 const rulesPath = '/rules/branches/main'
@@ -45,15 +44,6 @@ const artifact = {
 }
 const fixture = {
   [refPath]: { ref: 'refs/heads/main', object: { type: 'commit', sha: main } },
-  [envPath]: {
-    name: 'pages-dev',
-    can_admins_bypass: false,
-    protection_rules: [{ type: 'required_reviewers', reviewers: [{ id: 1 }] }],
-    deployment_branch_policy: {
-      protected_branches: false,
-      custom_branch_policies: true,
-    },
-  },
   [autoPath]: {
     name: 'pages-stable-dev',
     protection_rules: [{ type: 'branch_policy' }],
@@ -67,10 +57,6 @@ const fixture = {
     branch_policies: [{ name: 'main', type: 'branch' }],
   },
   [rulesPath]: protectedRules,
-  [envPath + policySuffix]: {
-    total_count: 1,
-    branch_policies: [{ name: 'main', type: 'branch' }],
-  },
   [runPath]: {
     id: 42,
     path: '.github/workflows/release.yml',
@@ -100,7 +86,6 @@ test('STABLE-DEV-1 only a successful ordinary verification push of the current m
     source: main,
     artifact: '93',
     attempt: '3',
-    environment: 'pages-dev',
   })
   for (const bad of [
     { event: 'pull_request' },
@@ -157,26 +142,7 @@ test('only inspect can accept an exact docs-only run without an artifact', async
   )
 })
 
-test('STABLE-DEV-2 denies missing approvals, wrong policies and changed or stale exact candidates', async () => {
-  await assert.rejects(
-    () => selectStableCandidate(input, mock(envPath, { protection_rules: [] })),
-    /required reviewer/,
-  )
-  await assert.rejects(
-    () =>
-      selectStableCandidate(input, mock(envPath, { can_admins_bypass: true })),
-    /required reviewer/,
-  )
-  await assert.rejects(
-    () =>
-      selectStableCandidate(
-        input,
-        mock(envPath + '/deployment-branch-policies?per_page=100', {
-          branch_policies: [{ name: 'main', type: 'tag' }],
-        }),
-      ),
-    /Only the main branch/,
-  )
+test('STABLE-DEV-2 rejects invalid artifacts and stale main commits', async () => {
   for (const artifacts of [
     [],
     [artifact, artifact],
@@ -207,16 +173,11 @@ test('STABLE-DEV-3 stable proof allows only the dev project root and rejects wro
     assets: new Map([['/index.html', { body: Buffer.from('staged') }]]),
     headers: { 'cache-control': 'no-store' },
   }
-  await checkPreviewAssets(
-    url,
-    stage,
-    async (target, init) => {
-      assert.equal(target.href, url)
-      assert.equal(init.redirect, 'error')
-      return new Response('staged', { headers: stage.headers })
-    },
-    'stable-dev',
-  )
+  await checkPreviewAssets(url, stage, async (target, init) => {
+    assert.equal(target.href, url)
+    assert.equal(init.redirect, 'error')
+    return new Response('staged', { headers: stage.headers })
+  })
   for (const wrong of [
     'https://scoutgovernance.pages.dev/',
     'https://pr13.scoutgovernance-dev.pages.dev/',
@@ -224,26 +185,16 @@ test('STABLE-DEV-3 stable proof allows only the dev project root and rejects wro
   ]) {
     await assert.rejects(
       () =>
-        checkPreviewAssets(
-          wrong,
-          stage,
-          () => assert.fail('must not fetch'),
-          'stable-dev',
-        ),
+        checkPreviewAssets(wrong, stage, () => assert.fail('must not fetch')),
       /expected a fixed HTTPS/i,
     )
   }
-  await assert.rejects(
-    () => checkPreviewAssets(url, stage, () => assert.fail('must not fetch')),
-    /expected a fixed HTTPS/i,
-  )
   await assert.rejects(
     () =>
       checkPreviewAssets(
         url,
         stage,
         async () => new Response('different', { headers: stage.headers }),
-        'stable-dev',
       ),
     /hosted bytes differ/,
   )
@@ -255,22 +206,11 @@ test('STABLE-DEV-4 pipeline keeps credentials and destinations separated', () =>
     'utf8',
   )
   const verify = readFileSync('.github/workflows/release.yml', 'utf8')
-  const pr = readFileSync('.github/workflows/pages-dev.yml', 'utf8')
   const [inspect, remaining] = workflow.split(/^  publish-main:/m)
   const [publish, proof] = remaining.split(/^  prove-stable-dev:/m)
   assert.match(inspect, /workflow_run\.event == 'push'/)
   assert.match(verify, /stable-dev-candidate:[\s\S]+needs: verify/)
-  assert.match(pr, /--branch "pr\$PR"/)
-  assert.match(pr, /environment: pages-dev/)
-  assert.doesNotMatch(pr, /PAGES_STABLE_DEV_AUTO|CLOUDFLARE_STABLE_DEV_/)
-  assert.match(
-    publish,
-    /environment: \$\{\{ needs\.inspect\.outputs\.environment \}\}/,
-  )
-  assert.match(
-    publish,
-    /EXPECTED_ENVIRONMENT: \$\{\{ needs\.inspect\.outputs\.environment \}\}/,
-  )
+  assert.match(publish, /^    environment: pages-stable-dev$/m)
   assert.match(publish, /group: pages-stable-dev/)
   assert.match(publish, /cancel-in-progress: false/)
   const uploader = readFileSync('scripts/publish-stable-dev.sh', 'utf8')
@@ -290,7 +230,6 @@ test('STABLE-DEV-1 allows more setup time only for the stable Dev candidate', ()
   const workflow = readFileSync('.github/workflows/release.yml', 'utf8')
   for (const [name, minutes] of [
     ['verify', 12],
-    ['candidate', 12],
     ['stable-dev-candidate', 30],
   ]) {
     const job = workflow.split(new RegExp(`^  ${name}:$`, 'm'))[1]
@@ -300,31 +239,19 @@ test('STABLE-DEV-1 allows more setup time only for the stable Dev candidate', ()
   }
 })
 
-test('STABLE-DEV-6 opt-in changes only the stable environment and fails closed if its policy drifts', async () => {
-  const automatic = { ...input, automatic: 'true' }
-  const selected = await selectStableCandidate(automatic, mock())
-  assert.equal(selected.environment, 'pages-stable-dev')
-  assert.equal(
-    (await selectStableCandidate({ ...input, automatic: 'false' }, mock()))
-      .environment,
-    'pages-dev',
-  )
+test('STABLE-DEV-6 fails closed if the sole environment or main policy drifts', async () => {
+  const selected = await selectStableCandidate(input, mock())
   await assert.rejects(
-    () => selectStableCandidate({ ...input, automatic: 'yes' }, mock()),
-    /must be true, false or unset/,
-  )
-  await assert.rejects(
-    () =>
-      selectStableCandidate(automatic, mock(autoPath, { name: 'pages-dev' })),
-    /separate pages-stable-dev/,
+    () => selectStableCandidate(input, mock(autoPath, { name: 'pages-dev' })),
+    /the pages-stable-dev/,
   )
   await assert.rejects(
     () =>
       selectStableCandidate(
-        automatic,
+        input,
         mock(autoPath, { protection_rules: [{ type: 'required_reviewers' }] }),
       ),
-    /separate pages-stable-dev/,
+    /the pages-stable-dev/,
   )
   for (const branch_policies of [
     [{ name: 'main', type: 'tag' }],
@@ -337,7 +264,7 @@ test('STABLE-DEV-6 opt-in changes only the stable environment and fails closed i
     await assert.rejects(
       () =>
         selectStableCandidate(
-          automatic,
+          input,
           mock(autoPath + policySuffix, { branch_policies }),
         ),
       /Only the main branch/,
@@ -358,53 +285,40 @@ test('STABLE-DEV-6 opt-in changes only the stable environment and fails closed i
     ],
   ]) {
     await assert.rejects(
-      () => selectStableCandidate(automatic, mock(rulesPath, changed)),
+      () => selectStableCandidate(input, mock(rulesPath, changed)),
       /protected main/,
     )
   }
   await assert.rejects(
     () =>
-      selectStableCandidate(
-        automatic,
-        mock(runPath, { event: 'pull_request' }),
-      ),
+      selectStableCandidate(input, mock(runPath, { event: 'pull_request' })),
     /successful verification push/,
   )
-  const original = await selectStableCandidate(input, mock())
   assert.doesNotThrow(() => assertStableCandidateUnchanged(selected, selected))
   assert.throws(
-    () => assertStableCandidateUnchanged(selected, original),
-    /deployment mode changed/,
+    () =>
+      assertStableCandidateUnchanged(selected, { ...selected, attempt: '4' }),
+    /run attempt changed/,
   )
 })
 
-test('STABLE-DEV-6 both publishing steps bind only their named environment secrets', () => {
+test('STABLE-DEV-6 only the single upload step binds explicitly named Dev secrets', () => {
   const workflow = readFileSync(
     '.github/workflows/pages-stable-dev.yml',
     'utf8',
   )
   assert.doesNotMatch(workflow, /secrets\s*\[|toJSON\s*\(\s*secrets/i)
-  const [beforeUpload, reviewed, automatic] = workflow.split(
-    /^      - name: Deploy the (?:reviewed|automatic) stable build$/m,
+  const [beforeUpload, afterUpload] = workflow.split(
+    /^      - name: Deploy the verified stable build$/m,
   )
-  assert.ok(reviewed && automatic, 'expected one step for each mode')
-  const [autoStep, proof] = automatic.split(/^  prove-stable-dev:/m)
+  assert.ok(afterUpload)
+  const [upload, proof] = afterUpload.split(/^  prove-stable-dev:/m)
   assert.doesNotMatch(beforeUpload + proof, /secrets\./)
-  for (const [step, environment, secretPrefix] of [
-    [reviewed, 'pages-dev', 'CLOUDFLARE_DEV_'],
-    [autoStep, 'pages-stable-dev', 'CLOUDFLARE_STABLE_DEV_'],
-  ]) {
-    assert.ok(
-      step.includes(
-        "if: needs.inspect.outputs.environment == '" + environment + "'",
-      ),
-    )
-    assert.deepEqual(
-      [...step.matchAll(/secrets\.([A-Z0-9_]+)/g)].map((match) => match[1]),
-      [secretPrefix + 'API_TOKEN', secretPrefix + 'ACCOUNT_ID'],
-    )
-    assert.match(step, /run: sh scripts\/publish-stable-dev\.sh/)
-  }
+  assert.deepEqual(
+    [...upload.matchAll(/secrets\.([A-Z0-9_]+)/g)].map((match) => match[1]),
+    ['CLOUDFLARE_STABLE_DEV_API_TOKEN', 'CLOUDFLARE_STABLE_DEV_ACCOUNT_ID'],
+  )
+  assert.match(upload, /run: sh scripts\/publish-stable-dev\.sh/)
 })
 
 test('STABLE-DEV-6 uploader stops locally when either credential is absent', () => {
@@ -433,11 +347,6 @@ test('STABLE-DEV-6 candidate summary does not claim live deployment', () => {
   )
   const [inspect, publish] = workflow.split(/^  publish-main:/m)
   assert.ok(publish)
-  assert.ok(
-    inspect.includes(
-      'PUBLISH_ENVIRONMENT: ${{ steps.identity.outputs.environment }}',
-    ),
-  )
   assert.match(inspect, /Selected environment/)
   assert.match(inspect, /the shared Dev URL has not yet been verified/)
   assert.doesNotMatch(inspect, /Verified stable Dev|secrets\./)

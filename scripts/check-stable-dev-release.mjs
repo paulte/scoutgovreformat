@@ -1,6 +1,5 @@
 import { appendFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { checkDevEnvironment } from './check-dev-release.mjs'
 
 const repository = 'paulte/scoutgovreformat'
 const sha = /^[0-9a-f]{40}$/
@@ -20,12 +19,6 @@ export async function assertCurrentMain(main, get) {
   )
 }
 
-export function stableDevEnvironment(flag = '') {
-  if (flag === 'true') return 'pages-stable-dev'
-  if (flag === '' || flag === 'false') return 'pages-dev'
-  throw Error('PAGES_STABLE_DEV_AUTO must be true, false or unset.')
-}
-
 export async function checkAutomaticStableEnvironment(get) {
   const path = '/environments/pages-stable-dev'
   const environment = await get(path)
@@ -37,7 +30,7 @@ export async function checkAutomaticStableEnvironment(get) {
       environment.protection_rules.every(
         (rule) => rule?.type === 'branch_policy',
       ),
-    'Configure the separate pages-stable-dev environment with a custom main-only branch policy and no approval or wait timer.',
+    'Configure the pages-stable-dev environment with a custom main-only branch policy and no approval or wait timer.',
   )
   const policy = await get(path + '/deployment-branch-policies?per_page=100')
   assert(
@@ -74,14 +67,13 @@ export function assertStableCandidateUnchanged(result, expected) {
   assert(
     result.artifact === expected.artifact &&
       result.source === expected.source &&
-      result.attempt === expected.attempt &&
-      result.environment === expected.environment,
-    'The verified main artifact, commit or deployment mode changed before publishing.',
+      result.attempt === expected.attempt,
+    'The verified main artifact, commit or run attempt changed before publishing.',
   )
 }
 
 export async function selectStableCandidate(
-  { repo, main, runId, automatic, allowDocsOnlySkip = false },
+  { repo, main, runId, allowDocsOnlySkip = false },
   get,
 ) {
   assert(
@@ -89,11 +81,8 @@ export async function selectStableCandidate(
     'Invalid trusted repository, main commit or run ID.',
   )
   await assertCurrentMain(main, get)
-  const environment = stableDevEnvironment(automatic)
-  if (environment === 'pages-stable-dev') {
-    await checkAutomaticStableEnvironment(get)
-    await checkAutomaticMainRules(get)
-  } else await checkDevEnvironment(get)
+  await checkAutomaticStableEnvironment(get)
+  await checkAutomaticMainRules(get)
   const run = await get('/actions/runs/' + runId)
   assert(
     String(run.id) === runId &&
@@ -166,7 +155,6 @@ export async function selectStableCandidate(
     artifact: String(matches[0].id),
     source: main,
     attempt: String(run.run_attempt),
-    environment,
   }
 }
 
@@ -180,7 +168,6 @@ if (
       GITHUB_SHA: main,
       SOURCE_RUN_ID: runId,
       GH_TOKEN: token,
-      PAGES_STABLE_DEV_AUTO: automatic,
     } = process.env
     assert(
       repo === repository && token,
@@ -212,7 +199,6 @@ if (
           repo,
           main,
           runId,
-          automatic,
           allowDocsOnlySkip: process.argv[2] === '--inspect',
         },
         get,
@@ -224,7 +210,6 @@ if (
           artifact: process.env.EXPECTED_ARTIFACT,
           source: process.env.SOURCE_SHA,
           attempt: process.env.SOURCE_ATTEMPT,
-          environment: process.env.EXPECTED_ENVIRONMENT,
         })
       } else {
         appendFileSync(
@@ -235,8 +220,6 @@ if (
             result.source +
             '\nattempt=' +
             result.attempt +
-            '\nenvironment=' +
-            result.environment +
             '\n',
         )
       }

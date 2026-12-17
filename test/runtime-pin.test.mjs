@@ -33,15 +33,15 @@ test('TOOLCHAIN-3: CI consumes the pin and the same clean entry point in the req
     ...workflow.matchAll(/^  ([\w-]+):\n([\s\S]*?)(?=^  [\w-]+:|(?![\s\S]))/gm),
   ]
   const preview = readFileSync(
-    new URL('../.github/workflows/pages-dev.yml', import.meta.url),
+    new URL('../.github/workflows/pages-stable-dev.yml', import.meta.url),
     'utf8',
   )
   const previewJobs = [
     ...preview.matchAll(/^  ([\w-]+):\n([\s\S]*?)(?=^  [\w-]+:|(?![\s\S]))/gm),
   ]
   for (const [source, names] of [
-    [jobs, ['verify', 'candidate', 'stable-dev-candidate']],
-    [previewJobs, ['inspect', 'publish-pr', 'prove-preview']],
+    [jobs, ['verify', 'stable-dev-candidate']],
+    [previewJobs, ['inspect', 'publish-main', 'prove-stable-dev']],
   ]) {
     for (const name of names) {
       const job = source.find(([, id]) => id === name)?.[2]

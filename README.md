@@ -135,7 +135,7 @@ See [dependency updates and automerge](docs/dependency-automerge.md) for CI chec
 
 Disabled by default. The workflow flags are acknowledgements and cannot enforce billing settings.
 
-Use the [GitHub Actions release runbook](docs/pages-release.md) for the approved per-PR Cloudflare Pages previews on a separate development project. No manual file upload or local deployment is needed. Leave `PAGES_DEV_ENABLED` unset until the first pilot is approved. Production is not enabled or configured by this workflow. `ACTIONS_SPEND_BLOCKED=true` enables verification, not billing protection.
+Verified changes to `main` publish to [shared Dev](https://scoutgovernance-dev.pages.dev/). Pull requests are checked in GitHub and do not deploy. See the [release runbook](docs/pages-release.md) for setup and proof. Production is not enabled by this workflow. `ACTIONS_SPEND_BLOCKED=true` enables verification, not billing protection.
 
 ### Formatting and pre-commit
 
