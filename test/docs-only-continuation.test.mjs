@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { docsOnlyContinuation } from '../scripts/docs-only-continuation.mjs'
 
@@ -50,4 +51,14 @@ test('incomplete, unrelated, overlong, malformed or uncertain proof fails closed
     docsOnlyContinuation(a, a, () => assert.fail('same SHA needs no proof')),
     true,
   )
+})
+
+test('main push verification isolates revisions while PRs still group by ref', () => {
+  const workflow = readFileSync('.github/workflows/release.yml', 'utf8')
+  assert.ok(
+    workflow.includes(
+      "group: verify-${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.sha || github.ref }}",
+    ),
+  )
+  assert.match(workflow, /cancel-in-progress: true/)
 })
