@@ -397,3 +397,22 @@ test('STABLE-DEV-6 uploader stops locally when either credential is absent', () 
     )
   }
 })
+
+test('STABLE-DEV-6 candidate summary does not claim live deployment', () => {
+  const workflow = readFileSync(
+    '.github/workflows/pages-stable-dev.yml',
+    'utf8',
+  )
+  const [inspect, publish] = workflow.split(/^  publish-main:/m)
+  assert.ok(publish)
+  assert.ok(
+    inspect.includes(
+      'PUBLISH_ENVIRONMENT: ${{ steps.identity.outputs.environment }}',
+    ),
+  )
+  assert.match(inspect, /Selected environment/)
+  assert.match(inspect, /the shared Dev URL has not yet been verified/)
+  assert.doesNotMatch(inspect, /Verified stable Dev|secrets\./)
+  const proof = publish.split(/^  prove-stable-dev:/m)[1]
+  assert.match(proof, /Verified stable Dev/)
+})

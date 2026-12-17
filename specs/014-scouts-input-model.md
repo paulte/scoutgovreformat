@@ -44,8 +44,6 @@ For example, a fictional member with a section role and a trustee role can have 
 - MODEL-3 Preserve each original learning mark and map only the verified marks to independent result, applicability and source timing values. Keep explicit missing values, unrecognised marks, competing evidence and their row provenance. Shared dates do not imply shared applicability. Preserve all date/Days inputs when their interpretations disagree.
 - MODEL-4 Cover synthetic multi-role, same-name/different-ID, repeated key/different-status, absent-vs-blank-vs-present, exact identity text, conflicting flag, invalid date and unknown-column cases. No input data leaves the tab or survives Clear.
 
-## Open decisions before interpreting evidence
+## Interpreting evidence safely
 
-1. Do role checklist or disclosure columns use the same marks with the same meanings? Until verified, leave those raw; do not apply the learning legend outside its confirmed scope.
-2. Which blank checklist cells mean not required, unavailable, or not recorded? Use a versioned role-requirements source, not a rule inferred from one sample.
-3. Is there an upstream appointment identifier or report as-of date available? If not, keep rows distinct and require an explicit date for future calculations.
+Do not apply the learning legend to disclosure or other checklists without verified evidence. Use a versioned role-requirements source before interpreting blank checklist cells, preserve separate appointment rows, and require an explicit calculation date. The [outstanding questions](../docs/debt.md#outstanding-questions) track decisions that could change those defaults.
