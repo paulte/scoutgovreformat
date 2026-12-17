@@ -1,0 +1,59 @@
+name: Scoped CodeQL
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '24 4 * * 3'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  scope:
+    if: >-
+      vars.SCOUT_CODEQL_ADVANCED == 'true' || github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       github.event.pull_request.head.ref == 'ci/scoped-codeql-cutover')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      docs-only: ${{ steps.diff.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Classify the complete change
+        id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: printf 'docs_only=%s\n' "$(bash scripts/docs-only-diff.sh "$GITHUB_EVENT_NAME" "$BASE" "$HEAD")" >> "$GITHUB_OUTPUT"
+  analyze:
+    needs: scope
+    if: needs.scope.outputs.docs-only != 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, javascript-typescript]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@1ae25a2e63a270ed588caaa7e9f2d4e9e29179c2 # v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@1ae25a2e63a270ed588caaa7e9f2d4e9e29179c2 # v4
+        with:
+          category: /language:${{ matrix.language }}
+          upload: ${{ vars.SCOUT_CODEQL_ADVANCED == 'true' && 'always' || 'never' }}
+          wait-for-processing: ${{ vars.SCOUT_CODEQL_ADVANCED == 'true' }}
