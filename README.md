@@ -2,8 +2,11 @@
 
 [![Main CI and tests](https://github.com/paulte/scoutgovreformat/actions/workflows/release.yml/badge.svg?branch=main&event=push)](https://github.com/paulte/scoutgovreformat/actions/workflows/release.yml?query=branch%3Amain+event%3Apush)
 [![Core line coverage snapshot: 97.37% at 16b202b](docs/badges/core-coverage.svg)](docs/coverage-report.md)
+[![Main npm dependency audit](https://github.com/paulte/scoutgovreformat/actions/workflows/dependency-audit.yml/badge.svg?branch=main)](docs/dependency-automerge.md#main-npm-dependency-audit)
 
 **Main CI and tests** is GitHub's status for verification on pushes to `main`, not Cloudflare deployment status. The **core line coverage** badge is a measured, commit-labelled snapshot; open the latest successful `verify` run's summary for current lines, branches and functions.
+
+**Main npm dependency audit** is the last audit of the two npm lockfiles on `main`; it is not a clean bill of health for all third-party components.
 
 ## Import from Scouts
 
