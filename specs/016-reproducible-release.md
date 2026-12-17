@@ -7,7 +7,7 @@ Produce one inspectable local release from a reviewed commit. Do not publish, cr
 ## Acceptance criteria
 
 - ARTIFACT-1: Start from a clean checkout with locked dependencies installed. Reconstruct the same commit into two fresh source directories and build into two empty output directories. Both builds use the same trusted installed tools. Compare each file byte-for-byte by SHA-256 and refuse to stage a mismatch.
-- ARTIFACT-2: Stage only `index.html`, `style.css`, `app.bundle.mjs`, `offline.html` and `_headers` in `dist/release/`. Do not include source modules, fixtures, lockfiles, secrets, symlinks or unrelated working files. Do not overwrite an existing output folder.
+- ARTIFACT-2: Stage only `index.html`, `style.css`, `app.bundle.mjs` and `_headers` in `dist/release/`. Do not include source modules, fixtures, lockfiles, secrets, symlinks or unrelated working files. Do not overwrite an existing output folder.
 - ARTIFACT-3: Write a deterministic `dist/release-manifest.json` outside the publishable directory. Include the full source commit, ordered paths, byte counts and SHA-256. Require an independently retained manifest digest as well as the expected commit. Reject extra or missing files, changed bytes, and even a matching replacement manifest for the same commit. A failed staging attempt removes only its newly created output.
 - ARTIFACT-4: Run the artifact tests in the shared local/CI suite. Demonstrate reproducibility with fresh directories and negative cases for drift, dirty input and unapproved contents. No upload, real records, credentials or paid resources are necessary.
 

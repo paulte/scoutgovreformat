@@ -10,7 +10,7 @@ help:
 	@echo 'make format-report  Show the formatting policy for every tracked path'
 	@echo 'make hooks          Enable the staged formatting hook'
 	@echo 'make prepare-pr  Install locked tools, format, and check before publishing'
-	@echo 'make build   Rebuild the HTTP and offline editions'
+	@echo 'make build   Rebuild the hosted app'
 	@echo 'make dev     Build and serve locally (PORT=8181)'
 	@echo 'make clean   Remove generated preview files'
 
@@ -52,7 +52,7 @@ prepare-pr:
 	$(call pinned,npm run format:check)
 
 build:
-	$(call pinned,node offline.mjs)
+	$(call pinned,node build.mjs)
 
 dev: export PORT := $(PORT)
 dev: build
@@ -60,4 +60,4 @@ dev: build
 
 clean:
 	@test ! -L site || { echo 'Refusing to clean a linked site directory' >&2; exit 1; }
-	rm -f site/app.bundle.mjs site/offline.html
+	rm -f site/app.bundle.mjs

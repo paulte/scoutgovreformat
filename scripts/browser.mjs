@@ -1,47 +1,34 @@
 import { chromium, webkit } from 'playwright'
-import { createServer } from 'node:http'
 import { checkClipboardCapacity } from './benchmark-clipboard.mjs'
-import { withStage } from './shipped-files.mjs'
-import { pathToFileURL } from 'node:url'
-import { once } from 'node:events'
+import { withStage, withStageServer } from './shipped-files.mjs'
 import assert from 'node:assert/strict'
 import { checkTimelineReference } from './timeline-reference.mjs'
 import { checkKeyboardJourney } from './keyboard-journey.mjs'
 
 const [mode, ...rest] = process.argv.slice(2)
 if (mode === '--webkit-journey') {
-  await withStage(rest, ({ offlinePath }) => runWebKitJourney(offlinePath))
+  await withStage(rest, (stage) => withStageServer(stage, runWebKitJourney))
 } else {
   await withStage(process.argv.slice(2), run)
 }
 
-async function runWebKitJourney(offlinePath) {
+async function runWebKitJourney(origin) {
   const browser = await webkit.launch()
   try {
-    await checkKeyboardJourney(browser, pathToFileURL(offlinePath).href, true)
-    console.log('A11Y-3 passed: WebKit disconnected clipboard and keyboard')
+    await checkKeyboardJourney(browser, origin + '/')
+    console.log('A11Y-3 passed: WebKit hosted clipboard and keyboard')
   } finally {
     await browser.close()
   }
 }
 
-async function run({ assets, headers, offlinePath }) {
-  const server = createServer((req, res) => {
-    if (req.method !== 'GET') return res.writeHead(405, headers).end()
-    if (req.url === '/favicon.ico') return res.writeHead(204, headers).end()
-    const asset = assets.get(req.url === '/' ? '/index.html' : req.url)
-    if (!asset) return res.writeHead(404, headers).end()
-    res.writeHead(200, {
-      ...headers,
-      'Content-Type': asset.type + '; charset=utf-8',
-    })
-    res.end(asset.body)
-  })
+async function run(stage) {
+  return await withStageServer(stage, (origin) => runHosted(stage, origin))
+}
+
+async function runHosted({ assets, headers }, origin) {
   const browser = await chromium.launch()
   try {
-    server.listen(0, '127.0.0.1')
-    await once(server, 'listening')
-    const origin = 'http://127.0.0.1:' + server.address().port
     // SHIP-1/2: check the response bytes and effective headers, not source files.
     for (const [path, { body, type }] of [
       ...assets,
@@ -59,6 +46,8 @@ async function run({ assets, headers, offlinePath }) {
     }
     for (const [path, status, method] of [
       ['/_headers', 404],
+      ['/offline', 404],
+      ['/offline.html', 404],
       ['/favicon.ico', 204],
       ['/index.html?unexpected=1', 404],
       ['/%2e%2e%2fpackage.json', 404],
@@ -69,31 +58,26 @@ async function run({ assets, headers, offlinePath }) {
       for (const [name, value] of Object.entries(headers))
         assert.equal(response.headers.get(name), value)
     }
-    await checkKeyboardJourney(browser, origin + '/', false)
-    await checkKeyboardJourney(browser, pathToFileURL(offlinePath).href, true)
-    console.log('A11Y-3 passed: WebKit disconnected clipboard and keyboard')
-    await exercise(browser, origin + '/', false)
-    await exercise(browser, pathToFileURL(offlinePath).href, true)
-    await checkTimelineReference(browser, origin + '/', false)
-    await checkTimelineReference(browser, pathToFileURL(offlinePath).href, true)
-    await checkClipboardCapacity(browser, offlinePath)
-    console.log('CAP-1/2 passed: disconnected clipboard capacity boundaries')
-    console.log('SHIP-3 passed: HTTP with staged policy and disconnected HTML')
-    await runWebKitJourney(offlinePath)
+    await checkKeyboardJourney(browser, origin + '/')
+    await exercise(browser, origin + '/')
+    await checkTimelineReference(browser, origin + '/')
+    await checkClipboardCapacity(browser, origin + '/')
+    console.log('CAP-1/2 passed: hosted clipboard capacity boundaries')
+    console.log('SHIP-3 passed: HTTP with staged policy')
+    await runWebKitJourney(origin)
   } finally {
-    server.close()
     await browser.close()
   }
 }
 
-async function exercise(browser, url, offline) {
-  const context = await browser.newContext({ offline, serviceWorkers: 'block' })
+async function exercise(browser, url) {
+  const context = await browser.newContext({ serviceWorkers: 'block' })
   const errors = []
   const requests = []
   // Chromium can request this fixed URL after the load event. Treat only the
   // browser's exact, body-less favicon GET as load housekeeping.
-  const favicon = offline ? null : new URL('/favicon.ico', url).href
-  const workerPrefix = 'blob:' + (offline ? 'null' : new URL(url).origin) + '/'
+  const favicon = new URL('/favicon.ico', url).href
+  const workerPrefix = 'blob:' + new URL(url).origin + '/'
   context.on('request', (request) => {
     // Chromium reports the same-document worker's opaque blob load. This is
     // browser-local, not an HTTP request; still reject all external traffic.
@@ -173,13 +157,9 @@ async function exercise(browser, url, offline) {
   ]
   for (const [name, destination] of setupLinks) {
     const link = page.getByRole('link', { name, exact: true })
-    if (offline) {
-      assert.equal(await link.count(), 0)
-    } else {
-      assert.equal(await link.getAttribute('href'), destination)
-      assert.equal(await link.getAttribute('target'), '_blank')
-      assert.match(await link.getAttribute('rel'), /\bnoreferrer\b/)
-    }
+    assert.equal(await link.getAttribute('href'), destination)
+    assert.equal(await link.getAttribute('target'), '_blank')
+    assert.match(await link.getAttribute('rel'), /\bnoreferrer\b/)
   }
   assert.match(
     pasteSteps[5],
@@ -189,14 +169,10 @@ async function exercise(browser, url, offline) {
     await page.locator('#paste-instructions').innerText(),
     /shows your timeline automatically/,
   )
-  const allowed = offline
-    ? [url]
-    : [
-        url,
-        ...['/style.css', '/app.bundle.mjs'].map(
-          (path) => new URL(path, url).href,
-        ),
-      ]
+  const allowed = [
+    url,
+    ...['/style.css', '/app.bundle.mjs'].map((path) => new URL(path, url).href),
+  ]
   assert.ok(
     requests.every(
       (request) =>
@@ -514,7 +490,7 @@ async function exercise(browser, url, offline) {
     headings.length,
   )
   await checkPrivacy()
-  // SCOUT-5: no pasted-data export control; the offline app link is separate.
+  // SCOUT-5: no pasted-data export control.
   assert.equal(
     await page.getByRole('button', { name: /download|export/i }).count(),
     0,
@@ -642,5 +618,5 @@ async function exercise(browser, url, offline) {
   await cleared()
   await checkPrivacy()
   await context.close()
-  console.log('VERIFY-3 passed', offline ? 'disconnected HTML' : 'local HTTP')
+  console.log('VERIFY-3 passed', 'local HTTP')
 }

@@ -34,7 +34,7 @@ Open **Governing scout membership information** to turn the table from David's S
 
 If you see **Missing column(s)**, check that all the options above are selected, rerun the report, then copy and paste the whole table again.
 
-For sensitive records, use the reviewed offline edition disconnected. It shows the same setup instructions as plain text; use the links above when you prepare the report online. Use only synthetic data in tests, issues and support. See [clipboard import](specs/011-scouts-clipboard.md) and the [reporting spec](specs/033-governance-reporting.md). To update governance rules, edit `site/governance-rules.json` and run the reporting tests and a local build. Never add actual membership records to the repository.
+Your pasted report stays in this browser tab and is not sent to us. Use only synthetic data in tests, issues and support. See [clipboard import](specs/011-scouts-clipboard.md) and the [reporting spec](specs/033-governance-reporting.md). To update governance rules, edit `site/governance-rules.json` and run the reporting tests and a local build. Never add actual membership records to the repository.
 
 ### Check the inspection steps
 
@@ -50,16 +50,16 @@ Open the repository folder in VS Code and choose **Terminal → New Terminal**, 
 
 From the repository root, run `make verify` once after cloning. This performs the same clean install, setup and tests as GitHub Actions. Use `make test` after edits. Install Node and npm alongside the tools below. The shared suite tests the [Make shortcuts](specs/032-make-commands.md), so even a direct `npm test` requires GNU Make. If your Node version differs from `.nvmrc`, Make uses npm to download or reuse the pinned runtime for the command. Your global Node installation stays unchanged.
 
-| Command       | Purpose                                                                                          |
-| ------------- | ------------------------------------------------------------------------------------------------ |
-| `make`        | Show the command list                                                                            |
-| `make setup`  | Install dependencies and test tools without running tests                                        |
-| `make verify` | Run `sh scripts/verify-clean.sh` including a clean install                                       |
-| `make test`   | Run `npm test` with the installed tools                                                          |
-| `make format` | Apply `npm run format:fix` to eligible tracked files. Stage new files first and review the diff  |
-| `make dev`    | Build and serve at [localhost](http://127.0.0.1:8181/). Use `make dev PORT=8182` if busy         |
-| `make build`  | Rebuild both editions without starting a server                                                  |
-| `make clean`  | Remove only `site/app.bundle.mjs` and `site/offline.html`. Keep dependencies and staged releases |
+| Command       | Purpose                                                                                         |
+| ------------- | ----------------------------------------------------------------------------------------------- |
+| `make`        | Show the command list                                                                           |
+| `make setup`  | Install dependencies and test tools without running tests                                       |
+| `make verify` | Run `sh scripts/verify-clean.sh` including a clean install                                      |
+| `make test`   | Run `npm test` with the installed tools                                                         |
+| `make format` | Apply `npm run format:fix` to eligible tracked files. Stage new files first and review the diff |
+| `make dev`    | Build and serve at [localhost](http://127.0.0.1:8181/). Use `make dev PORT=8182` if busy        |
+| `make build`  | Rebuild the app without starting a server                                                       |
+| `make clean`  | Remove only `site/app.bundle.mjs`. Keep dependencies and staged releases                        |
 
 The preview does not watch files. After JavaScript changes, run `make build` in another terminal and refresh the page. Stop the server with **Ctrl+C**. The underlying commands below also work without the Make shortcuts.
 
@@ -84,15 +84,14 @@ The suite starts its own temporary server on a free port. You can leave a manual
 
 ```text
 VERIFY-3 passed local HTTP
-VERIFY-3 passed disconnected HTML
-A11Y-3 passed: WebKit disconnected clipboard and keyboard
+A11Y-3 passed: WebKit hosted clipboard and keyboard
 ```
 
-The required **`verify`** job in [Verify and publish](.github/workflows/release.yml) runs both browser engines on Linux. Chromium covers the full HTTP and disconnected flows; WebKit covers the disconnected clipboard and keyboard journey. The same shared suite gates PRs and Dev candidate staging.
+The required **`verify`** job in [Verify and publish](.github/workflows/release.yml) runs both browser engines on Linux. Chromium covers the full hosted flow; WebKit covers the clipboard and keyboard journey. The same shared suite gates PRs and Dev candidate staging.
 
 [macOS WebKit smoke](.github/workflows/macos-smoke.yml) runs the focused journey daily at 06:23 UTC and on demand from `main`. It can queue or fail without holding merges or Dev releases. It tests a second OS, not native Safari. Enable [GitHub Actions failure notifications](https://docs.github.com/en/subscriptions-and-notifications/how-tos/managing-github-actions-notifications) for the account responsible for the schedule; GitHub normally notifies the actor who last changed the cron (or re-enabled it). No external alerting service is used.
 
-The command rejects runtime drift before installing from the lockfile. It then runs `npm run setup` and `npm test`, which check dependencies, workflows, docs, the offline build, syntax, Node behavior and both browser flows. See [decision 0003](docs/decisions/0003-shared-verification.md).
+The command rejects runtime drift before installing from the lockfile. It then runs `npm run setup` and `npm test`, which check dependencies, workflows, docs, the hosted bundle, syntax, Node behavior and both browser flows. See [decision 0003](docs/decisions/0003-shared-verification.md).
 
 ### Unit coverage
 
@@ -103,11 +102,11 @@ Run `npm run test:coverage` for the unit tests and their coverage table. The sam
 For a manual preview with Python 3, run the following in a separate terminal.
 
 ```sh
-node offline.mjs
+node build.mjs
 python3 -m http.server 8181 --bind 127.0.0.1 --directory site
 ```
 
-Open [the local preview](http://127.0.0.1:8181/). Paste a synthetic Scouts HTML table and check that the timeline appears without another click. Select **Clear data** and check that the table disappears. After saving JavaScript changes in `site/`, run `node offline.mjs` again and refresh the browser. Press **Ctrl+C** in the server terminal to stop it.
+Open [the local preview](http://127.0.0.1:8181/). Paste a synthetic Scouts HTML table and check that the timeline appears without another click. Select **Clear data** and check that the table disappears. After saving JavaScript changes in `site/`, run `node build.mjs` again and refresh the browser. Press **Ctrl+C** in the server terminal to stop it.
 
 **Address already in use** means another process has bound port 8181. If you already started this preview, reuse it. Otherwise leave the other process running and choose another port.
 
@@ -116,10 +115,6 @@ python3 -m http.server 8182 --bind 127.0.0.1 --directory site
 ```
 
 Open [the alternate preview](http://127.0.0.1:8182/).
-
-### Offline preview
-
-Run `node offline.mjs` after source edits to regenerate `site/offline.html`. Open that file directly in a disconnected browser. On macOS you can run `open site/offline.html`. Changes made directly to the generated file will be overwritten. Clear the system clipboard separately.
 
 ## Project memory
 

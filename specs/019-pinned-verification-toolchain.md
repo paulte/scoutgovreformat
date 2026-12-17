@@ -10,7 +10,7 @@ Scope: the runtime and clean development verification for the static app, satisf
 | TOOLCHAIN-4 | Every tracked npm manifest uses exact direct versions and a committed v3 lock whose resolutions point at the public npm registry and include SHA-512 integrity. Reject version ranges including cases where the manifest and lock agree on a range.  |
 | TOOLCHAIN-5 | Enforce full commit SHAs for remote Actions and reusable workflows, and image digests for container actions. Local actions remain allowed. CI actions run locked local CLI binaries instead of using npx or npm exec to resolve tools at invocation. |
 
-The required Ubuntu `verify` job exercises Chromium and WebKit. A separate scheduled or manual macOS WebKit smoke checks the disconnected clipboard and keyboard journey without gating PRs, Renovate or stable Dev. Playwright WebKit is not a native Safari test. The npm bundled with the selected Node distribution installs exact locked dependencies. Automating actionlint release digest updates remains separate debt. Formatting is check-only in CI by policy; see [DEV-4](003-development-workflow.md).
+The required Ubuntu `verify` job exercises Chromium and WebKit. A separate scheduled or manual macOS WebKit smoke checks the hosted clipboard and keyboard journey without gating PRs, Renovate or stable Dev. Playwright WebKit is not a native Safari test. The npm bundled with the selected Node distribution installs exact locked dependencies. Automating actionlint release digest updates remains separate debt. Formatting is check-only in CI by policy; see [DEV-4](003-development-workflow.md).
 
 ## Dependency boundaries
 

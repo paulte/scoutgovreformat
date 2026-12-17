@@ -23,7 +23,6 @@ export const files = Object.freeze([
   '_headers',
   'app.bundle.mjs',
   'index.html',
-  'offline.html',
   'style.css',
 ])
 const manifestName = 'release-manifest.json'
@@ -97,7 +96,7 @@ function buildSnapshot(archive, dependencies, parent, label, stableId) {
       stampStableIndex(readFileSync(index, 'utf8'), stableId),
     )
   }
-  execFileSync(process.execPath, ['offline.mjs', '--output-dir', out], {
+  execFileSync(process.execPath, ['build.mjs', '--output-dir', out], {
     cwd: source,
     stdio: 'inherit',
     env: { PATH: process.env.PATH ?? '' },

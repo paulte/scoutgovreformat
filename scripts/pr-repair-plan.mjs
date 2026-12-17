@@ -10,7 +10,7 @@ const validPath = /^[a-zA-Z0-9_.-]+(?:\/[a-zA-Z0-9_.-]+)*$/
 const sensitive =
   /^(?:\.github\/|\.githooks\/|scripts\/|\.nvmrc$|\.format-baseline\.json$|\.prettier|(?:package(?:-lock)?\.json|npm-shrinkwrap\.json)$)/
 const excluded =
-  /(?:^|\/)(?:dist|build|coverage|fixtures|vendor|node_modules)\/|^site\/(?:index\.html|offline\.html|app\.bundle\.mjs)$|\.min\.(?:js|css)$/
+  /(?:^|\/)(?:dist|build|coverage|fixtures|vendor|node_modules)\/|^site\/(?:index\.html|app\.bundle\.mjs)$|\.min\.(?:js|css)$/
 
 function pathOK(path) {
   return (

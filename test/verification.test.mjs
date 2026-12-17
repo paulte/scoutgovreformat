@@ -118,7 +118,7 @@ test('VERIFY-2 PR verification runs the shared suite without publishing', () => 
   const { scripts } = JSON.parse(readFileSync('package.json'))
   assert.match(
     scripts.test,
-    /actionlint .*&& .*offline\.mjs && .*npm run test:coverage && node scripts\/browser\.mjs$/,
+    /actionlint .*&& .*build\.mjs && .*npm run test:coverage && node scripts\/browser\.mjs$/,
   )
   for (const altered of [
     workflow.replace(

@@ -1,12 +1,10 @@
 import { readFileSync, writeFileSync } from 'node:fs'
-import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { buildSync } from 'esbuild'
 
 const outputDirectory =
   process.argv[2] === '--output-dir' ? process.argv[3] : 'site'
 if (!outputDirectory) throw Error('An output directory is required.')
-const read = (name) => readFileSync('site/' + name, 'utf8')
 const bundleOptions = {
   bundle: true,
   format: 'iife',
@@ -28,7 +26,7 @@ const {
     SCOUT_WORKER_SOURCE: JSON.stringify(workerSource),
   },
 })
-// Preserve bundled library notices in both published and standalone copies.
+// Preserve bundled library notices in the published bundle.
 const notices = ['parse5', 'entities']
   .map(
     (name) =>
@@ -41,20 +39,3 @@ const code =
   '\n*/\n' +
   js.text
 writeFileSync(join(outputDirectory, 'app.bundle.mjs'), code)
-const css = read('style.css')
-const hash = (value) =>
-  "'sha256-" + createHash('sha256').update(value).digest('base64') + "'"
-const html = read('index.html')
-  .replace("script-src 'self'", 'script-src ' + hash(code))
-  .replace("style-src 'self'", 'style-src ' + hash(css))
-  .replace(
-    '<link rel="stylesheet" href="./style.css">',
-    () => '<style>' + css + '</style>',
-  )
-  .replace(
-    '<script type="module" src="./app.bundle.mjs"></script>',
-    () => '<script type="module">' + code + '</script>',
-  )
-  .replace(/<a id="offline".*?<\/a>/, 'Offline edition')
-  .replace(/<a id="setup-(?:script|scouts)-link"[^>]*>([^<]*)<\/a>/g, '$1')
-writeFileSync(join(outputDirectory, 'offline.html'), html)

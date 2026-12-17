@@ -39,7 +39,7 @@ test('ARTIFACT-1/2 clean snapshots produce identical staged bytes and omit unrel
   const git = (...args) =>
     execFileSync('git', args, { cwd: repo, stdio: ['ignore', 'pipe', 'pipe'] })
   git('init', '-q')
-  for (const name of ['offline.mjs', 'package-lock.json', 'site'])
+  for (const name of ['build.mjs', 'package-lock.json', 'site'])
     cpSync(name, join(repo, name), {
       recursive: true,
       filter: (source) =>
@@ -81,10 +81,7 @@ test('ARTIFACT-1/2 clean snapshots produce identical staged bytes and omit unrel
     existsSync(join(repo, 'dist/release/release-manifest.json')),
     false,
   )
-  assert.doesNotMatch(
-    readFileSync(join(repo, 'dist/release/offline.html'), 'utf8'),
-    /src="\.\/app\.bundle\.mjs"/,
-  )
+  assert.equal(existsSync(join(repo, 'dist/release/offline.html')), false)
   assert.deepEqual(
     verifyArtifact(
       join(repo, 'dist'),
@@ -149,13 +146,12 @@ test('ARTIFACT-1 refuses output when build bytes depend on the source directory'
   for (const name of ['_headers', 'index.html', 'style.css'])
     writeFileSync(join(repo, 'site', name), 'synthetic fixture ' + name)
   writeFileSync(
-    join(repo, 'offline.mjs'),
+    join(repo, 'build.mjs'),
     [
       "import {writeFileSync} from 'node:fs'",
       "import {join} from 'node:path'",
       'const out=process.argv[3]',
       "writeFileSync(join(out,'app.bundle.mjs'),process.cwd())",
-      "writeFileSync(join(out,'offline.html'),'synthetic fixture')",
     ].join('\n'),
   )
   symlinkSync(resolve('node_modules'), join(repo, 'node_modules'), 'dir')

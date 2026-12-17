@@ -6,10 +6,7 @@ import { checkTimelineReference } from './timeline-reference.mjs'
 import { proveStableMarker, stableReleaseId } from './stable-dev-marker.mjs'
 
 // Cloudflare Pages serves these HTML files at extensionless routes.
-const htmlRoutes = new Map([
-  ['/index.html', '/'],
-  ['/offline.html', '/offline'],
-])
+const htmlRoutes = new Map([['/index.html', '/']])
 
 export async function checkPreviewAssets(
   address,

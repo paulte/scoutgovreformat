@@ -69,7 +69,7 @@ test('MAKE-1/2/4 delegate to the shared commands and build before preview', (t) 
       'npm run format:fix',
       'npm run format:check',
       'sh scripts/verify-clean.sh',
-      'node offline.mjs',
+      'node build.mjs',
     ],
   )
   assert.ok(
@@ -97,7 +97,7 @@ if [ "$1" = -v ]; then echo v${version}; else echo node "$@"; fi
   assert.equal(result.status, 0, result.stderr)
   assert.equal(
     result.stdout,
-    'node offline.mjs\npython3 -m http.server 8181 --bind 127.0.0.1 --directory site\n',
+    'node build.mjs\npython3 -m http.server 8181 --bind 127.0.0.1 --directory site\n',
   )
 })
 
@@ -120,7 +120,7 @@ test('MAKE-3 clean only generated preview files and refuse linked directories', 
     'dist/offline.html',
     'node_modules/tool',
   ]
-  const remove = ['site/app.bundle.mjs', 'site/offline.html']
+  const remove = ['site/app.bundle.mjs']
   for (const file of [...keep, ...remove])
     writeFileSync(join(cwd, file), 'fixture')
   for (let i = 0; i < 2; i++) assert.equal(run('clean').status, 0)

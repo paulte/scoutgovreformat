@@ -4,7 +4,7 @@
 
 ## User need and scope
 
-Use “Governing scout membership information” as the page heading in both the local preview and the offline edition. Directly below it, credit David's Scout Membership System Tweaks Tampermonkey script and explain that the page reformats its data into a timeline. Place the privacy notice directly by the paste field so people see it before pasting.
+Use “Governing scout membership information” as the page heading on the hosted page and in the local preview. Directly below it, credit David's Scout Membership System Tweaks Tampermonkey script and explain that the page reformats its data into a timeline. Place the privacy notice directly by the paste field so people see it before pasting.
 
 After a volunteer pastes a Scouts clipboard table, show the governance timeline automatically once input, role links, configured rules and derived dates have been validated. A failed or replaced import must never leave stale results. No Inspect or Try sample data button, bundled demonstration records, raw table preview, Visible columns controls or Data structure panel. Retain the optional, in-memory Debug log and underlying source provenance. This is a reporting aid, not a decision to suspend a volunteer. Permits and alternate-pass requirements are out of scope.
 
@@ -34,7 +34,7 @@ The input, results and debug data remain local and in memory. No export, persist
 
 ## Acceptance
 
-- REPORT-1: Valid paste produces the timeline without another action in the built disconnected and HTTP test editions; malformed, cancelled, replaced and cleared input cannot leave an old result. Raw preview and Data structure controls are absent.
+- REPORT-1: Valid paste produces the timeline without another action in the staged HTTP app; malformed, cancelled, replaced and cleared input cannot leave an old result. Raw preview and Data structure controls are absent.
 - REPORT-2: Exercise all configured rules, invalid configuration, PASS marks, literal CONTAINS, non-applicability, sharing limited to configured rules and conflicting evidence.
 - REPORT-3: Test independent initial and renewal dates, the final onboarding cutoff day and the day after, leap dates, current and ambiguous DBS, and unknown dates. A late second appointment must not reset a genuine older timer. A disclosure satisfies a duplicate request on the recorded expiry day but not the day after. Consolidate repeated missing-expiry reviews for one person and preserve every contributing appointment reference. Report unlinked appointments without attributing deadlines to another person.
 - REPORT-4: Test -1, 0, 31, 32, 92, 93, 183, 184, 365 and 366 days, exact headings and colour categories, integer/date ordering, per-column keyboard filtering and sorting, stable tie-breaking, and reset.

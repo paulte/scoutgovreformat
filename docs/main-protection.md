@@ -4,7 +4,7 @@
 
 Both GitHub rulesets are active, scoped to `main`, and have no bypass. [PR-only protection](https://github.com/paulte/scoutgovreformat/settings/rules/29623287) blocks direct updates, force pushes and deletion. [Strict CI](https://github.com/paulte/scoutgovreformat/settings/rules/29623609) requires the GitHub Actions `verify` job on an up-to-date branch. [The verification-only run](https://github.com/paulte/scoutgovreformat/actions/runs/49643362680) passed lint and tests without deploying. This closes D5.
 
-The required Linux job runs Chromium and the disconnected WebKit journey. The independently scheduled macOS smoke check must not be added as a required status. Historical [PR #77](https://github.com/paulte/scoutgovreformat/pull/77) proved the former macOS job could run, not that it was required.
+The required Linux job runs Chromium and the hosted WebKit journey. The independently scheduled macOS smoke check must not be added as a required status. Historical [PR #77](https://github.com/paulte/scoutgovreformat/pull/77) proved the former macOS job could run, not that it was required.
 
 ## Re-apply if needed
 
