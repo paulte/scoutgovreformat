@@ -130,8 +130,8 @@ test('VERIFY-2 PR verification runs the shared suite without publishing', () => 
       "ACTIONS_SPEND_BLOCKED == 'true'",
     ),
     workflow.replace(
-      '      - run: sh scripts/verify-clean.sh',
-      '      - run: sh scripts/verify-clean.sh\n        if: false',
+      "if: steps.scope.outputs.docs_only != 'true'",
+      'if: false',
     ),
   ])
     assert.throws(() => checkRequiredJob(altered))
