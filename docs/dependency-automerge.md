@@ -34,3 +34,9 @@ key name, the jobs still use GitHub-hosted runners. Remove the entry when the
 CI version of actionlint recognizes `ubuntu-26.04` itself, and rerun `verify`.
 
 Renovate proposes updates to the actionlint pin in `scripts/setup.sh`. Update all four platform SHA-256 values from the matching verified upstream release before merging. Setup checks the committed hash before extracting the archive, so a version-only update fails closed. Keep these updates manual until checksum refresh and cross-platform verification are automated (D8).
+
+## Main npm dependency audit
+
+The README badge reports the latest **Main dependency audit** result on `main`. The job audits the root development lockfile and the separate Cloudflare publishing lockfile against the public npm advisory registry, without installing packages or running lifecycle scripts. An advisory at moderate severity or higher, a disabled audit, or a failed registry query makes the check fail. Open the run to distinguish these cases; the result is advisory and does not change branch protection.
+
+The audit runs on relevant pushes and once a week to pick up newly published advisories. It can be run manually on `main` after a bot merge that does not emit a push workflow. The badge reflects the last completed run, not continuous coverage. It does not cover GitHub Action revisions, the browser extension or userscript, licences, or unpublished advisories. PR dependency review still checks proposed changes, and Renovate still proposes updates.

@@ -1,0 +1,56 @@
+name: Main dependency audit
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/dependency-audit.yml'
+      - '.nvmrc'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tools/pages-publish/package.json'
+      - 'tools/pages-publish/package-lock.json'
+  schedule:
+    - cron: '17 6 * * 2'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: main-dependency-audit
+  cancel-in-progress: true
+jobs:
+  audit:
+    if: >-
+      github.repository == 'paulte/scoutgovreformat' &&
+      github.event.repository.private == false &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - name: Require verification to be enabled
+        if: vars.ACTIONS_SPEND_BLOCKED != 'true'
+        run: |
+          echo 'Dependency audit is not enabled; refusing to report a passing check.' >&2
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Audit both committed npm locks
+        run: |
+          audit_lock() {
+            test -f package-lock.json &&
+              npm audit --package-lock-only --ignore-scripts --audit-level=moderate \
+                --include=dev --include=optional --include=peer \
+                --registry=https://registry.npmjs.org
+          }
+
+          status=0
+          echo 'Auditing application and development lock'
+          (audit_lock) || status=1
+          echo 'Auditing deployment-tool lock'
+          (cd tools/pages-publish && audit_lock) || status=1
+          exit "$status"
