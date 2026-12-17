@@ -53,6 +53,7 @@ jobs:
           SOURCE_SHA: ${{ steps.identity.outputs.source }}
           SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
           SOURCE_ATTEMPT: ${{ steps.identity.outputs.attempt }}
+          PUBLISH_ENVIRONMENT: ${{ steps.identity.outputs.environment }}
         run: |
           set -eu
           node --input-type=module -e "import { checkRuntime } from './scripts/check-runtime.mjs'; checkRuntime()"
@@ -64,6 +65,10 @@ jobs:
           node scripts/browser.mjs --stage dist/release
           node scripts/release-artifact.mjs --verify "$SOURCE_SHA" "$manifest"
           printf 'manifest=%s\n' "$manifest" >> "$GITHUB_OUTPUT"
+          printf 'Stable Dev candidate: `%s.%s.%s`\n' "$SOURCE_SHA" "$SOURCE_RUN_ID" "$SOURCE_ATTEMPT" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Selected environment: `%s`\n' "$PUBLISH_ENVIRONMENT" >> "$GITHUB_STEP_SUMMARY"
+          printf '[Source verification run](https://github.com/paulte/scoutgovreformat/actions/runs/%s)\n\n' "$SOURCE_RUN_ID" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Candidate only: the shared Dev URL has not yet been verified by this run.\n' >> "$GITHUB_STEP_SUMMARY"
   publish-main:
     if: >-
       vars.PAGES_STABLE_DEV_ENABLED == 'true' && github.event.repository.private == false &&
