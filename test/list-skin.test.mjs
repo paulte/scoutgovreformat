@@ -1,18 +1,22 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { chromium } from 'playwright'
+import { withStage, withStageServer } from '../scripts/shipped-files.mjs'
 
-test('built offline list skin fits the viewport and retains readable urgency and focus', async () => {
+test('built hosted list skin fits the viewport and retains readable urgency and focus', async () => {
+  await withStage([], (stage) => withStageServer(stage, checkSkin))
+})
+
+async function checkSkin(url) {
   const browser = await chromium.launch()
   try {
     for (const width of [390, 1440]) {
       const context = await browser.newContext({
-        offline: true,
         viewport: { width, height: 900 },
       })
       try {
         const page = await context.newPage()
-        await page.goto(new URL('../site/offline.html', import.meta.url).href)
+        await page.goto(url)
         await page.keyboard.press('Tab')
         const debug = page.locator('#debug-toggle')
         assert.equal(
@@ -102,7 +106,7 @@ test('built offline list skin fits the viewport and retains readable urgency and
   } finally {
     await browser.close()
   }
-})
+}
 
 function contrast(a, b) {
   const luminance = (value) =>

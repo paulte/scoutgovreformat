@@ -32,16 +32,21 @@ function fixture(t) {
 
 test('SHIP-1: explicit stage reads candidate bytes without building or changing files', async (t) => {
   const root = fixture(t)
-  await withStage(['--stage', root], ({ assets, offlinePath }) => {
+  await withStage(['--stage', root], ({ assets }) => {
     assert.equal(
       assets.get('/app.bundle.mjs').body.toString(),
       'synthetic app.bundle.mjs',
     )
-    assert.equal(readFileSync(offlinePath, 'utf8'), 'synthetic offline.html')
-    writeFileSync(join(root, 'offline.html'), 'changed after snapshot')
-    assert.equal(readFileSync(offlinePath, 'utf8'), 'synthetic offline.html')
+    writeFileSync(join(root, 'index.html'), 'changed after snapshot')
+    assert.equal(
+      assets.get('/index.html').body.toString(),
+      'synthetic index.html',
+    )
   })
-  assert.ok(readStage(root).assets.has('/offline.html'))
+  assert.equal(
+    readStage(root).assets.get('/index.html').body.toString(),
+    'changed after snapshot',
+  )
   await assert.rejects(
     withStage(['--stage'], () => assert.fail('accepted bad CLI usage')),
     /Usage/,
@@ -50,18 +55,18 @@ test('SHIP-1: explicit stage reads candidate bytes without building or changing 
 
 test('SHIP-1: refuse unexpected files, directories, symlinks, missing and empty files', (t) => {
   const root = fixture(t)
-  const extra = join(root, 'member-data.html')
+  const extra = join(root, 'offline.html')
   writeFileSync(extra, 'synthetic')
-  assert.throws(() => readStage(root), /exactly five/)
+  assert.throws(() => readStage(root), /exactly four/)
   rmSync(extra)
   const script = join(root, 'app.bundle.mjs')
   rmSync(script)
-  assert.throws(() => readStage(root), /exactly five/)
+  assert.throws(() => readStage(root), /exactly four/)
   symlinkSync('index.html', script)
-  assert.throws(() => readStage(root), /exactly five/)
+  assert.throws(() => readStage(root), /exactly four/)
   rmSync(script)
   mkdirSync(script)
-  assert.throws(() => readStage(root), /exactly five/)
+  assert.throws(() => readStage(root), /exactly four/)
   rmSync(script, { recursive: true })
   writeFileSync(script, '')
   assert.throws(() => readStage(root), /Empty staged asset/)

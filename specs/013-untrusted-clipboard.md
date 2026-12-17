@@ -9,7 +9,7 @@ A copied membership table may contain deliberately malformed HTML, executable ma
 - SAFE-1 Treat all clipboard and literal input as untrusted. Parse it into ordinary JavaScript data in a dedicated worker. Only text can be displayed. Pasted scripts, resource URLs, event handlers, forms and active elements are never loaded, followed, executed or mounted.
 - SAFE-2 Fail closed on unsupported structure, control characters that can disguise a column heading, and inputs exceeding the documented text, cell, node, column or individual-field limits. Stop parsing after ten seconds and leave no preview. Keep Clear usable while parsing.
 - SAFE-3 Clear, a replacement paste and page navigation terminate the worker and drop its pending result. Errors describe the problem without reproducing private cell values or exposing internal errors.
-- SAFE-4 Use only the trusted built-in worker source for the worker URL, not text from the paste. Both editions deny network connections and frames. The offline download contains the application only.
+- SAFE-4 Use only the trusted built-in worker source for the worker URL, not text from the paste. The hosted app denies network connections and frames.
 
 Example: a link with visible name text can appear as plain text. Its address, any attached event handlers and an image embedded nearby must not survive into the preview. Excessively large input is rejected even when it contains no useful table cells.
 

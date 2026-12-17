@@ -1,19 +1,12 @@
-import {
-  lstatSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs'
-import { tmpdir } from 'node:os'
+import { lstatSync, readFileSync, readdirSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { once } from 'node:events'
 import { join, resolve } from 'node:path'
 
 export const assetTypes = Object.freeze({
   'index.html': 'text/html',
   'style.css': 'text/css',
   'app.bundle.mjs': 'text/javascript',
-  'offline.html': 'text/html',
 })
 const names = [...Object.keys(assetTypes), '_headers'].sort()
 const directives = new Map(
@@ -96,7 +89,7 @@ function readFiles(root, strict) {
     names.some((name) => !entries.get(name)?.isFile())
   ) {
     throw Error(
-      'Staging directory must contain exactly five regular release files: ' +
+      'Staging directory must contain exactly four regular release files: ' +
         names.join(', '),
     )
   }
@@ -130,13 +123,26 @@ export async function withStage(args, use) {
   const explicit = args.length === 2 && args[0] === '--stage' && args[1]
   if (!explicit && args.length)
     throw Error('Usage: node scripts/browser.mjs [--stage DIRECTORY]')
-  const stage = readStage(explicit ? args[1] : 'site', Boolean(explicit))
-  const root = mkdtempSync(join(tmpdir(), 'scout-browser-stage-'))
+  return await use(readStage(explicit ? args[1] : 'site', Boolean(explicit)))
+}
+
+export async function withStageServer({ assets, headers }, use) {
+  const server = createServer((req, res) => {
+    if (req.method !== 'GET') return res.writeHead(405, headers).end()
+    if (req.url === '/favicon.ico') return res.writeHead(204, headers).end()
+    const asset = assets.get(req.url === '/' ? '/index.html' : req.url)
+    if (!asset) return res.writeHead(404, headers).end()
+    res.writeHead(200, {
+      ...headers,
+      'Content-Type': asset.type + '; charset=utf-8',
+    })
+    res.end(asset.body)
+  })
+  server.listen(0, '127.0.0.1')
   try {
-    const offlinePath = join(root, 'offline.html')
-    writeFileSync(offlinePath, stage.assets.get('/offline.html').body)
-    return await use({ ...stage, offlinePath })
+    await once(server, 'listening')
+    return await use('http://127.0.0.1:' + server.address().port)
   } finally {
-    rmSync(root, { force: true, recursive: true })
+    server.close()
   }
 }

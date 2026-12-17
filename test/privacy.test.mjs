@@ -1,13 +1,22 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { createHash } from 'node:crypto'
 import { Script } from 'node:vm'
-import '../offline.mjs'
+import { parse } from 'parse5'
+import '../build.mjs'
 const read = (name) => readFileSync('site/' + name, 'utf8')
 
+function* elements(node) {
+  if (node.tagName) yield node
+  for (const child of node.childNodes ?? []) yield* elements(child)
+  if (node.content) yield* elements(node.content)
+}
+
+const attributes = ({ attrs }) =>
+  Object.fromEntries(attrs.map(({ name, value }) => [name, value]))
+
 test('PRIV-1 browser code avoids network, persistence and logging APIs', () => {
-  for (const file of ['index.html', '_headers', 'offline.html']) {
+  for (const file of ['index.html', '_headers']) {
     assert.match(read(file), /connect-src 'none'/)
     assert.match(read(file), /form-action 'none'/)
     assert.match(read(file), /worker-src blob:/)
@@ -28,27 +37,10 @@ test('PRIV-1 browser code avoids network, persistence and logging APIs', () => {
     )
   // A user-initiated paste event may read its own data, but not the system clipboard.
   assert.doesNotMatch(
-    read('offline.html'),
+    read('app.bundle.mjs'),
     /\bnavigator\s*(?:\.\s*clipboard|\[\s*['"]clipboard['"]\s*\])/,
   )
   assert.match(read('index.html'), /<textarea[^>]+spellcheck="false"/)
-})
-
-test('PRIV-2 standalone edition has matching integrity hashes and no external assets', () => {
-  const html = read('offline.html')
-  assert.doesNotMatch(html, / (src|href)=/)
-  for (const tag of ['script', 'style']) {
-    const body = html
-      .split('<' + tag)[1]
-      .split('</' + tag + '>')[0]
-      .replace(/^[^>]*>/, '')
-    assert.ok(
-      html.includes(
-        'sha256-' + createHash('sha256').update(body).digest('base64'),
-      ),
-    )
-    if (tag === 'script') new Script(body)
-  }
 })
 
 test('PRIV-1 Scouts import parses as data without DOM HTML insertion', () => {
@@ -76,17 +68,22 @@ test('PRIV-1 Scouts import parses as data without DOM HTML insertion', () => {
   )
 })
 
-test('PRIV-2 the HTTP and disconnected editions run the exact same built script', () => {
-  const html = read('offline.html')
-  const [, script] =
-    html.match(/<script type="module">([\s\S]+?)<\/script>/) ?? []
-  assert.equal(script, read('app.bundle.mjs'))
-  assert.match(read('index.html'), /src="\.\/app\.bundle\.mjs"/)
+test('PRIV-2 the hosted page loads only the built app and stylesheet', () => {
+  const tags = [...elements(parse(read('index.html')))]
+  assert.deepEqual(
+    tags.filter(({ tagName }) => tagName === 'script').map(attributes),
+    [{ type: 'module', src: './app.bundle.mjs' }],
+  )
+  assert.deepEqual(
+    tags.filter(({ tagName }) => tagName === 'link').map(attributes),
+    [{ rel: 'stylesheet', href: './style.css' }],
+  )
+  new Script(read('app.bundle.mjs'))
 })
 
-test('SCOUT-5 member data is view-only; the standalone app link is still present', () => {
+test('SCOUT-5 member data is view-only and no app download is advertised', () => {
   const html = read('index.html')
-  assert.match(html, /<a id="offline" download href="\.\/offline\.html">/)
+  assert.doesNotMatch(html, /<a[^>]*\bdownload\b|offline\.html/)
   assert.doesNotMatch(html.split('id="workspace"')[1], /\bdownload\b/i)
   assert.doesNotMatch(
     read('app.mjs'),
