@@ -7,6 +7,10 @@ test('CodeQL replacement can be rehearsed without disabling the active scanner',
   const [scope, analyze] = workflow.split(/^  analyze:/m)
   assert.match(scope, /^  schedule:/m)
   assert.match(scope, /github\.event_name == 'workflow_dispatch'/)
+  assert.match(
+    scope,
+    /head\.repo\.full_name == github\.repository[\s\S]*head\.ref == 'ci\/scoped-codeql-cutover'/,
+  )
   assert.match(scope, /fetch-depth: 0/)
   assert.match(scope, /scripts\/docs-only-diff\.sh/)
   assert.doesNotMatch(scope, /security-events: write|pull_request_target/)

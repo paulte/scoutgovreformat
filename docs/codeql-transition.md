@@ -1,9 +1,10 @@
 # Scoped CodeQL cutover
 
 Keep GitHub-managed CodeQL default setup enabled while this workflow is reviewed.
-With `SCOUT_CODEQL_ADVANCED` unset, routine advanced jobs do not run, and a manual
-run executes both languages without uploading results. Run this smoke test on
-the merged workflow before changing security settings. Verify the currently
+With `SCOUT_CODEQL_ADVANCED` unset, routine advanced jobs do not run. The
+same-repository migration PR and manual dispatch are exceptions: they scan both
+languages without uploading results. Keep the opt-in off during rehearsal and
+repeat the manual smoke test on `main` before changing security settings. Verify the currently
 configured languages, query suite, runner, and schedule in GitHub match this
 replacement; if not, update the replacement before cutover.
 
