@@ -145,7 +145,10 @@ test('only inspect can accept an exact docs-only run without an artifact', async
     ],
   })
   assert.equal(
-    await selectStableCandidate({ ...input, allowDocsOnlySkip: true }, evidence),
+    await selectStableCandidate(
+      { ...input, allowDocsOnlySkip: true },
+      evidence,
+    ),
     null,
   )
   await assert.rejects(

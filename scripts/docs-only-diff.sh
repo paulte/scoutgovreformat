@@ -5,9 +5,9 @@ docs_only() {
   local mode=$1 base=$2 head=$3 paths metadata path
   [[ $base =~ ^[a-f0-9]{40}$ && $head =~ ^[a-f0-9]{40}$ ]] || return 1
   case $mode in
-    pull_request) base=$(git merge-base "$base" "$head") || return 1 ;;
-    push) git merge-base --is-ancestor "$base" "$head" || return 1 ;;
-    *) return 1 ;;
+  pull_request) base=$(git merge-base "$base" "$head") || return 1 ;;
+  push) git merge-base --is-ancestor "$base" "$head" || return 1 ;;
+  *) return 1 ;;
   esac
   paths=$(mktemp) || return 1
   if ! git diff --raw --no-abbrev --no-renames --no-ext-diff -z "$base" "$head" -- >"$paths" ||

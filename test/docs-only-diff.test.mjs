@@ -33,10 +33,16 @@ test('only a nonempty proven Git diff of ordinary Markdown gets the fast path', 
     assert.equal(run('bash', classifier, event, base, base), 'false')
     assert.equal(run('bash', classifier, event, '0'.repeat(40), docs), 'false')
   }
-  assert.equal(run('bash', classifier, 'workflow_dispatch', base, docs), 'false')
+  assert.equal(
+    run('bash', classifier, 'workflow_dispatch', base, docs),
+    'false',
+  )
   git('mv', 'app.js', 'renamed.md')
   const rename = commit()
   assert.equal(run('bash', classifier, 'push', docs, rename), 'false')
   symlinkSync('renamed.md', join(cwd, 'linked.md'))
-  assert.equal(run('bash', classifier, 'pull_request', rename, commit()), 'false')
+  assert.equal(
+    run('bash', classifier, 'pull_request', rename, commit()),
+    'false',
+  )
 })
