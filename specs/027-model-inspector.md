@@ -7,7 +7,7 @@ A reviewer needs to trace [model 014](014-scouts-input-model.md) back to the sou
 - VIEW-3 Surface issue codes as readable descriptions with affected fields and source rows. Navigate to affected rows. Preserve competing observations. Render one observation at a time with bounded lists.
 - VIEW-4 Render imported values as inert text. Clear the inspector on replacement, Clear and navigation. Exercise HTTP and disconnected builds with synthetic data and debug disabled. No persistence, telemetry or export.
 
-Open questions about checklist semantics remain in spec 014.
+See the [outstanding questions](../docs/debt.md#outstanding-questions) for unresolved checklist semantics.
 
 ## Example and verification
 
