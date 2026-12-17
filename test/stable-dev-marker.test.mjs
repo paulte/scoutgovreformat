@@ -113,7 +113,7 @@ test('STABLE-DEV-5 stamps and independently hashes only the hosted index', (t) =
   const git = (...args) =>
     execFileSync('git', args, { cwd: repo, stdio: ['ignore', 'pipe', 'pipe'] })
   git('init', '-q')
-  for (const name of ['offline.mjs', 'package-lock.json', 'site']) {
+  for (const name of ['build.mjs', 'package-lock.json', 'site']) {
     cpSync(name, join(repo, name), {
       recursive: true,
       filter: (path) =>

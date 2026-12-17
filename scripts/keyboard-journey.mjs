@@ -4,8 +4,8 @@ const sample =
   '<table><thead><tr><th>Number</th><th>Name</th><th>Role</th><th>Start Date</th><th>Declaration</th></tr></thead>' +
   '<tbody><tr><td>019</td><td>Keyboard Example</td><td>Member</td><td>01/12/2026</td><td>❌</td></tr></tbody></table>'
 
-export async function checkKeyboardJourney(browser, url, offline) {
-  const context = await browser.newContext({ offline, serviceWorkers: 'block' })
+export async function checkKeyboardJourney(browser, url) {
+  const context = await browser.newContext({ serviceWorkers: 'block' })
   try {
     const page = await context.newPage()
     page.setDefaultTimeout(10000)
@@ -121,7 +121,7 @@ export async function checkKeyboardJourney(browser, url, offline) {
       !(await page.content()).includes(rejectedSource),
       'A11Y-2: rejected source appeared in page',
     )
-    if (offline) {
+    {
       await syntheticPaste(sample)
       const table = page.getByRole('table', { name: 'Timeline' })
       const dueWindow = table.getByRole('cell', { name: 'Within the month' })
@@ -186,11 +186,7 @@ export async function checkKeyboardJourney(browser, url, offline) {
       )
       console.log('TIMELINE-A11Y-1/2/3 passed:', browser.browserType().name())
     }
-    console.log(
-      'A11Y-1/2 passed:',
-      browser.browserType().name(),
-      offline ? 'disconnected HTML' : 'local HTTP',
-    )
+    console.log('A11Y-1/2 passed:', browser.browserType().name(), 'local HTTP')
   } finally {
     await context.close()
   }

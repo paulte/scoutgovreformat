@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 const areas = [
   [
     'verification',
-    /^(?:\.github\/|test\/|scripts\/|package(?:-lock)?\.json$|renovate\.json$|\.nvmrc$|\.npmrc$|offline\.mjs$)/,
+    /^(?:\.github\/|test\/|scripts\/|package(?:-lock)?\.json$|renovate\.json$|\.nvmrc$|\.npmrc$|build\.mjs$)/,
   ],
   [
     'input boundary',

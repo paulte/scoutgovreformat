@@ -22,10 +22,7 @@ test('VERIFY-4: the required Linux suite executes both browser engines without a
   assert.match(setup, /playwright install --with-deps webkit/)
   assert.match(browser, /await chromium\.launch\(\)/)
   assert.match(browser, /await webkit\.launch\(\)/)
-  assert.match(
-    browser,
-    /SHIP-3[^\n]+\n    await runWebKitJourney\(offlinePath\)/,
-  )
+  assert.match(browser, /SHIP-3[^\n]+\n    await runWebKitJourney\(origin\)/)
 })
 
 test('VERIFY-4: macOS is an independent read-only smoke with real failures', () => {

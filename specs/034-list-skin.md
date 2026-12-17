@@ -10,5 +10,5 @@
 
 ## Verification
 
-- `test/list-skin.test.mjs` checks built offline chrome, keyboard focus, target sizing and page width at 390px and 1440px (S1, S3, S4).
+- `test/list-skin.test.mjs` checks built hosted app, keyboard focus, target sizing and page width at 390px and 1440px (S1, S3, S4).
 - The same test mounts inert synthetic timeline HTML to check internal scrolling, sticky headings and semantic row tint contrast without waiting for the independent timeline implementation (S2, S3). This does not verify the timeline’s runtime implementation.

@@ -8,9 +8,8 @@ import {
   expectedReview,
 } from '../test/fixtures/governance-reference.mjs'
 
-export async function checkTimelineReference(browser, url, offline) {
+export async function checkTimelineReference(browser, url) {
   const context = await browser.newContext({
-    offline,
     serviceWorkers: 'block',
     timezoneId: 'Europe/London',
   })
@@ -21,17 +20,14 @@ export async function checkTimelineReference(browser, url, offline) {
     page.on('pageerror', (error) => errors.push(error.message))
     const allowed = [
       url,
-      ...(offline
-        ? []
-        : ['style.css', 'app.bundle.mjs', 'favicon.ico'].map(
-            (path) => new URL(path, url).href,
-          )),
+      ...['style.css', 'app.bundle.mjs', 'favicon.ico'].map(
+        (path) => new URL(path, url).href,
+      ),
     ]
     context.on('request', (request) => {
       if (!/^https?:/i.test(request.url())) return
       if (
         request.url() === allowed.at(-1) &&
-        !offline &&
         request.method() === 'GET' &&
         request.resourceType() === 'other' &&
         request.postData() === null

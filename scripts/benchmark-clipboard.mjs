@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
-import { withStage } from './shipped-files.mjs'
+import { withStage, withStageServer } from './shipped-files.mjs'
 import { maxCells, maxInput } from '../site/input-limits.mjs'
 
 const fixture = readFileSync(
@@ -42,7 +42,7 @@ function sized(length) {
 
 export async function checkClipboardCapacity(
   browser,
-  offlinePath,
+  url,
   { measure = false } = {},
 ) {
   assert.equal(maxCells, specCells, 'CAP-1/2: published cell limit')
@@ -65,12 +65,11 @@ export async function checkClipboardCapacity(
     ['over input cap', sized(specInput + 1), '#error', /paste is too large/],
   ]) {
     const context = await browser.newContext({
-      offline: true,
       serviceWorkers: 'block',
     })
     try {
       const page = await context.newPage()
-      await page.goto(pathToFileURL(offlinePath).href)
+      await page.goto(url)
       const result = await page.evaluate(
         ({ input, output, expected, measure }) =>
           new Promise((resolve, reject) => {
@@ -133,26 +132,28 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(resolve(process.argv[1])).href
 ) {
-  await withStage([], async ({ offlinePath }) => {
-    const browser = await chromium.launch(
-      process.env.BENCH_CHROMIUM
-        ? { executablePath: process.env.BENCH_CHROMIUM }
-        : {},
-    )
-    try {
-      console.log(
-        'platform=' +
-          process.platform +
-          '/' +
-          process.arch +
-          ' node=' +
-          process.version +
-          ' chromium=' +
-          browser.version(),
+  await withStage([], (stage) =>
+    withStageServer(stage, async (url) => {
+      const browser = await chromium.launch(
+        process.env.BENCH_CHROMIUM
+          ? { executablePath: process.env.BENCH_CHROMIUM }
+          : {},
       )
-      await checkClipboardCapacity(browser, offlinePath, { measure: true })
-    } finally {
-      await browser.close()
-    }
-  })
+      try {
+        console.log(
+          'platform=' +
+            process.platform +
+            '/' +
+            process.arch +
+            ' node=' +
+            process.version +
+            ' chromium=' +
+            browser.version(),
+        )
+        await checkClipboardCapacity(browser, url, { measure: true })
+      } finally {
+        await browser.close()
+      }
+    }),
+  )
 }
