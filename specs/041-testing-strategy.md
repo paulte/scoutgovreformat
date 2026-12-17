@@ -35,6 +35,6 @@ API/database/load testing for a backend does not apply to the current static app
 | Reject malformed or oversize input, then recover                        | INSPECT-3, SAFE-2, CAP-1/2 | [Import cases](../test/scout-inspect.test.mjs), [capacity checks](../scripts/benchmark-clipboard.mjs), and [browser suite](../scripts/browser.mjs)   |
 | Use the keyboard to paste and clear                                     | A11Y-1–3                   | [Keyboard journey](../scripts/keyboard-journey.mjs), hosted Chromium; focused WebKit                                                                 |
 | Sort/filter the timeline and clear or replace input without exposing it | REPORT-4, PRIV-1–3         | [Browser assertions](../scripts/browser.mjs) plus [filter cases](../test/timeline-filters.test.mjs), synthetic only                                  |
-| Review and consume an approved hosted build                             | DELIVERY-2, STABLE-DEV-3/5 | [Dev runbook](../docs/pages-release.md) and [hosted verifier](../scripts/check-pages-preview.mjs); use the exact passing deploy run as live evidence |
+| Review and consume a verified shared Dev build                          | DELIVERY-2, STABLE-DEV-3/5 | [Dev runbook](../docs/pages-release.md) and [hosted verifier](../scripts/check-pages-preview.mjs); use the exact passing deploy run as live evidence |
 
 See [Architecture](../docs/architecture.md), [shared verification](009-shared-verification.md), [verified delivery](015-verified-delivery.md), and [open debt](../docs/debt.md).

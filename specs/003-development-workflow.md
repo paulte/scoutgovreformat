@@ -23,13 +23,8 @@ See [spec 015](015-verified-delivery.md) for the target release artifact, hosted
 
 For a complete nonempty Git change containing only ordinary `.md` files
 outside `.github/`, the required Linux `verify` check runs only the documentation
-validator. The full verification suite, preview candidate, and Stable Dev
-candidate do not run. A push with no candidate does not request a deployment.
+validator. The full verification suite and Stable Dev candidate do not run. A push with no candidate does not request a deployment.
 Mixed changes, unknown diffs, workflow files, symlinks, and manual verification
 use the full suite. A cross-extension rename counts as a deletion plus addition.
 
-GitHub-managed CodeQL default setup is separate from this workflow. To filter
-its triggers, migrate to advanced setup with JavaScript/TypeScript and Actions
-coverage, verify uploads and a mixed-change pilot, and only then rely on the
-new trigger policy. Do not disable the working scanner without a replacement
-ready to take over.
+Scoped CodeQL uses the same complete-diff test: a classifier job may appear, but confirmed Markdown-only changes do not start either scanner. Mixed or uncertain changes run both Actions and JavaScript/TypeScript analysis. Weekly and manual scans remain independent. The separate dependency metadata review still runs on pull requests. See [the cutover runbook](../docs/codeql-transition.md) for GitHub settings, evidence and rollback.

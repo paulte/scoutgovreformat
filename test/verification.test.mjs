@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 
 const workflow = readFileSync('.github/workflows/release.yml', 'utf8')
 const setup = readFileSync('scripts/setup.sh', 'utf8')
@@ -41,78 +41,6 @@ function checkRequiredJob(source) {
   )
 }
 
-function checkPreview(source, publisher) {
-  const candidate = job(source, 'candidate')
-  assert.match(candidate, /github\.event_name == 'pull_request'/)
-  assert.match(
-    candidate,
-    /github\.event\.pull_request\.head\.repo\.full_name == github\.repository/,
-  )
-  assert.match(candidate, /vars\.PAGES_DEV_ENABLED == 'true'/)
-  assert.match(candidate, /needs: verify/)
-  assert.match(
-    candidate,
-    /ref: \$\{\{ github\.event\.pull_request\.head\.sha \}\}/,
-  )
-  assert.match(
-    candidate,
-    /node scripts\/browser\.mjs --stage dist\/release[\s\S]+?actions\/upload-artifact@/,
-  )
-  assert.match(
-    candidate,
-    /path: \|\n            dist\/release\n            dist\/release-manifest\.json\n          if-no-files-found: error/,
-  )
-  assert.match(
-    publisher,
-    /^on:\n  workflow_run:\n    workflows: \[Verify and publish\]\n    types: \[completed\]/m,
-  )
-  assert.doesNotMatch(
-    publisher,
-    /pull_request_target|continue-on-error:|head\.sha.*checkout/,
-  )
-  const inspect = job(publisher, 'inspect')
-  const deploy = job(publisher, 'publish-pr')
-  const hosted = job(publisher, 'prove-preview')
-  for (const protectedJob of [inspect, deploy]) {
-    assert.match(protectedJob, /vars\.PAGES_DEV_ENABLED == 'true'/)
-    assert.match(protectedJob, /github\.ref == 'refs\/heads\/main'/)
-    assert.match(
-      protectedJob,
-      /github\.event\.workflow_run\.head_repository\.full_name == github\.repository/,
-    )
-  }
-  for (const part of [inspect, deploy, hosted]) {
-    assert.match(part, /ref: \$\{\{ github\.sha \}\}/)
-    assert.match(part, /node-version-file: \.nvmrc/)
-    assert.match(part, /artifact-ids: .*outputs\.artifact \}\}/)
-    assert.match(part, /run-id: \$\{\{ github\.event\.workflow_run\.id \}\}/)
-    assert.match(part, /digest-mismatch: error/)
-    assert.doesNotMatch(part, /head\.sha|:\s+write/)
-  }
-  for (const credentialFree of [inspect, hosted])
-    assert.doesNotMatch(credentialFree, /secrets\.|environment:|wrangler/)
-  assert.match(
-    inspect,
-    /node scripts\/check-dev-release\.mjs[\s\S]+?node scripts\/browser\.mjs --stage dist\/release[\s\S]+?GITHUB_OUTPUT/,
-  )
-  assert.match(deploy, /needs: inspect/)
-  assert.match(deploy, /environment: pages-dev/)
-  assert.match(deploy, /npm ci --prefix tools\/pages-publish --ignore-scripts/)
-  assert.match(
-    deploy,
-    /scripts\/check-dev-release\.mjs --recheck[\s\S]+?--verify "\$SOURCE_SHA" "\$MANIFEST_SHA"[\s\S]+?secrets\.CLOUDFLARE_DEV_API_TOKEN/,
-  )
-  assert.match(deploy, /PROJECT: scoutgovernance-dev/)
-  assert.match(deploy, /test "\$hostname" = scoutgovernance-dev\.pages\.dev/)
-  assert.match(
-    deploy,
-    /\.\/tools\/pages-publish\/node_modules\/\.bin\/wrangler pages deploy dist\/release --project-name "\$PROJECT" --branch "pr\$PR"/,
-  )
-  assert.equal((publisher.match(/secrets\./g) ?? []).length, 2)
-  assert.match(hosted, /needs: \[inspect, publish-pr\]/)
-  assert.match(hosted, /node scripts\/check-pages-preview\.mjs/)
-}
-
 test('VERIFY-2 PR verification runs the shared suite without publishing', () => {
   checkRequiredJob(workflow)
   const { scripts } = JSON.parse(readFileSync('package.json'))
@@ -137,24 +65,40 @@ test('VERIFY-2 PR verification runs the shared suite without publishing', () => 
     assert.throws(() => checkRequiredJob(altered))
 })
 
-test('DELIVERY-1/3 dev preview cannot use fork credentials or deploy unverified or production bytes', () => {
-  const preview = readFileSync('.github/workflows/pages-dev.yml', 'utf8')
-  checkPreview(workflow, preview)
-  for (const altered of [
-    preview.replace('environment: pages-dev', 'environment: production'),
-    preview.replaceAll('artifact-ids:', 'name:'),
-    preview.replaceAll('digest-mismatch: error', 'digest-mismatch: warn'),
-    preview.replaceAll('refs/heads/main', 'refs/heads/feature'),
-    preview.replace('vars.PAGES_DEV_ENABLED', 'vars.OTHER_FLAG'),
-    preview.replace('pages deploy dist/release', 'pages deploy site'),
-    preview.replace('--branch "pr$PR"', '--branch main'),
-    preview.replace('node scripts/check-dev-release.mjs --recheck', 'true'),
-    preview.replaceAll(
-      'ref: ${{ github.sha }}',
-      'ref: ${{ github.event.workflow_run.head_sha }}',
-    ),
-  ])
-    assert.throws(() => checkPreview(workflow, altered))
+test('DELIVERY-1/3 only a verified main push can deploy to the sole Dev environment', () => {
+  const sources = readdirSync('.github/workflows')
+    .filter((file) => file.endsWith('.yml'))
+    .map((file) => readFileSync('.github/workflows/' + file, 'utf8'))
+  const publisher = readFileSync(
+    '.github/workflows/pages-stable-dev.yml',
+    'utf8',
+  )
+  const combined = sources.join('\n')
+  assert.doesNotMatch(
+    combined,
+    /environment: pages-dev\b|PAGES_DEV_ENABLED|PAGES_STABLE_DEV_AUTO|CLOUDFLARE_DEV_|pages-pr-|publish-pr:/,
+  )
+  assert.match(publisher, /workflows: \[Verify and publish\]/)
+  assert.match(
+    job(workflow, 'stable-dev-candidate'),
+    /github\.event_name == 'push'/,
+  )
+  for (const name of ['inspect', 'publish-main']) {
+    const block = job(publisher, name)
+    assert.match(block, /workflow_run\.event == 'push'/)
+    assert.match(block, /github\.ref == 'refs\/heads\/main'/)
+    assert.match(block, /workflow_run\.head_sha == github\.sha/)
+    assert.match(
+      block,
+      /workflow_run\.head_repository\.full_name == github\.repository/,
+    )
+  }
+  for (const name of ['inspect', 'publish-main', 'prove-stable-dev']) {
+    const block = job(publisher, name)
+    assert.match(block, /ref: \$\{\{ github\.sha \}\}/)
+    assert.match(block, /artifact-ids: .*outputs\.artifact \}\}/)
+    assert.match(block, /digest-mismatch: error/)
+  }
 })
 
 test('VERIFY-1 Renovate can find the actionlint pin and setup verifies the archive', () => {
@@ -171,24 +115,4 @@ test('VERIFY-1 Renovate can find the actionlint pin and setup verifies the archi
   assert.equal([...setup.matchAll(/^  digest=[a-f0-9]{64}\n  ;;$/gm)].length, 4)
   assert.ok(setup.indexOf('shasum -a 256 -c -') >= 0)
   assert.ok(setup.indexOf('shasum -a 256 -c -') < setup.indexOf('tar -xzf'))
-})
-
-test('PREVIEW-5 a no-op cannot download an artifact or queue Pages approval', () => {
-  const preview = readFileSync(
-    new URL('../.github/workflows/pages-dev.yml', import.meta.url),
-    'utf8',
-  )
-  const [inspect, publish] = preview.split(/^  publish-pr:/m)
-  assert.match(inspect, /node scripts\/check-dev-release\.mjs --inspect/)
-  assert.match(
-    inspect,
-    /uses: actions\/download-artifact[^\n]*\n\s+if: steps\.identity\.outputs\.artifact != ''/,
-  )
-  assert.match(
-    inspect,
-    /name: Prove the exact downloaded files[^\n]*\n\s+if: steps\.identity\.outputs\.artifact != ''/,
-  )
-  assert.match(publish, /if: >-\n\s+needs\.inspect\.outputs\.artifact != '' &&/)
-  assert.match(publish, /needs: inspect[\s\S]+environment: pages-dev/)
-  assert.match(publish, /node scripts\/check-dev-release\.mjs --recheck/)
 })
