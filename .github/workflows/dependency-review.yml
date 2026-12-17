@@ -18,7 +18,28 @@ jobs:
         run: |
           echo 'Dependency review is not enabled; refusing to report a passing check.' >&2
           exit 1
-      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Classify the complete change from the base revision
+        id: scope
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          docs_only=false
+          if [[ "$BASE" =~ ^[a-f0-9]{40}$ && "$HEAD" =~ ^[a-f0-9]{40}$ ]] &&
+            script=$(git show "$BASE:scripts/docs-only-diff.sh") &&
+            result=$(bash -s -- pull_request "$BASE" "$HEAD" <<<"$script") &&
+            [[ "$result" == true ]]; then
+            docs_only=true
+          fi
+          printf 'docs_only=%s\n' "$docs_only" >> "$GITHUB_OUTPUT"
+      - name: Review dependency changes
+        if: steps.scope.outputs.docs_only != 'true'
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: moderate
           fail-on-scopes: runtime, development, unknown

@@ -23,8 +23,8 @@ See [spec 015](015-verified-delivery.md) for the target release artifact, hosted
 
 For a complete nonempty Git change containing only ordinary `.md` files
 outside `.github/`, the required Linux `verify` check runs only the documentation
-validator. The full verification suite and Stable Dev candidate do not run. A push with no candidate does not request a deployment.
+validator. No full verification (including browser tests), app build or deployment runs. The Stable Dev candidate does not run. A lightweight inspector on main may confirm this without deployment credentials; no publish or hosted proof runs.
 Mixed changes, unknown diffs, workflow files, symlinks, and manual verification
 use the full suite. A cross-extension rename counts as a deletion plus addition.
 
-Scoped CodeQL uses the same complete-diff test: a classifier job may appear, but confirmed Markdown-only changes do not start either scanner. Mixed or uncertain changes run both Actions and JavaScript/TypeScript analysis. Weekly and manual scans remain independent. The separate dependency metadata review still runs on pull requests. See [the cutover runbook](../docs/codeql-transition.md) for GitHub settings, evidence and rollback.
+Scoped CodeQL uses the same complete-diff test: a classifier job may appear, but confirmed Markdown-only changes do not start either scanner. Mixed or uncertain changes run both Actions and JavaScript/TypeScript analysis. Weekly and manual scans remain independent. The dependency review check classifies pull requests using the base revision and runs the advisory comparison only when the diff is not proven Markdown-only. See [the cutover runbook](../docs/codeql-transition.md) for GitHub settings, evidence and rollback.
