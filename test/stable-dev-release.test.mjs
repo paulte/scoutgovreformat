@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
 import test from 'node:test'
 import {
   assertCurrentMain,
@@ -452,6 +460,95 @@ test('STABLE-DEV-6 uploader stops locally when either credential is absent', () 
     assert.equal(
       result.stderr.trim(),
       'Deployment environment credentials are missing.',
+    )
+  }
+})
+
+test('STABLE-DEV-2 uploader checks main at the last local boundary, not atomically with upload', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'scout-stable-dev-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const uploader = resolve('scripts/publish-stable-dev.sh')
+  const wranglerDir = join(dir, 'tools/pages-publish/node_modules/.bin')
+  mkdirSync(wranglerDir, { recursive: true })
+  const trace = join(dir, 'trace')
+  const head = join(dir, 'head')
+  writeFileSync(
+    join(dir, 'node'),
+    `#!/bin/sh
+set -eu
+case "$*" in
+  'scripts/check-pages-target.mjs')
+    printf '%s\n' target >> "$TRACE"
+    printf '%s\n' scoutgovernance-dev.pages.dev
+    ;;
+  'scripts/stable-dev-marker.mjs --upload-needed')
+    printf '%s\n' marker >> "$TRACE"
+    printf '%s\n' "$UPLOAD_NEEDED"
+    ;;
+  'scripts/check-stable-dev-release.mjs --current')
+    printf '%s\n' current >> "$TRACE"
+    test "$(cat "$HEAD_FILE")" = app-a
+    if [ "$ADVANCE_AFTER_READ" = yes ]; then
+      printf '%s\n' app-b > "$HEAD_FILE"
+    fi
+    ;;
+  *) exit 79 ;;
+esac
+`,
+    { mode: 0o700 },
+  )
+  writeFileSync(
+    join(wranglerDir, 'wrangler'),
+    `#!/bin/sh
+set -eu
+test "$*" = 'pages deploy dist/release --project-name scoutgovernance-dev --branch main'
+printf 'upload saw %s\n' "$(cat "$HEAD_FILE")" >> "$TRACE"
+`,
+    { mode: 0o700 },
+  )
+  for (const scenario of [
+    {
+      initial: 'app-b',
+      uploadNeeded: 'yes',
+      advance: 'no',
+      status: 1,
+      calls: ['target', 'marker', 'current'],
+    },
+    {
+      initial: 'app-a',
+      uploadNeeded: 'no',
+      advance: 'no',
+      status: 0,
+      calls: ['target', 'marker'],
+    },
+    {
+      initial: 'app-a',
+      uploadNeeded: 'yes',
+      advance: 'yes',
+      status: 0,
+      calls: ['target', 'marker', 'current', 'upload saw app-b'],
+    },
+  ]) {
+    writeFileSync(trace, '')
+    writeFileSync(head, scenario.initial + '\n')
+    const result = spawnSync('sh', [uploader], {
+      cwd: dir,
+      env: {
+        PATH: dir + ':' + process.env.PATH,
+        CLOUDFLARE_ACCOUNT_ID: 'synthetic-account',
+        CLOUDFLARE_API_TOKEN: 'synthetic-token',
+        TRACE: trace,
+        HEAD_FILE: head,
+        UPLOAD_NEEDED: scenario.uploadNeeded,
+        ADVANCE_AFTER_READ: scenario.advance,
+      },
+      encoding: 'utf8',
+    })
+    assert.ifError(result.error)
+    assert.equal(result.status, scenario.status, result.stderr)
+    assert.deepEqual(
+      readFileSync(trace, 'utf8').trim().split('\n'),
+      scenario.calls,
     )
   }
 })
