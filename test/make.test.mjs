@@ -101,6 +101,31 @@ if [ "$1" = -v ]; then echo v${version}; else echo node "$@"; fi
   )
 })
 
+test('REF-4 focused timeline runs after build and propagates a failed check', (t) => {
+  const { cwd, run } = fixture(t)
+  const version = readFileSync(join(cwd, '.nvmrc'), 'utf8').trim()
+  writeFileSync(
+    join(cwd, 'node'),
+    `#!/bin/sh
+if [ "$1" = -v ]; then echo v${version}; exit; fi
+echo "$@"
+if [ "$1" = scripts/browser.mjs ] && [ -f fail ]; then
+  echo 'REF-4 failed' >&2
+  exit 1
+fi
+`,
+    { mode: 0o755 },
+  )
+  const args = ['-s', 'test-timeline', 'PATH=' + cwd + ':' + process.env.PATH]
+  const ok = run(...args)
+  assert.equal(ok.status, 0, ok.stderr)
+  assert.equal(ok.stdout, 'build.mjs\nscripts/browser.mjs --timeline-journey\n')
+  writeFileSync(join(cwd, 'fail'), '')
+  const failed = run(...args)
+  assert.notEqual(failed.status, 0)
+  assert.match(failed.stderr, /REF-4 failed/)
+})
+
 test('MAKE-1 propagate a failing test command without running the suite recursively', (t) => {
   const { cwd, run } = fixture(t)
   writeFileSync(join(cwd, 'npm'), '#!/bin/sh\necho failed-test >&2\nexit 1\n', {
