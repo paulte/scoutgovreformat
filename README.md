@@ -93,6 +93,10 @@ The required **`verify`** job in [Verify and publish](.github/workflows/release.
 
 The command rejects runtime drift before installing from the lockfile. It then runs `npm run setup` and `npm test`, which check dependencies, workflows, docs, the hosted bundle, syntax, Node behavior and both browser flows. See [decision 0003](docs/decisions/0003-shared-verification.md).
 
+### Quick check: paste, timeline and clear
+
+After setup, run `make test-timeline` to build the app and run its synthetic report journey in Chromium. It checks exact timeline results, including two dated roles for one person, then clears the report. It uses the existing shared browser check, starts its own temporary local server, and never deploys. Use `make test` for the full merge gate.
+
 ### Unit coverage
 
 Run `npm run test:coverage` for the unit tests and their coverage table. The same gate runs once as part of `npm test`. It requires 95% lines, 90% branches and 95% functions across the parser, input limits, model, date handling and governance rules. This does not measure browser, end-to-end or whole-repository coverage. The Main CI badge reports verification on pushes to `main`; the separate coverage badge is a commit-labelled snapshot. Use the verification log for current coverage and missed lines. Neither badge reports deployment status. See [spec 038](specs/038-core-unit-coverage.md).
