@@ -31,3 +31,9 @@ An already-verified app push can continue across up to eight consecutive first-p
 ## Test evidence and rollback
 
 The shared suite covers stale main, source event attempt change, changed artifacts, missing protection and unsafe hostnames. An already-hosted exact release skips upload, then still runs hosted proof. Deployment requires the existing shared Dev site to serve a valid release marker; bootstrap without a marker is a separate recovery task. See the [verified automatic deployment and race limits](../docs/pages-release.md#evidence-for-the-no-approval-pilot). Live proof of parallel publication and reconciliation remains separate. Pause publishing with the enable switch; roll back via a new reviewed revert.
+
+### Recovery when the shared Dev site is behind
+
+Local tests cover the uploader's last check using a stub: a newer app head visible at the check stops the upload, an exact replay does not write, and a head change after the successful read can still race with the upload. This is not a live concurrency proof. The later hosted proof can also fail if the source has since been superseded.
+
+Start with the current protected `main`, the source run/attempt and the hosted release marker. If ordinary and cache-busted proof already identify the same verified candidate, do not upload again. If a newer eligible app push is still building, let it finish and verify its exact marker; do not retry the older upload. If no eligible candidate can finish, resolve the failed or superseded release through a normal reviewed app fix or revert on `main`, then verify the new exact release. Do not use a docs-only push, manual Cloudflare upload or stale candidate to catch up.
