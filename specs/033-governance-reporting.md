@@ -1,6 +1,6 @@
 # 033 • Governance reporting timeline
 
-**Status:** Proposed acceptance contract. Not evidence of implementation or approval by Scouts.
+**Status:** Implemented in the hosted app. See the [synthetic timeline reference](035-governance-timeline-reference.md) and [testing strategy](041-testing-strategy.md) for evidence and limitations. Not an official Scouts decision or endorsement.
 
 ## User need and scope
 
@@ -10,7 +10,7 @@ After a volunteer pastes a Scouts clipboard table, show the governance timeline 
 
 ## Rules and evaluation
 
-Use one editable versioned JSON configuration, bundled at build time in both editions. Seed the 18 active legacy requirements. Validate rule IDs, required headings, operators, values and day counts; reject invalid configuration rather than displaying a successful report. Role/team exclusion lists are not used. Missing or ambiguous source columns are evidence gaps, not evidence of compliance.
+Use one editable versioned JSON configuration, bundled at build time for the hosted app. Seed the 18 active legacy requirements. Validate rule IDs, required headings, operators, values and day counts; reject invalid configuration rather than displaying a successful report. Role/team exclusion lists are not used. Missing or ambiguous source columns are evidence gaps, not evidence of compliance.
 
 Evaluate each rule against its exact source appointment. `PASS` recognizes green and black ticks; a black tick records evidence but does not make that role applicable. Lightning means met and expiring soon; determine the dated window from recorded expiry rather than the symbol. A red cross is unmet. Blank or unrecognized evidence must not become a pass. `CONTAINS` means literal case-insensitive substring in the configured column, without a special DBS status dictionary or regular expressions; the configured value controls the breadth of matching.
 
