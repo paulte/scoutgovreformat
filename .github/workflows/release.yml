@@ -55,6 +55,35 @@ jobs:
       - name: Markdown-only change (documentation checks)
         if: steps.scope.outputs.docs_only == 'true'
         run: node scripts/check-docs.mjs
+      - name: Load trusted Verify baseline for the disposable App pilot
+        id: format_pilot_base
+        if: >-
+          steps.scope.outputs.docs_only == 'true' &&
+          github.event_name == 'pull_request' &&
+          github.repository == 'paulte/scoutgovreformat' &&
+          vars.FORMAT_APP_PILOT_ENABLED == 'true' &&
+          vars.FORMAT_APP_PILOT_PR != '' &&
+          format('{0}', github.event.pull_request.number) == vars.FORMAT_APP_PILOT_PR &&
+          github.event.pull_request.base.ref == 'main' &&
+          github.event.pull_request.head.repo.id == github.event.repository.id &&
+          github.event.pull_request.head.ref == 'test/scout-format-app-proof' &&
+          github.event.pull_request.user.login == 'paulte' &&
+          github.event.pull_request.draft == false
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .format-pilot-base
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check formatting of the disposable App pilot only
+        if: steps.format_pilot_base.outcome == 'success'
+        working-directory: .format-pilot-base
+        env:
+          PILOT_BASE: ${{ github.event.pull_request.base.sha }}
+          PILOT_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node scripts/check-format-pilot.mjs "$PILOT_BASE" "$PILOT_HEAD"
       - if: steps.scope.outputs.docs_only != 'true'
         run: sh scripts/verify-clean.sh
   stable-dev-candidate:
