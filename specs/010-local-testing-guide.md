@@ -2,7 +2,7 @@
 
 ## User need
 
-A contributor opening the repository in VS Code should be able to reproduce the required pre-merge checks and preview both editions without deploying or using real records.
+A contributor opening the repository in VS Code should be able to reproduce the required pre-merge checks and preview the hosted app locally without deploying or using real records.
 
 ## Scope and assumptions
 
@@ -10,7 +10,7 @@ Document the existing workflow on supported macOS and Linux machines with the pr
 
 ## Example
 
-On a clean clone, install the locked tools, run the full suite, and look for successful staged HTTP checks. Start the optional loopback preview and use the app's built-in sample: a search for `Bristol` leaves two rows; clearing hides the table. If port 8181 is occupied, reuse a known preview or start this app on another free port, such as 8182.
+On a clean clone, install the locked tools, run the full suite, and look for successful staged HTTP checks. Start the optional loopback preview and paste a synthetic membership report, verify that the timeline appears, and clear it. If port 8181 is occupied, reuse a known preview or start this app on another free port, such as 8182.
 
 ## Acceptance criteria
 
