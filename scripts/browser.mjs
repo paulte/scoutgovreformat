@@ -6,10 +6,24 @@ import { checkTimelineReference } from './timeline-reference.mjs'
 import { checkKeyboardJourney } from './keyboard-journey.mjs'
 
 const [mode, ...rest] = process.argv.slice(2)
-if (mode === '--webkit-journey') {
+if (mode === '--timeline-journey') {
+  await withStage(rest, (stage) => withStageServer(stage, runTimelineJourney))
+} else if (mode === '--webkit-journey') {
   await withStage(rest, (stage) => withStageServer(stage, runWebKitJourney))
 } else {
   await withStage(process.argv.slice(2), run)
+}
+
+async function runTimelineJourney(origin) {
+  const browser = await chromium.launch()
+  try {
+    await checkTimelineReference(browser, origin + '/')
+    console.log(
+      'REF-4 / REPORT-1 passed: hosted Chromium paste, timeline and clear',
+    )
+  } finally {
+    await browser.close()
+  }
 }
 
 async function runWebKitJourney(origin) {

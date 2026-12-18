@@ -1,10 +1,11 @@
 PORT ?= 8181
-.PHONY: help setup verify test format format-check format-report hooks prepare-pr build dev clean
+.PHONY: help setup verify test test-timeline format format-check format-report hooks prepare-pr build dev clean
 
 help:
 	@echo 'make setup   Install locked dependencies and test browsers'
 	@echo 'make verify  Run clean setup and the full Actions suite'
 	@echo 'make test    Run the shared suite after setup'
+	@echo 'make test-timeline  Run the hosted Chromium timeline journey after setup'
 	@echo 'make format  Apply repository formatting fixes'
 	@echo 'make format-check   Check formatting without writing'
 	@echo 'make format-report  Show the formatting policy for every tracked path'
@@ -33,6 +34,9 @@ verify:
 
 test:
 	$(call pinned,npm test)
+
+test-timeline: build
+	$(call pinned,node scripts/browser.mjs --timeline-journey)
 
 format:
 	$(call pinned,npm run format:fix)

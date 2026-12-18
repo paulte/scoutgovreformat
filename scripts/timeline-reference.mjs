@@ -73,7 +73,11 @@ export async function checkTimelineReference(browser, url) {
       await table.locator('thead button').allTextContents(),
       columns,
     )
-    assert.deepEqual(await cells(), expected)
+    assert.deepEqual(
+      await cells(),
+      expected,
+      'REF-4 / REPORT-5: exact timeline outcomes, with shared renewals only once',
+    )
     assert.equal(
       await table.locator('th[aria-sort="ascending"] button').innerText(),
       'How far away',
@@ -154,7 +158,17 @@ export async function checkTimelineReference(browser, url) {
       .getByRole('combobox', { name: 'Filter Name' })
       .selectOption({ label: 'Alex Example' })
     assert.deepEqual(await cells(), expected.slice(0, 2))
-    assert.equal(await page.locator('#paste').inputValue(), '')
+    const paste = page.getByRole('textbox', { name: 'Paste your data here' })
+    assert.equal(await paste.inputValue(), '')
+    await page.getByRole('button', { name: 'Clear data', exact: true }).click()
+    assert.equal(
+      await rows.count(),
+      0,
+      'REPORT-1: Clear data removes the timeline',
+    )
+    assert.equal(await page.locator('#workspace').isHidden(), true)
+    assert.equal(await paste.inputValue(), '')
+    assert.equal(await page.locator('#review-list li').count(), 0)
     assert.deepEqual(network, [])
     assert.deepEqual(errors, [])
   } finally {
