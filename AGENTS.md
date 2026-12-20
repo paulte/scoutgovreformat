@@ -12,6 +12,8 @@ At PR time, if the last knowledge hygiene review is missing or at least seven da
 
 ## Before editing
 
+If repository instructions or accepted decisions conflict, follow [the conflict process](specs/003-development-workflow.md#conflicting-guidance).
+
 1. Create a branch from `main` for each feature or fix. Merge through a PR. Do not push directly to `main`, force-push to it, or bypass its checks. Require test and lint checks. Use the [branch protection runbook](docs/main-protection.md) to verify enforcement. If the plan prevents enforcement, record the gap. Do not expose the repo or incur costs to work around it.
 2. Start with a numbered spec in specs/. Record the user need, scope, examples, acceptance criteria with stable IDs and unresolved questions. Mark assumptions explicitly. Challenge a spec before building if its outcome is not testable, does not fit a deliverable capability or conflicts with constraints. Resolve privacy and cost questions with the owner before changing boundaries.
 3. Add tests named for those criteria. For changed user journeys, link the acceptance ID to the happy-path and relevant failure or recovery test, note edition/browser evidence, and track any unproved gap. See the [testing strategy](specs/041-testing-strategy.md). Use synthetic examples. Never commit user files, tokens or real datasets.
