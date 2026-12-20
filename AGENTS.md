@@ -1,6 +1,6 @@
 # Working agreement for AI contributors
 
-Read README.md, docs/architecture.md, docs/decisions/, docs/debt.md and the relevant specs before editing. Git is the project memory. Do not rely on a previous chat.
+Read README.md, docs/architecture.md, docs/decisions/, docs/debt.md and the relevant specs before editing. The repository is the durable source of project knowledge. Do not rely on an LLM's memory or a previous chat. Keep canonical docs, decisions, and open work current so a person or a different tool can continue from the repository alone. Update the affected knowledge with the change; distinguish verified facts, decisions, and unverified work.
 
 1. Do all features and fixes on branches from `main`; merge only through a PR. Never push, force-push or bypass checks on `main`. Protect `main` in GitHub and require test and lint checks. The [branch protection runbook](docs/main-protection.md) defines the reviewed rulesets and how to verify GitHub is enforcing them. Where the current plan prevents enforcement, record the gap; do not expose the repo or incur costs to work around it.
 2. Start with a numbered spec in specs/. Record the user need, scope, examples, acceptance criteria with stable IDs and unresolved questions. Mark assumptions explicitly. Challenge a spec before building if its outcome is not testable, does not fit a deliverable capability or conflicts with constraints. Resolve privacy and cost questions with the owner before changing boundaries.
