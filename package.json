@@ -14,7 +14,7 @@
     "@wasm-fmt/shfmt": "0.3.0",
     "esbuild": "0.28.2",
     "parse5": "8.1.1",
-    "playwright": "1.66.0",
+    "playwright": "1.66.1",
     "prettier": "3.10.3"
   }
 }
